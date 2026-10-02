@@ -1,0 +1,127 @@
+// Product catalog — now backed live by Shopify (see lib/shopify/*).
+// Server-only: these accessors call the Storefront API. Client components that
+// need product data should hit /api/products instead of importing this module.
+import "server-only";
+import { shopifyFetch } from "@/lib/shopify/client";
+import {
+  ALL_PRODUCTS_QUERY,
+  COLLECTION_PRODUCTS_QUERY,
+  PRODUCT_BY_HANDLE_QUERY,
+  type CollectionResponse,
+  type ProductResponse,
+  type ProductsResponse,
+  type ShopifyProduct,
+} from "@/lib/shopify/queries";
+import { toCatalogProduct } from "@/lib/shopify/map";
+
+export type ProductVariant = {
+  merchandiseId: string; // gid://shopify/ProductVariant/…
+  title: string;
+  availableForSale: boolean;
+  price: number;
+  selectedOptions: { name: string; value: string }[];
+  image?: string;
+};
+
+export type ProductOption = { name: string; values: string[] };
+
+export type CatalogProduct = {
+  slug: string; // Shopify handle
+  category: "medical" | "fashion";
+  name: string;
+  description?: string;
+  price: number | null; // CAD (min variant price)
+  currency: "CAD";
+  priceNote: string;
+  availableForSale?: boolean;
+  length?: string;
+  meta?: string;
+  images: string[];
+  options?: ProductOption[];
+  variants?: ProductVariant[];
+  // medical editorial extras (from bimz metafields)
+  colour?: string;
+  texture?: string;
+  cons?: string;
+  match?: string;
+  why?: string;
+  conf?: string;
+};
+
+/** The Shopify collection that marks medical / hair-loss pieces. */
+const MEDICAL_COLLECTION = process.env.SHOPIFY_MEDICAL_COLLECTION || "medical";
+
+async function fetchAllShopifyProducts(): Promise<ShopifyProduct[]> {
+  const out: ShopifyProduct[] = [];
+  let cursor: string | null = null;
+  do {
+    const data: ProductsResponse = await shopifyFetch<ProductsResponse>({
+      query: ALL_PRODUCTS_QUERY,
+      variables: { cursor },
+    });
+    out.push(...data.products.edges.map((e) => e.node));
+    cursor = data.products.pageInfo.hasNextPage ? data.products.pageInfo.endCursor : null;
+  } while (cursor);
+  return out;
+}
+
+async function fetchCollectionProducts(handle: string): Promise<ShopifyProduct[]> {
+  const out: ShopifyProduct[] = [];
+  let cursor: string | null = null;
+  do {
+    const data: CollectionResponse = await shopifyFetch<CollectionResponse>({
+      query: COLLECTION_PRODUCTS_QUERY,
+      variables: { handle, cursor },
+    });
+    if (!data.collection) return out; // collection doesn't exist yet
+    out.push(...data.collection.products.edges.map((e) => e.node));
+    cursor = data.collection.products.pageInfo.hasNextPage ? data.collection.products.pageInfo.endCursor : null;
+  } while (cursor);
+  return out;
+}
+
+/** Handles that belong to the medical collection (empty set if it doesn't exist). */
+async function medicalHandleSet(): Promise<Set<string>> {
+  try {
+    const meds = await fetchCollectionProducts(MEDICAL_COLLECTION);
+    return new Set(meds.map((p) => p.handle));
+  } catch {
+    return new Set();
+  }
+}
+
+export async function getAllProducts(): Promise<CatalogProduct[]> {
+  const [all, medical] = await Promise.all([fetchAllShopifyProducts(), medicalHandleSet()]);
+  return all.map((p) => toCatalogProduct(p, medical.has(p.handle) ? "medical" : "fashion"));
+}
+
+export async function getProduct(handle: string): Promise<CatalogProduct | undefined> {
+  const [data, medical] = await Promise.all([
+    shopifyFetch<ProductResponse>({ query: PRODUCT_BY_HANDLE_QUERY, variables: { handle } }),
+    medicalHandleSet(),
+  ]);
+  if (!data.product) return undefined;
+  return toCatalogProduct(data.product, medical.has(data.product.handle) ? "medical" : "fashion");
+}
+
+export async function getProductsByCategory(category: "medical" | "fashion"): Promise<CatalogProduct[]> {
+  if (category === "medical") {
+    const meds = await fetchCollectionProducts(MEDICAL_COLLECTION);
+    return meds.map((p) => toCatalogProduct(p, "medical"));
+  }
+  const [all, medical] = await Promise.all([fetchAllShopifyProducts(), medicalHandleSet()]);
+  return all.filter((p) => !medical.has(p.handle)).map((p) => toCatalogProduct(p, "fashion"));
+}
+
+/** Products in a specific Shopify collection (for collection-driven nav sections). */
+export async function getCollection(handle: string): Promise<CatalogProduct[]> {
+  const [items, medical] = await Promise.all([fetchCollectionProducts(handle), medicalHandleSet()]);
+  return items.map((p) => toCatalogProduct(p, medical.has(p.handle) ? "medical" : "fashion"));
+}
+
+export async function getAllSlugs(): Promise<string[]> {
+  const all = await fetchAllShopifyProducts();
+  return all.map((p) => p.handle);
+}
+
+export { formatPrice } from "@/lib/format";

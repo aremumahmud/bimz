@@ -1,0 +1,6 @@
+node_modules
+.next
+next-env.d.ts
+.render-cache
+.env.local
+.shopify-token.json

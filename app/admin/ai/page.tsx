@@ -1,0 +1,25 @@
+import AiConsole from "@/components/admin/AiConsole";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
+
+export default async function AiPage() {
+  const db = createAdminClient();
+  const [{ count: tasks }, { count: journeys }, { count: approvals }] = await Promise.all([
+    db.from("tasks").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting"]),
+    db.from("order_journeys").select("id", { count: "exact", head: true }).neq("fulfilment_status", "delivered"),
+    db.from("approvals").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  ]);
+
+  return (
+    <div className="adm-page adm-ai-page">
+      <header className="adm-head">
+        <h1>BIMZ AI</h1>
+        <p>Ask about revenue, orders, consultations, inventory and tasks — then act, with your approval.</p>
+      </header>
+      <AiConsole
+        greeting={`You have ${tasks ?? 0} open tasks, ${journeys ?? 0} orders in progress${approvals ? `, and ${approvals} approvals waiting` : ""}.`}
+      />
+    </div>
+  );
+}

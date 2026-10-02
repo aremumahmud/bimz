@@ -1,0 +1,38 @@
+import { shopifyFetch } from "./client";
+
+const CART_CREATE = /* GraphQL */ `
+  mutation CartCreate($lines: [CartLineInput!]!, $buyerIdentity: CartBuyerIdentityInput) {
+    cartCreate(input: { lines: $lines, buyerIdentity: $buyerIdentity }) {
+      cart { id checkoutUrl }
+      userErrors { field message }
+    }
+  }
+`;
+
+type CartCreateResponse = {
+  cartCreate: {
+    cart: { id: string; checkoutUrl: string } | null;
+    userErrors: { field: string[]; message: string }[];
+  };
+};
+
+export type CheckoutLine = { merchandiseId: string; quantity: number };
+
+/** Creates a Shopify cart from variant lines and returns the hosted checkout URL.
+ *  When an email is passed, the checkout is pre-filled and the order is tied to it. */
+export async function createCheckout(
+  lines: CheckoutLine[],
+  email?: string,
+): Promise<{ checkoutUrl: string; cartId: string }> {
+  if (!lines.length) throw new Error("No purchasable lines to check out.");
+  const data = await shopifyFetch<CartCreateResponse>({
+    query: CART_CREATE,
+    variables: { lines, buyerIdentity: email ? { email } : undefined },
+    revalidate: 0,
+  });
+  const errs = data.cartCreate.userErrors;
+  if (errs?.length) throw new Error(errs.map((e) => e.message).join("; "));
+  const cart = data.cartCreate.cart;
+  if (!cart) throw new Error("Shopify did not return a cart.");
+  return { checkoutUrl: cart.checkoutUrl, cartId: cart.id };
+}

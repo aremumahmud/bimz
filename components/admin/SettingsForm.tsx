@@ -83,8 +83,24 @@ export default function SettingsForm({
         <h2>Business</h2>
         <div className="adm-form">
           <label>Business name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label>Currency<input value={currency} onChange={(e) => setCurrency(e.target.value)} /></label>
-          <label>Timezone<input value={timezone} onChange={(e) => setTimezone(e.target.value)} /></label>
+          <label>Currency
+            <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+              {["CAD", "USD", "GBP", "EUR", "AUD", "NGN"].map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
+          <label>Timezone
+            <select value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+              {[
+                ["America/Chicago", "Central — Frisco (CT)"],
+                ["America/New_York", "Eastern (ET)"],
+                ["America/Denver", "Mountain (MT)"],
+                ["America/Los_Angeles", "Pacific (PT)"],
+                ["America/Toronto", "Toronto / Ontario"],
+                ["Europe/London", "London (GMT/BST)"],
+                ["UTC", "UTC"],
+              ].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
         </div>
       </div>
 

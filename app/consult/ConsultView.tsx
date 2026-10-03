@@ -24,15 +24,6 @@ const OPTIONS = [
     href: "/booking?type=studio",
   },
   {
-    id: "ontario",
-    icon: Store01Icon,
-    img: "/images/consult-studio.jpg",
-    eyebrow: "In person · Canada",
-    title: "Ontario Studio",
-    body: "A private, in-person fitting in Ontario, Canada — the same unhurried, hands-on experience, closer to home.",
-    href: "/booking?type=ontario",
-  },
-  {
     id: "virtual",
     icon: ComputerVideoCallIcon,
     img: "/images/consult-virtual.jpg",

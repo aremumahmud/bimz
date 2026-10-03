@@ -63,6 +63,7 @@ export default function WigBuilder() {
   const [s, setS] = useState<Selections>(defaultSelections);
   const [gate, setGate] = useState(false);
   const [savedCode, setSavedCode] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   // resume a saved build if present
@@ -87,19 +88,24 @@ export default function WigBuilder() {
     storeBuild(s);
     router.push(`/booking?custom=1${s.journeyType === "medical" ? "&medical=1" : ""}`);
   };
-  const saveBuild = () => {
+  const saveBuild = async () => {
     if (!user) {
       setGate(true);
       return;
     }
+    setSaveError(null);
     const code = makeShareCode();
     // Persist the build to the account (RLS-scoped).
-    void supabase.from("custom_builds").insert({
+    const { error } = await supabase.from("custom_builds").insert({
       user_id: user.id,
       share_code: code,
       selections: s,
       estimate: { low: price.low, high: price.high, mid: price.mid, summary: summaryLine(s) },
     });
+    if (error) {
+      setSaveError(error.message);
+      return;
+    }
     setSavedCode(code);
   };
 
@@ -254,6 +260,7 @@ export default function WigBuilder() {
                   Saved to My Bimz — code <b>{savedCode}</b>
                 </div>
               ) : null}
+              {saveError ? <div className="bld-saveerr">Couldn&apos;t save — {saveError}. Please try again.</div> : null}
               <div className="bld-cta">
                 <button type="button" className="bld-send" onClick={sendToBimz}>
                   Send to Bimz Hair

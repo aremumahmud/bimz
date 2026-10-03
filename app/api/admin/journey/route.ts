@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { emit } from "@/lib/journey/events";
 import { createCustomDraftOrder } from "@/lib/shopify/draftOrders";
 import { prepareConsultationBrief } from "@/lib/ai/actions";
+import { sendEmail } from "@/lib/email/resend";
+import { emailShell } from "@/lib/email/template";
 
 export const runtime = "nodejs";
 
@@ -40,6 +42,34 @@ export async function POST(req: Request) {
         });
         await db.from("bookings").update({ brief }).eq("id", bookingId);
         return NextResponse.json({ ok: true, brief });
+      }
+
+      case "send_prep": {
+        const bookingId = b.bookingId as string;
+        const { data: bk } = await db.from("bookings").select("id, user_id, details").eq("id", bookingId).maybeSingle();
+        if (!bk) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+        const details = (bk.details as { fullName?: string; email?: string }) ?? {};
+        const { data: prep } = await db
+          .from("consultation_prep")
+          .insert({ booking_id: bookingId, user_id: bk.user_id, email: details.email ?? null, name: details.fullName ?? null, status: "sent" })
+          .select("token")
+          .maybeSingle();
+        const origin = new URL(req.url).origin;
+        const link = `${origin}/prepare/${prep?.token}`;
+        if (details.email) {
+          await sendEmail({
+            to: details.email,
+            subject: "A few details before your Bimz Hair consultation",
+            html: emailShell(
+              `Hi ${details.fullName?.split(" ")[0] ?? "there"},`,
+              `<p>We're looking forward to your consultation. To make the most of our time together, could you share a few details and any photos beforehand?</p>
+               <p>It only takes a couple of minutes:</p>
+               <p><a href="${link}" style="display:inline-block;background:#7a55d6;color:#fff;text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:bold">Fill in my details</a></p>
+               <p style="font-size:13px;color:#9a93a3">Or paste this link: ${link}</p>`,
+            ),
+          });
+        }
+        return NextResponse.json({ ok: true, link, emailed: !!details.email });
       }
 
       case "create_spec": {

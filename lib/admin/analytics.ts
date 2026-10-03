@@ -253,6 +253,70 @@ export async function approvalsBreakdown(): Promise<Dataset> {
   return { labels, series: [{ name: "Approvals", values: labels.map((l) => counts[l]) }], unit: "approvals", note: `${data?.length ?? 0} total` };
 }
 
+// ── 11. Reviews ─────────────────────────────────────────────────────────
+export async function reviewsRatings(): Promise<Dataset> {
+  const db = createAdminClient();
+  const { data } = await db.from("reviews").select("rating, status").in("status", ["submitted", "published"]);
+  const counts = [0, 0, 0, 0, 0]; // 1..5
+  let sum = 0, n = 0;
+  for (const r of data ?? []) {
+    const v = Number(r.rating) || 0;
+    if (v >= 1 && v <= 5) { counts[v - 1]++; sum += v; n++; }
+  }
+  const avg = n ? Math.round((sum / n) * 10) / 10 : 0;
+  return {
+    labels: ["1★", "2★", "3★", "4★", "5★"],
+    series: [{ name: "Reviews", values: counts }],
+    unit: "reviews",
+    note: n ? `${n} reviews · avg ${avg}★` : "No reviews submitted yet",
+  };
+}
+
+export async function reviewsFunnel(): Promise<Dataset> {
+  const db = createAdminClient();
+  const { data } = await db.from("reviews").select("status");
+  const order = ["requested", "submitted", "published"];
+  const counts: Record<string, number> = {};
+  for (const r of data ?? []) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  return {
+    labels: order.filter((s) => counts[s]),
+    series: [{ name: "Reviews", values: order.filter((s) => counts[s]).map((l) => counts[l]) }],
+    unit: "reviews",
+    note: `${data?.length ?? 0} review requests · ${counts.submitted ?? 0} returned`,
+  };
+}
+
+// ── 12. Shipping ────────────────────────────────────────────────────────
+export async function shipmentStatus(): Promise<Dataset> {
+  const db = createAdminClient();
+  const { data } = await db.from("shipments").select("delivery_status");
+  const order = ["in_transit", "delivered"];
+  const counts: Record<string, number> = {};
+  for (const s of data ?? []) counts[s.delivery_status ?? "unknown"] = (counts[s.delivery_status ?? "unknown"] ?? 0) + 1;
+  const labels = [...order.filter((s) => counts[s]), ...Object.keys(counts).filter((k) => !order.includes(k))];
+  return {
+    labels: labels.map((l) => l.replace(/_/g, " ")),
+    series: [{ name: "Shipments", values: labels.map((l) => counts[l]) }],
+    unit: "shipments",
+    note: `${data?.length ?? 0} shipments`,
+  };
+}
+
+export async function shippingTime(): Promise<Dataset> {
+  const db = createAdminClient();
+  const { data } = await db.from("shipments").select("shipping_date, delivered_at").not("delivered_at", "is", null).not("shipping_date", "is", null);
+  const days = (data ?? []).map((s) => (Date.parse(s.delivered_at!) - Date.parse(s.shipping_date!)) / 86400000).filter((d) => d >= 0);
+  const avg = days.length ? days.reduce((a, b) => a + b, 0) / days.length : 0;
+  const fastest = days.length ? Math.min(...days) : 0;
+  const slowest = days.length ? Math.max(...days) : 0;
+  return {
+    labels: ["Fastest", "Average", "Slowest"],
+    series: [{ name: "Days in transit", values: [fastest, avg, slowest].map((d) => Math.round(d * 10) / 10) }],
+    unit: "days",
+    note: `${days.length} delivered shipments`,
+  };
+}
+
 // ── 10. BIMZ AI activity ────────────────────────────────────────────────
 export async function aiActivity(): Promise<Dataset> {
   const db = createAdminClient();

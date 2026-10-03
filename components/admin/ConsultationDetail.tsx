@@ -62,16 +62,29 @@ export default function ConsultationDetail({
         ) : (
           <p className="adm-empty">No brief yet.</p>
         )}
-        <button
-          className="adm-btn ghost"
-          disabled={busy === "brief"}
-          onClick={async () => {
-            await call({ action: "generate_brief", bookingId }, "brief");
-            router.refresh();
-          }}
-        >
-          {busy === "brief" ? "Preparing…" : brief?.summary ? "Regenerate brief" : "Generate brief with AI"}
-        </button>
+        <div className="adm-actions">
+          <button
+            className="adm-btn ghost"
+            disabled={busy === "brief"}
+            onClick={async () => {
+              await call({ action: "generate_brief", bookingId }, "brief");
+              router.refresh();
+            }}
+          >
+            {busy === "brief" ? "Preparing…" : brief?.summary ? "Regenerate brief" : "Generate brief with AI"}
+          </button>
+          <button
+            className="adm-btn"
+            disabled={busy === "prep"}
+            onClick={async () => {
+              const d = await call({ action: "send_prep", bookingId }, "prep");
+              if (d?.ok) setMsg(d.emailed ? "Prep form emailed to the customer." : `Prep link created (no email on file): ${d.link}`);
+            }}
+          >
+            {busy === "prep" ? "Sending…" : "Email prep form to customer"}
+          </button>
+        </div>
+        {msg ? <p className="adm-note">{msg}</p> : null}
       </div>
 
       <div className="adm-card">

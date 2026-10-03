@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, SentIcon, PackageIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { mdToHtml } from "@/lib/markdown";
 
 type ResultItem = { tool: string; data: Record<string, unknown> };
 type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
@@ -88,7 +89,9 @@ export default function AiConsole({ greeting }: { greeting: string }) {
         ) : (
           msgs.map((m, i) => (
             <div key={i} className={`aic-msg ${m.role}`}>
-              {m.content ? <div className="aic-bubble">{m.content}</div> : null}
+              {m.content ? (m.role === "assistant"
+                ? <div className="aic-bubble md" dangerouslySetInnerHTML={{ __html: mdToHtml(m.content) }} />
+                : <div className="aic-bubble">{m.content}</div>) : null}
               {m.results?.map((r, ri) => (
                 <ResultCard key={ri} result={r} onQuickAdjust={quickAdjust} onReference={(t) => setInput(t)} />
               ))}
@@ -212,9 +215,32 @@ function ProposalCard({
   if (state?.status === "rejected") return <div className="aic-proposal rej">Rejected — no change made.</div>;
   if (state?.status === "error") return <div className="aic-proposal rej">Failed — {state.message}</div>;
 
+  const after = proposal.params?.after as string | undefined;
+  const before = proposal.params?.before as string | undefined;
+
   return (
     <div className="aic-proposal">
       <div className="aic-proposal-sum">{proposal.summary}</div>
+      {proposal.type === "description_update" && after ? (
+        <div className="aic-diff">
+          {before ? (
+            <details>
+              <summary>Current description</summary>
+              <div className="aic-diff-box old" dangerouslySetInnerHTML={{ __html: before }} />
+            </details>
+          ) : null}
+          <div className="aic-diff-label">Proposed</div>
+          <div className="aic-diff-box new" dangerouslySetInnerHTML={{ __html: after }} />
+        </div>
+      ) : null}
+      {proposal.type === "sale_create" ? (
+        <div className="aic-diff">
+          <div className="aic-diff-box new">
+            Code <b>{String(proposal.params?.code ?? "")}</b> · {String(proposal.params?.percent ?? "")}% off · {String(proposal.params?.targetLabel ?? "all products")}
+            {proposal.params?.endsOn ? <> · ends {String(proposal.params?.endsOn)}</> : null}
+          </div>
+        </div>
+      ) : null}
       <div className="aic-proposal-acts">
         <button className="adm-btn" onClick={() => onDecide(proposal, true)}>Approve</button>
         <button className="adm-btn ghost" onClick={() => onDecide(proposal, false)}>Reject</button>

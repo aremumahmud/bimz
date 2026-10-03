@@ -24,7 +24,8 @@ import { createClient } from "@/lib/supabase/client";
 
 const TYPES = [
   { id: "studio", icon: Store01Icon, label: "Frisco Studio", sub: "A private, hands-on fitting in Frisco, Texas" },
-  { id: "ontario", icon: Store01Icon, label: "Ontario Studio", sub: "A private, in-person fitting in Ontario, Canada" },
+  // Ontario studio hidden for now.
+  // { id: "ontario", icon: Store01Icon, label: "Ontario Studio", sub: "A private, in-person fitting in Ontario, Canada" },
   { id: "virtual", icon: ComputerVideoCallIcon, label: "Virtual", sub: "A video call from wherever you are" },
 ] as const;
 

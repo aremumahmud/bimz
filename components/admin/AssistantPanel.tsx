@@ -4,13 +4,17 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, SentIcon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { mdToHtml } from "@/lib/markdown";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
+type Msg = { role: "user" | "assistant"; content: string; proposals?: Proposal[] };
+type PState = Record<string, { status: "pending" | "approved" | "rejected" | "error"; message?: string }>;
 
 export default function AssistantPanel({ greeting }: { greeting: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pstate, setPState] = useState<PState>({});
   const scroller = useRef<HTMLDivElement>(null);
 
   const send = async (text: string) => {
@@ -24,16 +28,28 @@ export default function AssistantPanel({ greeting }: { greeting: string }) {
       const res = await fetch("/api/admin/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
       });
       const data = await res.json();
-      setMsgs((m) => [...m, { role: "assistant", content: data.text || data.error || "No response." }]);
+      setMsgs((m) => [...m, { role: "assistant", content: data.text || data.error || "No response.", proposals: data.proposedActions }]);
     } catch {
       setMsgs((m) => [...m, { role: "assistant", content: "Something went wrong reaching BIMZ AI." }]);
     } finally {
       setBusy(false);
       setTimeout(() => scroller.current?.scrollTo({ top: 1e9 }), 50);
     }
+  };
+
+  const decide = async (p: Proposal, approve: boolean) => {
+    if (!approve) { setPState((s) => ({ ...s, [p.id]: { status: "rejected" } })); return; }
+    setPState((s) => ({ ...s, [p.id]: { status: "pending" } }));
+    const res = await fetch("/api/admin/ai/execute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: p.type, params: p.params }),
+    });
+    const d = await res.json();
+    setPState((s) => ({ ...s, [p.id]: { status: res.ok ? "approved" : "error", message: d.message || d.error } }));
   };
 
   const suggestions = [
@@ -63,8 +79,25 @@ export default function AssistantPanel({ greeting }: { greeting: string }) {
           </div>
         ) : (
           msgs.map((m, i) => (
-            <div key={i} className={`adm-ai-msg ${m.role}`}>
-              {m.content}
+            <div key={i}>
+              {m.role === "assistant"
+                ? <div className="adm-ai-msg assistant md" dangerouslySetInnerHTML={{ __html: mdToHtml(m.content) }} />
+                : <div className={`adm-ai-msg ${m.role}`}>{m.content}</div>}
+              {m.proposals?.map((p) => {
+                const st = pstate[p.id];
+                if (st?.status === "approved") return <div key={p.id} className="adm-ai-prop done">Done — {st.message}</div>;
+                if (st?.status === "rejected") return <div key={p.id} className="adm-ai-prop rej">Rejected.</div>;
+                if (st?.status === "error") return <div key={p.id} className="adm-ai-prop rej">Failed — {st.message}</div>;
+                return (
+                  <div key={p.id} className="adm-ai-prop">
+                    <div className="adm-ai-prop-sum">{p.summary}</div>
+                    <div className="adm-ai-prop-acts">
+                      <button className="adm-btn" disabled={st?.status === "pending"} onClick={() => decide(p, true)}>{st?.status === "pending" ? "…" : "Approve"}</button>
+                      <button className="adm-btn ghost" onClick={() => decide(p, false)}>Reject</button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ))
         )}

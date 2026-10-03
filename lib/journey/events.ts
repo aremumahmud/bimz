@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { JourneyEventType } from "./stages";
+import { sendOrderConfirmation, sendDispatchEmail, sendReviewRequest } from "./notify";
 
 type Ctx = {
   userId?: string | null;
@@ -38,6 +39,15 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
   const db = createAdminClient();
   const j = ctx.orderJourneyId ?? null;
 
+  // Resolve the customer from the journey when the emitter didn't supply one,
+  // so customer emails fire regardless of the call site.
+  let userId = ctx.userId ?? null;
+  if (!userId && j) {
+    const { data } = await db.from("order_journeys").select("user_id").eq("id", j).maybeSingle();
+    userId = data?.user_id ?? null;
+  }
+  ctx = { ...ctx, userId };
+
   switch (type) {
     case "consultation.booked": {
       // Preparing the AI brief is added in the AI phase; create a prep task now.
@@ -73,6 +83,8 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
           payload: { supplier_task_id: task?.id },
         });
       }
+      // Confirmation email to the customer.
+      await sendOrderConfirmation(db, ctx.userId ?? null, (ctx.payload?.name as string) ?? undefined);
       break;
     }
 
@@ -116,7 +128,17 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
     }
 
     case "shipment.dispatched": {
-      if (j) await db.from("order_journeys").update({ fulfilment_status: "dispatched", stage: "dispatch" }).eq("id", j);
+      if (j) {
+        await db.from("order_journeys").update({ fulfilment_status: "dispatched", stage: "dispatch" }).eq("id", j);
+        const { data: ship } = await db
+          .from("shipments")
+          .select("carrier, tracking_number")
+          .eq("order_journey_id", j)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        await sendDispatchEmail(db, ctx.userId ?? null, { carrier: ship?.carrier, tracking: ship?.tracking_number });
+      }
       break;
     }
 
@@ -136,6 +158,8 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
           scheduled_for: scheduledFor,
           status: "scheduled",
         });
+        // Invite the customer to confirm receipt and review.
+        await sendReviewRequest(db, ctx.userId ?? null, j);
       }
       break;
     }

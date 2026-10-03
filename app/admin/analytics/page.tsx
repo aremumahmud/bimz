@@ -33,12 +33,14 @@ export default async function AnalyticsPage() {
   const [
     revSeries, revCat, topProd, funnel, quality, consultFunnel, consultConv,
     custStats, custAcq, variantShare, invSummary, invAdj, builderTex, aftercare, tasksStatus, approvals, aiAct,
+    reviewRatings, reviewFunnel, shipStatus, shipTime,
   ] = await Promise.all([
     safe(A.revenueSeries(56)), safe(A.revenueBreakdown(30, "category")), safe(A.topProducts(90, "revenue")),
     safe(A.ordersFunnel()), safe(A.fulfilmentQuality()), safe(A.consultationsFunnel()), safe(A.consultationConversion()),
     safe(A.customerStats(90)), safe(A.customerAcquisition()), safe(A.variantOptionShare()), safe(A.inventorySummary()),
     safe(A.inventoryAdjustments()), safe(A.builderSelections("texture")), safe(A.aftercareStats()),
     safe(A.tasksBreakdown("status")), safe(A.approvalsBreakdown()), safe(A.aiActivity()),
+    safe(A.reviewsRatings()), safe(A.reviewsFunnel()), safe(A.shipmentStatus()), safe(A.shippingTime()),
   ]);
 
   const GROUPS: { heading: string; charts: ReturnType<typeof panel>[] }[] = [
@@ -78,6 +80,14 @@ export default async function AnalyticsPage() {
     ] },
     { heading: "10 · BIMZ AI activity", charts: [
       panel("Automation events", "bar", ["bar", "table"], aiAct),
+    ] },
+    { heading: "11 · Reviews", charts: [
+      panel("Rating distribution", "bar", ["bar", "table"], reviewRatings),
+      panel("Review requests → returned", "bar", ["bar", "table"], reviewFunnel),
+    ] },
+    { heading: "12 · Shipping", charts: [
+      panel("Shipments by status", "donut", ["donut", "bar", "table"], shipStatus),
+      panel("Time in transit", "bar", ["bar", "table"], shipTime),
     ] },
   ];
 

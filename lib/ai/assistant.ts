@@ -4,6 +4,7 @@ import { chat, type ChatMessage, type ToolDef } from "./textEngine";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchOrders, summariseRevenue, orderSegment, daysAgoISO } from "@/lib/shopify/analytics";
 import { listInventory, summariseStock, resolveVariantInventory } from "@/lib/shopify/inventory";
+import { listProducts, getProductDetail } from "@/lib/shopify/adminProducts";
 
 // BIMZ AI admin assistant (spec §14–16) — extended.
 // READ tools run immediately and their data is returned as structured `results`
@@ -24,6 +25,8 @@ const READ_TOOLS: ToolDef[] = [
 
 const PROPOSE_TOOLS: ToolDef[] = [
   { type: "function", function: { name: "proposeInventoryAdjustment", description: "Propose changing a variant's available stock by a delta (positive to increase, negative to decrease). Does NOT apply — the human confirms. Only call with a specific variantId (from getInventory) and a numeric delta; ask the user to clarify if either is unknown.", parameters: { type: "object", properties: { variantId: { type: "string", description: "gid://shopify/ProductVariant/... from getInventory" }, delta: { type: "number" } }, required: ["variantId", "delta"] } } },
+  { type: "function", function: { name: "proposeDescriptionChange", description: "Propose replacing a product's description with new HTML. Does NOT apply — the human approves in the UI. Pass the product by name (productQuery); it is resolved to a single product. newDescriptionHtml should be the full replacement description as simple HTML (<p>, <strong>, <ul><li> etc.). If the name matches more than one product, you will get a list back — ask the user which one.", parameters: { type: "object", properties: { productQuery: { type: "string", description: "Product name or part of it, e.g. 'Lulu 22'" }, newDescriptionHtml: { type: "string", description: "Full replacement description as HTML" } }, required: ["productQuery", "newDescriptionHtml"] } } },
+  { type: "function", function: { name: "proposeSale", description: "Propose a discount sale. Does NOT apply — the human approves in the UI, which creates a Shopify discount code. ALWAYS confirm the scope before calling: ask whether it applies to ALL products, ONE product (scope='product' + productQuery), or a CATEGORY (scope='category' + category, e.g. a product type like 'Medical' or 'Fashion'). Include dates when the user gives them (today's date is provided in the system note).", parameters: { type: "object", properties: { percentOff: { type: "number", description: "Discount percentage, 1–99" }, scope: { type: "string", enum: ["all", "product", "category"] }, productQuery: { type: "string", description: "Required when scope='product'" }, category: { type: "string", description: "Required when scope='category'" }, code: { type: "string", description: "Discount code, e.g. FRIDAY20. Optional — a sensible default is generated." }, title: { type: "string" }, startsOn: { type: "string", description: "ISO date the sale starts, optional" }, endsOn: { type: "string", description: "ISO date the sale ends, optional" } }, required: ["percentOff", "scope"] } } },
 ];
 
 const ACTION_TOOLS: ToolDef[] = [
@@ -89,6 +92,96 @@ async function runReadTool(name: string, args: Record<string, unknown>): Promise
   }
 }
 
+// Resolve a product by fuzzy name. Returns {product} on a single match,
+// {choices} when ambiguous, or {} when nothing matched.
+async function resolveProduct(query: string): Promise<{ product?: AdminProductMatch; choices?: string[] }> {
+  const q = (query || "").trim();
+  if (!q) return {};
+  const rows = await listProducts(q);
+  const lower = q.toLowerCase();
+  const exact = rows.filter((r) => r.title.toLowerCase() === lower);
+  const matches = exact.length ? exact : rows.filter((r) => r.title.toLowerCase().includes(lower));
+  const pool = matches.length ? matches : rows;
+  if (pool.length === 0) return {};
+  if (pool.length > 1) return { choices: pool.slice(0, 8).map((r) => r.title) };
+  return { product: { id: pool[0].id, title: pool[0].title } };
+}
+type AdminProductMatch = { id: string; title: string };
+
+// Turn a PROPOSE tool call into a confirmable proposal (never executes).
+async function buildProposal(
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<{ proposal?: ProposedAction; toolResult?: unknown }> {
+  if (fn === "proposeInventoryAdjustment") {
+    const inv = await resolveVariantInventory(args.variantId as string);
+    const delta = Number(args.delta) || 0;
+    if (!inv) return { toolResult: { error: "Could not resolve that variant." } };
+    return {
+      proposal: {
+        id: crypto.randomUUID(),
+        type: "inventory_adjust",
+        summary: `Adjust ${inv.product}${inv.variant ? ` (${inv.variant})` : ""}: ${inv.available} → ${inv.available + delta} (${delta >= 0 ? "+" : ""}${delta}) at ${inv.locationName}`,
+        params: { variantId: args.variantId, delta, product: inv.product, variant: inv.variant, before: inv.available, after: inv.available + delta },
+      },
+    };
+  }
+
+  if (fn === "proposeDescriptionChange") {
+    const newHtml = String(args.newDescriptionHtml || "").trim();
+    if (!newHtml) return { toolResult: { error: "No new description text was provided." } };
+    const { product, choices } = await resolveProduct(String(args.productQuery || ""));
+    if (choices) return { toolResult: { note: "Multiple products match — ask the user which one.", choices } };
+    if (!product) return { toolResult: { error: `No product found matching "${args.productQuery}".` } };
+    const detail = await getProductDetail(product.id);
+    return {
+      proposal: {
+        id: crypto.randomUUID(),
+        type: "description_update",
+        summary: `Update description for ${product.title}`,
+        params: { productId: product.id, product: product.title, before: detail?.descriptionHtml ?? "", after: newHtml },
+      },
+    };
+  }
+
+  if (fn === "proposeSale") {
+    const percent = Math.round(Number(args.percentOff) || 0);
+    if (percent <= 0 || percent >= 100) return { toolResult: { error: "Discount percent must be between 1 and 99." } };
+    const scope = (args.scope as string) || "all";
+    const code = (args.code as string) || `SALE${percent}`;
+    let targetProductIds: string[] = [];
+    let targetLabel = "all products";
+
+    if (scope === "product") {
+      const { product, choices } = await resolveProduct(String(args.productQuery || ""));
+      if (choices) return { toolResult: { note: "Multiple products match — ask the user which one.", choices } };
+      if (!product) return { toolResult: { error: `No product found matching "${args.productQuery}".` } };
+      targetProductIds = [product.id];
+      targetLabel = product.title;
+    } else if (scope === "category") {
+      const category = String(args.category || "").trim();
+      if (!category) return { toolResult: { error: "Which category? e.g. a product type or 'medical' / 'fashion'." } };
+      const rows = await listProducts(`product_type:${category}`);
+      const pool = rows.length ? rows : (await listProducts(category)).filter((r) => (r.productType || "").toLowerCase().includes(category.toLowerCase()));
+      if (pool.length === 0) return { toolResult: { error: `No products found in category "${category}". Offer the known categories or 'all products'.` } };
+      targetProductIds = pool.map((r) => r.id);
+      targetLabel = `${pool.length} products in "${category}"`;
+    }
+
+    const window = [args.startsOn ? `from ${args.startsOn}` : null, args.endsOn ? `until ${args.endsOn}` : null].filter(Boolean).join(" ");
+    return {
+      proposal: {
+        id: crypto.randomUUID(),
+        type: "sale_create",
+        summary: `Create ${percent}% discount “${code}” on ${targetLabel}${window ? ` (${window})` : ""}`,
+        params: { percent, code, scope, targetLabel, productIds: targetProductIds, startsOn: args.startsOn ?? null, endsOn: args.endsOn ?? null, title: args.title ?? `${percent}% Sale` },
+      },
+    };
+  }
+
+  return { toolResult: { error: `Unknown propose tool ${fn}` } };
+}
+
 export type AssistantReply = { text: string; results: AssistantResult[]; proposedActions: ProposedAction[]; queuedApprovals: number };
 
 const SYSTEM = `You are BIMZ AI, the operational assistant for the Bimz Hair admin.
@@ -96,12 +189,17 @@ const SYSTEM = `You are BIMZ AI, the operational assistant for the Bimz Hair adm
 - IMPORTANT: the admin UI ALREADY renders tool results (inventory, revenue, tasks, product matches) as interactive cards below your message. So do NOT re-list every item in prose. After a list tool, reply with ONE or TWO sentences only — e.g. the counts and a couple of notable items — then point the user to the list ("use the list below to adjust any item, or tell me a product and amount").
 - Never ask the user for a variantId or any technical id. To change stock, resolve the product yourself with findVariants (or getInventory), then call proposeInventoryAdjustment. If the product name matches multiple variants, ask which variant in plain language (e.g. "Hand sewn or Machine sewn? which cap size?").
 - proposeInventoryAdjustment does NOT apply the change — the human approves it in the UI.
+- To edit a product's description, use proposeDescriptionChange (resolve the product by name; write the full replacement as clean HTML). It does NOT save until the human approves.
+- To run a discount/sale, use proposeSale. FIRST ask the scope in plain language if the user hasn't said: all products, a single product, or a category (and which). Only then call proposeSale. It does NOT create the discount until the human approves.
+- When the user mentions a day ("today is Monday, run it till Friday"), convert to the actual ISO dates using the current date in the note below.
 - For supplier/customer messaging, use the action tool (queues for approval; nothing sends).
 - Never finalize a wig specification, price, or quality decision yourself.
 - Be concise and conversational.`;
 
 export async function runAssistant(history: ChatMessage[]): Promise<AssistantReply> {
-  const messages: ChatMessage[] = [{ role: "system", content: SYSTEM }, ...history];
+  const today = new Date();
+  const dateNote = `Today is ${today.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} (ISO ${today.toISOString().slice(0, 10)}).`;
+  const messages: ChatMessage[] = [{ role: "system", content: `${SYSTEM}\n\n${dateNote}` }, ...history];
   const tools = [...READ_TOOLS, ...PROPOSE_TOOLS, ...ACTION_TOOLS];
   const results: AssistantResult[] = [];
   const proposedActions: ProposedAction[] = [];
@@ -127,19 +225,12 @@ export async function runAssistant(history: ChatMessage[]): Promise<AssistantRep
       if (PROPOSE_NAMES.has(fn)) {
         // Build a proposal for the human to confirm — do NOT execute.
         try {
-          const inv = await resolveVariantInventory(args.variantId as string);
-          const delta = Number(args.delta) || 0;
-          if (!inv) {
-            toolResult = { error: "Could not resolve that variant." };
+          const built = await buildProposal(fn, args);
+          if (built.proposal) {
+            proposedActions.push(built.proposal);
+            toolResult = { proposed: true, summary: built.proposal.summary, note: "Awaiting the user's approval in the UI." };
           } else {
-            const p: ProposedAction = {
-              id: crypto.randomUUID(),
-              type: "inventory_adjust",
-              summary: `Adjust ${inv.product}${inv.variant ? ` (${inv.variant})` : ""}: ${inv.available} → ${inv.available + delta} (${delta >= 0 ? "+" : ""}${delta}) at ${inv.locationName}`,
-              params: { variantId: args.variantId, delta, product: inv.product, variant: inv.variant, before: inv.available, after: inv.available + delta },
-            };
-            proposedActions.push(p);
-            toolResult = { proposed: true, summary: p.summary, note: "Awaiting the user's approval in the UI." };
+            toolResult = built.toolResult ?? { error: "Could not build the proposal." };
           }
         } catch (e) {
           toolResult = { error: String(e) };

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { BubbleChatIcon, Cancel01Icon, SentIcon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { mdToHtml } from "@/lib/markdown";
 
 type Faq = { q: string; a: string };
 type Msg = { role: "user" | "assistant"; content: string };
@@ -52,8 +53,9 @@ export default function ChatWidget() {
 
   return (
     <>
-      <button className={`cw-fab${open ? " hidden" : ""}`} onClick={() => setOpen(true)} aria-label="Chat with Bimz Hair">
-        <HugeiconsIcon icon={BubbleChatIcon} size={24} strokeWidth={1.8} />
+      <button className={`cw-fab${open ? " hidden" : ""}`} onClick={() => setOpen(true)} aria-label="Ask Bimz">
+        <HugeiconsIcon icon={BubbleChatIcon} size={20} strokeWidth={1.9} />
+        <span>Ask Bimz</span>
       </button>
 
       {open ? (
@@ -86,7 +88,11 @@ export default function ChatWidget() {
               <div className="cw-chat">
                 <div className="cw-msg assistant"><div className="cw-bubble">{config.greeting}</div></div>
                 {msgs.map((m, i) => (
-                  <div key={i} className={`cw-msg ${m.role}`}><div className="cw-bubble">{m.content}</div></div>
+                  <div key={i} className={`cw-msg ${m.role}`}>
+                    {m.role === "assistant"
+                      ? <div className="cw-bubble md" dangerouslySetInnerHTML={{ __html: mdToHtml(m.content) }} />
+                      : <div className="cw-bubble">{m.content}</div>}
+                  </div>
                 ))}
                 {busy ? <div className="cw-msg assistant"><div className="cw-bubble muted">Typing…</div></div> : null}
               </div>
@@ -94,10 +100,17 @@ export default function ChatWidget() {
           </div>
 
           {tab === "chat" ? (
-            <form className="cw-bar" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type your question…" disabled={busy} />
-              <button type="submit" disabled={busy || !input.trim()} aria-label="Send"><HugeiconsIcon icon={SentIcon} size={18} strokeWidth={1.8} /></button>
-            </form>
+            <>
+              <div className="cw-contactbar">
+                <span>Need a person?</span>
+                <a href="tel:+18323599658">📞 Call</a>
+                <a href="mailto:hello@bimzhair.com">✉ Email</a>
+              </div>
+              <form className="cw-bar" onSubmit={(e) => { e.preventDefault(); send(input); }}>
+                <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type your question…" disabled={busy} />
+                <button type="submit" disabled={busy || !input.trim()} aria-label="Send"><HugeiconsIcon icon={SentIcon} size={18} strokeWidth={1.8} /></button>
+              </form>
+            </>
           ) : null}
         </div>
       ) : null}

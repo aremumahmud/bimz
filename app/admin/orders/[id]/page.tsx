@@ -88,6 +88,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             <dt>Tracking</dt><dd>{shipment?.tracking_number ?? "—"}</dd>
             <dt>Delivery</dt><dd>{shipment?.delivery_status ?? "—"}</dd>
           </dl>
+          <Link href="/admin/shipping" className="adm-link">Manage in Shipping →</Link>
         </div>
       </div>
     </div>

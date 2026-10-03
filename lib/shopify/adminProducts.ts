@@ -66,6 +66,66 @@ type RawList = {
   priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } | null;
 };
 
+export type ProductVariantPick = {
+  productId: string;
+  productTitle: string;
+  image: string | null;
+  variantId: string; // gid://shopify/ProductVariant/...
+  variantTitle: string;
+  price: string;
+  currency: string;
+  sku: string | null;
+  available: number | null;
+};
+
+const SEARCH = /* GraphQL */ `
+  query ProductSearch($q: String) {
+    products(first: 12, query: $q, sortKey: TITLE) {
+      edges { node {
+        id title featuredImage { url }
+        priceRangeV2 { minVariantPrice { currencyCode } }
+        variants(first: 25) { edges { node { id title price sku inventoryQuantity } } }
+      } }
+    }
+  }
+`;
+
+/** Search products and flatten to pickable variant rows (for order creation). */
+export async function searchProductVariants(query: string): Promise<ProductVariantPick[]> {
+  const data = await shopifyAdminFetch<{
+    products: {
+      edges: {
+        node: {
+          id: string;
+          title: string;
+          featuredImage: { url: string } | null;
+          priceRangeV2: { minVariantPrice: { currencyCode: string } } | null;
+          variants: { edges: { node: { id: string; title: string; price: string; sku: string | null; inventoryQuantity: number | null } }[] };
+        };
+      }[];
+    };
+  }>(SEARCH, { q: query || null });
+
+  const out: ProductVariantPick[] = [];
+  for (const { node: p } of data.products.edges) {
+    const currency = p.priceRangeV2?.minVariantPrice?.currencyCode ?? "CAD";
+    for (const { node: v } of p.variants.edges) {
+      out.push({
+        productId: numId(p.id),
+        productTitle: p.title,
+        image: p.featuredImage?.url ?? null,
+        variantId: v.id,
+        variantTitle: v.title,
+        price: v.price,
+        currency,
+        sku: v.sku,
+        available: v.inventoryQuantity,
+      });
+    }
+  }
+  return out;
+}
+
 export type AdminProductDetail = {
   id: string;
   title: string;

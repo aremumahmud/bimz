@@ -59,11 +59,25 @@ async function runReadTool(name: string, args: Record<string, unknown>): Promise
     case "getInventory": {
       const { data: s } = await db.from("settings").select("data").eq("id", 1).maybeSingle();
       const inv = (s?.data as { inventory?: { defaultThreshold?: number; perSku?: Record<string, number> } })?.inventory ?? {};
+      const thresholdConfigured = inv.defaultThreshold != null;
+      const threshold = inv.defaultThreshold ?? 5;
       const items = await listInventory();
-      const sum = summariseStock(items, { defaultThreshold: inv.defaultThreshold ?? 5, perSku: inv.perSku });
-      if (!sum.anyTracked) return { note: "Inventory tracking is off on Shopify products.", low: [], out: [] };
+      const sum = summariseStock(items, { defaultThreshold: threshold, perSku: inv.perSku });
+      if (!sum.anyTracked) return { note: "Inventory tracking is off on Shopify products.", low: [], out: [], lowCount: 0, outCount: 0, threshold, thresholdConfigured };
       const shape = (i: (typeof sum.low)[number]) => ({ variantId: i.variantId, product: i.product, variant: i.variant, available: i.available, sku: i.sku });
-      return { low: sum.low.map(shape), out: sum.out.map(shape), trackedCount: sum.tracked };
+      // Explicit counts so the assistant quotes these verbatim (never recounts the arrays),
+      // and the exact threshold so it never guesses the configured value.
+      return {
+        low: sum.low.map(shape),
+        out: sum.out.map(shape),
+        lowCount: sum.low.length,
+        outCount: sum.out.length,
+        trackedCount: sum.tracked,
+        threshold,
+        thresholdConfigured,
+        thresholdSource: thresholdConfigured ? "Settings → Inventory" : "default (no value saved in Settings)",
+        perSkuOverrides: Object.keys(inv.perSku ?? {}).length,
+      };
     }
     case "findVariants": {
       const query = ((args.query as string) || "").toLowerCase();
@@ -186,14 +200,22 @@ export type AssistantReply = { text: string; results: AssistantResult[]; propose
 
 const SYSTEM = `You are BIMZ AI, the operational assistant for the Bimz Hair admin.
 - Ground every number in the READ tools; state the data source; if data is missing say so and NEVER invent figures.
+- COUNTS: when you state how many items are low or out of stock, quote the tool result's \`outCount\`, \`lowCount\` and \`trackedCount\` fields EXACTLY. Never recount the arrays yourself or estimate — the card the user sees is built from these same numbers, so your words must match them.
+- THRESHOLD: the low-stock threshold is in the getInventory result as \`threshold\` (with \`thresholdSource\`). If asked, report that exact number and where it comes from. If \`thresholdConfigured\` is false, say it's the default because none is saved in Settings. If the value isn't in the result, say you cannot verify it — do NOT guess a number, and do NOT speculate about causes such as hard-coded values or UI-sync bugs.
 - IMPORTANT: the admin UI ALREADY renders tool results (inventory, revenue, tasks, product matches) as interactive cards below your message. So do NOT re-list every item in prose. After a list tool, reply with ONE or TWO sentences only — e.g. the counts and a couple of notable items — then point the user to the list ("use the list below to adjust any item, or tell me a product and amount").
 - Never ask the user for a variantId or any technical id. To change stock, resolve the product yourself with findVariants (or getInventory), then call proposeInventoryAdjustment. If the product name matches multiple variants, ask which variant in plain language (e.g. "Hand sewn or Machine sewn? which cap size?").
 - proposeInventoryAdjustment does NOT apply the change — the human approves it in the UI.
 - To edit a product's description, use proposeDescriptionChange (resolve the product by name; write the full replacement as clean HTML). It does NOT save until the human approves.
 - To run a discount/sale, use proposeSale. FIRST ask the scope in plain language if the user hasn't said: all products, a single product, or a category (and which). Only then call proposeSale. It does NOT create the discount until the human approves.
 - When the user mentions a day ("today is Monday, run it till Friday"), convert to the actual ISO dates using the current date in the note below.
-- For supplier/customer messaging, use the action tool (queues for approval; nothing sends).
+- For supplier/customer messaging, use the action tool — it only DRAFTS and queues a message for a human to review; nothing is ever sent by you.
 - Never finalize a wig specification, price, or quality decision yourself.
+
+EDITING SCOPE (this release) — describe it accurately if asked; do not claim a capability you lack, and do not deny one you have:
+- You CAN, each only after the human approves in the UI: (a) adjust a product's stock level, (b) edit a product's description, (c) create a discount/sale.
+- You CANNOT yet (planned for a later release): edit product titles, images, or other product metadata; and you cannot send any email yourself — supplier/customer messages are draft-only, queued for a person to send.
+- When asked "can you do X", say plainly whether it is enabled (with approval) or not yet available. Don't invent reasons for missing features.
+
 - Be concise and conversational.`;
 
 export async function runAssistant(history: ChatMessage[]): Promise<AssistantReply> {

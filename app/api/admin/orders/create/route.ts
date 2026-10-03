@@ -16,10 +16,19 @@ export async function POST(req: Request) {
     email?: string;
     name?: string;
     note?: string;
-    lines?: { title: string; price: number; quantity?: number }[];
+    lines?: { title?: string; price?: number; quantity?: number; variantId?: string }[];
   };
   const email = b.email?.trim().toLowerCase();
-  const lines: CustomLine[] = (b.lines ?? []).filter((l) => l.title?.trim() && Number(l.price) > 0).map((l) => ({ title: l.title.trim(), price: Number(l.price), quantity: Math.max(1, Math.floor(Number(l.quantity) || 1)) }));
+  const lines: CustomLine[] = (b.lines ?? [])
+    .map((l) => {
+      const quantity = Math.max(1, Math.floor(Number(l.quantity) || 1));
+      // Catalogue pick: a real Shopify variant (Shopify sets the price).
+      if (l.variantId) return { variantId: l.variantId, price: Number(l.price) || 0, title: l.title?.trim(), quantity };
+      // Manual/custom line: needs a title and a positive price.
+      if (l.title?.trim() && Number(l.price) > 0) return { title: l.title.trim(), price: Number(l.price), quantity };
+      return null;
+    })
+    .filter(Boolean) as CustomLine[];
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: "Valid customer email required" }, { status: 400 });
   if (!lines.length) return NextResponse.json({ error: "Add at least one line item with a price" }, { status: 400 });
 
@@ -39,7 +48,7 @@ export async function POST(req: Request) {
       userId = list?.users.find((u) => u.email?.toLowerCase() === email)?.id ?? null;
     }
 
-    const total = lines.reduce((n, l) => n + l.price * (l.quantity ?? 1), 0);
+    const total = lines.reduce((n, l) => n + (l.price ?? 0) * (l.quantity ?? 1), 0);
     await db.from("order_journeys").insert({
       user_id: userId,
       shopify_draft_order_id: draft.id.split("/").pop(),

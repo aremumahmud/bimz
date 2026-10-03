@@ -6,6 +6,7 @@ import { createCustomDraftOrder } from "@/lib/shopify/draftOrders";
 import { prepareConsultationBrief } from "@/lib/ai/actions";
 import { sendEmail } from "@/lib/email/resend";
 import { emailShell } from "@/lib/email/template";
+import { getReadiness, isMedicalBooking } from "@/lib/server/medicalGate";
 
 export const runtime = "nodejs";
 
@@ -72,6 +73,29 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, link, emailed: !!details.email });
       }
 
+      case "set_booking_status": {
+        const bookingId = b.bookingId as string;
+        const status = b.status as string;
+        const allowed = ["requested", "confirmed", "completed", "cancelled", "no_show"];
+        if (!bookingId || !allowed.includes(status)) return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+        // Guard double-booking at confirm: block if another booking already holds the slot.
+        if (status === "confirmed") {
+          const { data: bk } = await db.from("bookings").select("appointment_when").eq("id", bookingId).maybeSingle();
+          if (bk?.appointment_when) {
+            const { data: clash } = await db
+              .from("bookings")
+              .select("id")
+              .eq("appointment_when", bk.appointment_when)
+              .eq("status", "confirmed")
+              .neq("id", bookingId)
+              .limit(1);
+            if (clash && clash.length) return NextResponse.json({ error: "Another booking is already confirmed for that slot." }, { status: 409 });
+          }
+        }
+        await db.from("bookings").update({ status }).eq("id", bookingId);
+        return NextResponse.json({ ok: true, status });
+      }
+
       case "create_spec": {
         const { data: spec } = await db
           .from("specifications")
@@ -120,8 +144,14 @@ export async function POST(req: Request) {
 
       case "create_draft_order": {
         const journeyId = b.journeyId as string;
-        const { data: j } = await db.from("order_journeys").select("id, user_id, final_price").eq("id", journeyId).maybeSingle();
+        const { data: j } = await db.from("order_journeys").select("id, user_id, final_price, consultation_id").eq("id", journeyId).maybeSingle();
         if (!j) return NextResponse.json({ error: "Journey not found" }, { status: 404 });
+        // §12 medical gate: block the invoice for a medical journey until the
+        // customer's intake + consent are complete (enforced server-side).
+        if (await isMedicalBooking(j.consultation_id as string | null)) {
+          const r = await getReadiness(j.user_id as string | null);
+          if (!r.ready) return NextResponse.json({ error: `Medical prerequisites incomplete: missing ${r.missing.join(", ")}. The customer must finish these before an invoice can be created.` }, { status: 409 });
+        }
         const { data: prof } = j.user_id ? await db.from("profiles").select("email").eq("id", j.user_id).maybeSingle() : { data: null };
         const price = Number(b.price) || Number(j.final_price) || 0;
         const draft = await createCustomDraftOrder({

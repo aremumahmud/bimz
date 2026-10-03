@@ -150,14 +150,15 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
           .from("order_journeys")
           .update({ fulfilment_status: "delivered", stage: "delivery", delivered_at: deliveredAt })
           .eq("id", j);
-        const scheduledFor = new Date(new Date(deliveredAt).getTime() + 5 * 24 * 60 * 60 * 1000).toISOString();
-        await db.from("aftercare").insert({
-          order_journey_id: j,
-          user_id: ctx.userId ?? null,
-          type: "check_in",
-          scheduled_for: scheduledFor,
-          status: "scheduled",
-        });
+        const base = new Date(deliveredAt).getTime();
+        const day5 = new Date(base + 5 * 24 * 60 * 60 * 1000).toISOString();
+        const day7 = new Date(base + 7 * 24 * 60 * 60 * 1000).toISOString();
+        // Day-5 check-in + a single day-7 reminder (the reminder is skipped at send
+        // time if the customer has already responded or opted out).
+        await db.from("aftercare").insert([
+          { order_journey_id: j, user_id: ctx.userId ?? null, type: "check_in", scheduled_for: day5, status: "scheduled" },
+          { order_journey_id: j, user_id: ctx.userId ?? null, type: "reminder", scheduled_for: day7, status: "scheduled" },
+        ]);
         // Invite the customer to confirm receipt and review.
         await sendReviewRequest(db, ctx.userId ?? null, j);
       }
@@ -165,15 +166,16 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
     }
 
     case "aftercare.response.received": {
-      // Classification is added in the AI phase; create a triage task now.
+      // Flag for staff triage; a reported issue is critical, a happy note is routine.
+      const isIssue = (ctx.payload?.sentiment as string) === "issue";
       await db.from("tasks").insert({
         order_journey_id: j,
         user_id: ctx.userId ?? null,
         type: "aftercare_triage",
-        title: "Review aftercare response",
+        title: isIssue ? "Aftercare: customer reported an issue" : "Review aftercare response",
         status: "open",
         waiting_on: "staff",
-        priority: "attention",
+        priority: isIssue ? "critical" : "attention",
         payload: ctx.payload ?? {},
       });
       break;

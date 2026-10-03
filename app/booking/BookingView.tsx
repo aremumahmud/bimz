@@ -17,10 +17,8 @@ import {
   Camera01Icon,
 } from "@hugeicons/core-free-icons";
 import { useProduct } from "@/lib/useProductIndex";
-import { readBuild, summaryLine, estimate, formatMoney } from "@/lib/wigBuilder";
+import { readBuild, readBuildCode, summaryLine, estimate, formatMoney } from "@/lib/wigBuilder";
 import { useClient } from "@/context/ClientContext";
-import { useAuth } from "@/context/AuthContext";
-import { createClient } from "@/lib/supabase/client";
 
 const TYPES = [
   { id: "studio", icon: Store01Icon, label: "Frisco Studio", sub: "A private, hands-on fitting in Frisco, Texas" },
@@ -49,8 +47,6 @@ function nextDates(count: number) {
 export default function BookingView() {
   const params = useSearchParams();
   const { profile, patch } = useClient();
-  const { user } = useAuth();
-  const [supabase] = useState(() => createClient());
   const product = useProduct(params.get("product") ?? undefined);
   const isCustom = params.get("custom") === "1";
   const isMedical = product?.category === "medical" || params.get("medical") === "1";
@@ -71,6 +67,8 @@ export default function BookingView() {
   const [dateIdx, setDateIdx] = useState<number | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const chosenDate = dateIdx != null ? dates[dateIdx] : null;
   const typeLabel = TYPES.find((t) => t.id === type)?.label;
@@ -202,12 +200,14 @@ export default function BookingView() {
             {step === 3 ? (
               <form
                 className="bkx-block"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
+                  if (submitting) return;
                   const f = e.currentTarget;
                   const g = (id: string) => (f.elements.namedItem(id) as HTMLInputElement | null)?.value?.trim() || "";
                   const fullName = [g("fn"), g("ln")].filter(Boolean).join(" ");
                   const appointmentWhen = dateLabel && time ? `${dateLabel} · ${time}` : undefined;
+                  const note = g("note");
                   patch({
                     fullName: fullName || profile.fullName,
                     email: g("em") || profile.email,
@@ -215,46 +215,39 @@ export default function BookingView() {
                     appointmentType: typeLabel,
                     appointmentWhen,
                   });
-                  // Record the booking against the account (RLS-scoped) when signed in,
-                  // then kick off the journey (configuration + consultation.booked event).
-                  if (user) {
-                    void (async () => {
-                      const { data: bk } = await supabase
-                        .from("bookings")
-                        .insert({
-                          user_id: user.id,
-                          appointment_type: typeLabel,
-                          appointment_when: appointmentWhen ?? null,
-                          product_handle: product?.slug ?? null,
-                          is_custom: isCustom,
-                          is_medical: isMedical,
-                          status: "requested",
-                          details: {
-                            fullName: fullName || profile.fullName,
-                            email: g("em") || profile.email,
-                            mobile: g("ph") || profile.mobile,
-                            note: g("note") || undefined,
-                          },
-                        })
-                        .select("id")
-                        .maybeSingle();
-                      void fetch("/api/journey", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          action: "consultation_booked",
-                          bookingId: bk?.id,
-                          prefs: {
-                            journeyType: isMedical ? "medical" : "fashion",
-                            length: profile.styleLength,
-                            texture: profile.styleTexture,
-                            colour: profile.styleColour?.join(", "),
-                            notes: g("note") || profile.hopes,
-                          },
-                        }),
-                      });
-                    })();
+                  // Persist server-side BEFORE showing success (guests included);
+                  // the API guards the slot and kicks off the journey.
+                  setSubmitting(true);
+                  setErr(null);
+                  try {
+                    const res = await fetch("/api/booking", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        details: { fullName: fullName || profile.fullName, email: g("em") || profile.email, mobile: g("ph") || profile.mobile, note: note || undefined },
+                        appointmentType: typeLabel,
+                        appointmentWhen,
+                        productHandle: product?.slug ?? null,
+                        isCustom,
+                        isMedical,
+                        buildShareCode: params.get("build") ?? readBuildCode() ?? undefined,
+                        prefs: {
+                          journeyType: isMedical ? "medical" : "fashion",
+                          length: profile.styleLength,
+                          texture: profile.styleTexture,
+                          colour: profile.styleColour?.join(", "),
+                          notes: note || profile.hopes,
+                        },
+                      }),
+                    });
+                    const d = await res.json();
+                    if (!res.ok) { setErr(d.error || "Couldn't save your booking. Please try again."); setSubmitting(false); return; }
+                  } catch {
+                    setErr("Couldn't reach the server. Please try again.");
+                    setSubmitting(false);
+                    return;
                   }
+                  setSubmitting(false);
                   setDone(true);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
@@ -295,11 +288,12 @@ export default function BookingView() {
                   <button type="button" className="bkx-back" onClick={() => setStep(2)}>
                     <HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={2} /> Back
                   </button>
-                  <button type="submit" className="bkx-next">
-                    Request consultation
+                  <button type="submit" className="bkx-next" disabled={submitting}>
+                    {submitting ? "Saving…" : "Request consultation"}
                     <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
                   </button>
                 </div>
+                {err ? <p className="bkx-err">{err}</p> : null}
               </form>
             ) : null}
 

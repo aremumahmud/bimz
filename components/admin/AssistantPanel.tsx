@@ -46,7 +46,7 @@ export default function AssistantPanel({ greeting }: { greeting: string }) {
     const res = await fetch("/api/admin/ai/execute", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: p.type, params: p.params }),
+      body: JSON.stringify({ proposalId: p.id }),
     });
     const d = await res.json();
     setPState((s) => ({ ...s, [p.id]: { status: res.ok ? "approved" : "error", message: d.message || d.error } }));

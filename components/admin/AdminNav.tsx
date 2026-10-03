@@ -15,6 +15,7 @@ import {
   SparklesIcon,
   Mail01Icon,
   BubbleChatIcon,
+  StarIcon,
 } from "@hugeicons/core-free-icons";
 
 const ITEMS = [
@@ -26,6 +27,7 @@ const ITEMS = [
   { href: "/admin/shipping", label: "Shipping", icon: DeliveryTruck01Icon },
   { href: "/admin/products", label: "Products", icon: TShirtIcon },
   { href: "/admin/inventory", label: "Inventory", icon: PackageIcon },
+  { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail01Icon },
   { href: "/admin/analytics", label: "Analytics", icon: ChartLineData02Icon },
   { href: "/admin/settings", label: "Settings", icon: Settings02Icon },

@@ -16,10 +16,12 @@ import {
   highlightOptions,
   makeShareCode,
   readBuild,
+  readBuildCode,
   selectionRows,
   skinTones,
   STEP_COUNT,
   storeBuild,
+  storeBuildCode,
   stepTitles,
   summaryLine,
   textures,
@@ -66,8 +68,28 @@ export default function WigBuilder() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  // resume a saved build if present
+  // Resume a saved build. A ?code=/?build= in the URL loads it from the account
+  // (cross-device); otherwise fall back to the local draft.
   useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("code") || new URLSearchParams(window.location.search).get("build");
+    if (code) {
+      (async () => {
+        try {
+          const res = await fetch(`/api/builds/resume?code=${encodeURIComponent(code)}`);
+          const d = await res.json();
+          if (res.ok && d.selections) {
+            setS({ ...defaultSelections, ...d.selections });
+            storeBuildCode(code);
+            setHydrated(true);
+            return;
+          }
+        } catch { /* fall through to local */ }
+        const prev = readBuild();
+        if (prev) setS(prev);
+        setHydrated(true);
+      })();
+      return;
+    }
     const prev = readBuild();
     if (prev) setS(prev);
     setHydrated(true);
@@ -86,7 +108,8 @@ export default function WigBuilder() {
 
   const sendToBimz = () => {
     storeBuild(s);
-    router.push(`/booking?custom=1${s.journeyType === "medical" ? "&medical=1" : ""}`);
+    const code = savedCode ?? readBuildCode();
+    router.push(`/booking?custom=1${s.journeyType === "medical" ? "&medical=1" : ""}${code ? `&build=${code}` : ""}`);
   };
   const saveBuild = async () => {
     if (!user) {
@@ -106,6 +129,7 @@ export default function WigBuilder() {
       setSaveError(error.message);
       return;
     }
+    storeBuildCode(code);
     setSavedCode(code);
   };
 

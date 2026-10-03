@@ -67,7 +67,7 @@ export type NewsletterDraft = { subject: string; html: string; preview: string }
 /** Draft a Bimz Hair newsletter from a topic/brief. Returns a subject + body HTML. */
 export async function draftNewsletter(input: { topic: string; tone?: string; notes?: string }): Promise<NewsletterDraft> {
   return chatJSON<NewsletterDraft>(
-    `You are BIMZ AI writing a short, warm email newsletter for Bimz Hair — a luxury human-hair wig studio (Frisco, Texas & Ontario, Canada) offering fashion and medical/hair-loss pieces, custom builds and private consultations. Brand voice: calm, personal, reassuring, never pushy. Return JSON: {"subject": string (compelling, <=60 chars), "preview": string (preheader, <=90 chars), "html": string (clean body HTML using <p>, <h2>, <ul>, <a> only — no <html>/<head>/<style>; 120-220 words; end with a gentle call to action)}.`,
+    `You are BIMZ AI writing a short, warm email newsletter for Bimz Hair — a luxury human-hair wig studio (Frisco, Texas) offering fashion and medical/hair-loss pieces, custom builds and private consultations. Brand voice: calm, personal, reassuring, never pushy. Return JSON: {"subject": string (compelling, <=60 chars), "preview": string (preheader, <=90 chars), "html": string (clean body HTML using <p>, <h2>, <ul>, <a> only — no <html>/<head>/<style>; 120-220 words; end with a gentle call to action)}.`,
     `Topic: ${input.topic}\nTone: ${input.tone ?? "warm, personal"}\nNotes: ${input.notes ?? "none"}`,
   );
 }

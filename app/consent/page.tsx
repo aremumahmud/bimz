@@ -63,7 +63,24 @@ export default function Page() {
             <Field label="Parent or legal guardian name (client is under 18)" required><TextInput value={profile.helperName} onChange={(v) => patch({ helperName: v })} placeholder="Guardian name and signature" /></Field>
           ) : null}
           <Consent checked={profile.signedConsultConsent} onChange={(v) => patch({ signedConsultConsent: v })}>I agree to take part in a consultation and fitting on these terms, and I understand I can pause or stop at any time. <em className="ff-req">required</em></Consent>
-          <button type="button" className="bkx-next" disabled={!profile.signedConsultConsent || !profile.fullName} onClick={() => { markDone("consent"); setSigned(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <button type="button" className="bkx-next" disabled={!profile.signedConsultConsent || !profile.fullName} onClick={async () => {
+            markDone("consent");
+            // Record a durable, timestamped signature (append-only) — not just the mutable flag.
+            try {
+              await fetch("/api/consent", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  type: "consult_fitting",
+                  signedName: profile.fullName,
+                  onBehalf: profile.completedBy === "helper" || profile.isMinor === "Yes" ? profile.helperName : undefined,
+                  payload: { repAuthority: profile.repAuthority ?? null, isMinor: profile.isMinor ?? null },
+                }),
+              });
+            } catch { /* flag already set; record is best-effort */ }
+            setSigned(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}>
             Agree &amp; sign <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
           </button>
         </div>

@@ -70,7 +70,7 @@ export const policyDocs: PolicyDoc[] = [
       {
         h: "Questions or concerns",
         body: [
-          "Contact Bimpe, owner of Bimz Hair: Frisco, Texas · info@bimzhair.com. If you believe your privacy rights have been violated, you can complain to us or to the U.S. Dept. of Health & Human Services, Office for Civil Rights. We will not retaliate.",
+          "Contact Bimpe, owner of Bimz Hair: Frisco, Texas · hello@bimzhair.com. If you believe your privacy rights have been violated, you can complain to us or to the U.S. Dept. of Health & Human Services, Office for Civil Rights. We will not retaliate.",
         ],
       },
     ],

@@ -163,6 +163,7 @@ export function makeShareCode(): string {
 }
 
 const KEY = "bimz-build-v1";
+const CODE_KEY = "bimz-build-code-v1";
 export function storeBuild(s: Selections) {
   if (typeof window === "undefined") return;
   try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
@@ -174,4 +175,14 @@ export function readBuild(): Selections | null {
     if (!raw) return null;
     return { ...defaultSelections, ...(JSON.parse(raw) as Selections) };
   } catch { return null; }
+}
+
+/** The share code of the last saved build — carried into booking for linkage. */
+export function storeBuildCode(code: string) {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(CODE_KEY, code); } catch { /* ignore */ }
+}
+export function readBuildCode(): string | null {
+  if (typeof window === "undefined") return null;
+  try { return window.localStorage.getItem(CODE_KEY); } catch { return null; }
 }

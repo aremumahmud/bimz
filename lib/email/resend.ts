@@ -13,8 +13,30 @@ export function emailConfigured(): boolean {
 
 export type SendResult = { ok: boolean; id?: string; skipped?: boolean; error?: string };
 
-export async function sendEmail(opts: { to: string; subject: string; html: string; replyTo?: string }): Promise<SendResult> {
-  if (!KEY) return { ok: false, skipped: true, error: "RESEND_API_KEY not set" };
+// Record every attempt (sent or failed) so nothing is silently lost and failures
+// are visible/retryable from the admin. Best-effort; never throws.
+async function logEmail(entry: { to: string; subject: string; kind?: string; status: "sent" | "failed"; error?: string; ref?: Record<string, unknown>; providerId?: string }) {
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    await createAdminClient().from("email_log").insert({
+      to_addr: entry.to,
+      subject: entry.subject,
+      kind: entry.kind ?? null,
+      status: entry.status,
+      error: entry.error ?? null,
+      ref: entry.ref ?? {},
+      provider_id: entry.providerId ?? null,
+    });
+  } catch {
+    /* logging must never break a send path */
+  }
+}
+
+export async function sendEmail(opts: { to: string; subject: string; html: string; replyTo?: string; kind?: string; ref?: Record<string, unknown> }): Promise<SendResult> {
+  if (!KEY) {
+    await logEmail({ to: opts.to, subject: opts.subject, kind: opts.kind, status: "failed", error: "RESEND_API_KEY not set", ref: opts.ref });
+    return { ok: false, skipped: true, error: "RESEND_API_KEY not set" };
+  }
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -28,9 +50,14 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
       }),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-    if (!res.ok) return { ok: false, error: body.message || `Resend HTTP ${res.status}` };
+    if (!res.ok) {
+      await logEmail({ to: opts.to, subject: opts.subject, kind: opts.kind, status: "failed", error: body.message || `Resend HTTP ${res.status}`, ref: opts.ref });
+      return { ok: false, error: body.message || `Resend HTTP ${res.status}` };
+    }
+    await logEmail({ to: opts.to, subject: opts.subject, kind: opts.kind, status: "sent", ref: opts.ref, providerId: body.id });
     return { ok: true, id: body.id };
   } catch (e) {
+    await logEmail({ to: opts.to, subject: opts.subject, kind: opts.kind, status: "failed", error: String(e), ref: opts.ref });
     return { ok: false, error: String(e) };
   }
 }

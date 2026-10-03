@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPrice } from "@/lib/format";
 import Pager from "@/components/admin/Pager";
+import TaskComplete from "@/components/admin/TaskComplete";
 import { customerStageFor } from "@/lib/journey/stages";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <div className="adm-card">
           {(data ?? []).length === 0 ? <p className="adm-empty">No open tasks.</p> : (
             <table className="adm-table">
-              <thead><tr><th>Task</th><th>Waiting on</th><th>Due</th><th>Priority</th></tr></thead>
+              <thead><tr><th>Task</th><th>Waiting on</th><th>Due</th><th>Priority</th><th></th></tr></thead>
               <tbody>
                 {(data ?? []).map((t) => (
                   <tr key={t.id}>
@@ -62,6 +63,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <td>{t.waiting_on ?? "—"}</td>
                     <td>{t.due_at ? new Date(t.due_at).toLocaleDateString() : "—"}</td>
                     <td><span className={`adm-pill prio-${t.priority}`}>{t.priority}</span></td>
+                    <td><TaskComplete id={t.id} /></td>
                   </tr>
                 ))}
               </tbody>

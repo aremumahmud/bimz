@@ -33,9 +33,9 @@ export default async function AdminDashboard() {
       <section className="adm-kpis">
         <Link href="/admin/analytics" className="adm-kpi">
           <span className="adm-kpi-label">Revenue This Week</span>
-          <b className="adm-kpi-val">{formatPrice(Math.round(d.revenue.thisWeek), d.revenue.currency)}</b>
-          <span className={`adm-kpi-delta ${d.revenue.deltaPct != null && d.revenue.deltaPct < 0 ? "down" : "up"}`}>
-            {pct(d.revenue.deltaPct)} vs last week
+          <b className="adm-kpi-val">{d.revenue.ok ? formatPrice(Math.round(d.revenue.thisWeek), d.revenue.currency) : "—"}</b>
+          <span className={`adm-kpi-delta ${!d.revenue.ok ? "down" : d.revenue.deltaPct != null && d.revenue.deltaPct < 0 ? "down" : "up"}`}>
+            {d.revenue.ok ? `${pct(d.revenue.deltaPct)} vs last week` : "couldn't reach Shopify"}
           </span>
         </Link>
 

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
+import IdleTimeout from "@/components/IdleTimeout";
 import {
   Menu01Icon,
   Search01Icon,
@@ -90,11 +91,12 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   // Standalone screens (auth, admin) render without the shared storefront chrome.
   const bare = pathname === "/login" || pathname.startsWith("/admin");
   if (bare) {
-    return <main className="bare">{children}</main>;
+    return <><IdleTimeout /><main className="bare">{children}</main></>;
   }
 
   return (
     <>
+      <IdleTimeout />
       <div className="topline">
         <div className="wrap">
           <span>Now in Frisco, Texas</span>

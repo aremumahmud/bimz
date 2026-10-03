@@ -218,7 +218,7 @@ EDITING SCOPE (this release) — describe it accurately if asked; do not claim a
 
 - Be concise and conversational.`;
 
-export async function runAssistant(history: ChatMessage[]): Promise<AssistantReply> {
+export async function runAssistant(history: ChatMessage[], staffId?: string): Promise<AssistantReply> {
   const today = new Date();
   const dateNote = `Today is ${today.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} (ISO ${today.toISOString().slice(0, 10)}).`;
   const messages: ChatMessage[] = [{ role: "system", content: `${SYSTEM}\n\n${dateNote}` }, ...history];
@@ -245,10 +245,19 @@ export async function runAssistant(history: ChatMessage[]): Promise<AssistantRep
       let toolResult: unknown;
 
       if (PROPOSE_NAMES.has(fn)) {
-        // Build a proposal for the human to confirm — do NOT execute.
+        // Build a proposal for the human to confirm — do NOT execute. Persist it
+        // server-side so approval binds to THESE exact params (execute reloads by
+        // id and ignores any client-supplied params).
         try {
           const built = await buildProposal(fn, args);
           if (built.proposal) {
+            const db = createAdminClient();
+            const { data: saved } = await db
+              .from("ai_proposals")
+              .insert({ type: built.proposal.type, summary: built.proposal.summary, params: built.proposal.params, created_by: staffId ?? null, status: "pending" })
+              .select("id")
+              .maybeSingle();
+            if (saved?.id) built.proposal.id = saved.id; // use the persisted id as the handle
             proposedActions.push(built.proposal);
             toolResult = { proposed: true, summary: built.proposal.summary, note: "Awaiting the user's approval in the UI." };
           } else {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { UPLOAD_BUCKET, signUploadPath } from "@/lib/supabase/storage";
 
 export const runtime = "nodejs";
 
@@ -23,11 +24,12 @@ export async function POST(req: Request) {
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `prep/${token}/${(prep.images?.length ?? 0) + 1}-${Math.round(file.size)}.${ext}`;
   const bytes = Buffer.from(await file.arrayBuffer());
-  const { error: upErr } = await db.storage.from("bimz-uploads").upload(path, bytes, { contentType: file.type || "image/jpeg", upsert: true });
+  const { error: upErr } = await db.storage.from(UPLOAD_BUCKET).upload(path, bytes, { contentType: file.type || "image/jpeg", upsert: true });
   if (upErr) return NextResponse.json({ error: upErr.message }, { status: 502 });
 
-  const { data: pub } = db.storage.from("bimz-uploads").getPublicUrl(path);
-  const url = pub.publicUrl;
-  await db.from("consultation_prep").update({ images: [...(prep.images ?? []), url] }).eq("id", prep.id);
+  // Store the private storage PATH (not a public URL). Return a short-lived signed
+  // URL only for the customer's immediate on-page preview.
+  await db.from("consultation_prep").update({ images: [...(prep.images ?? []), path] }).eq("id", prep.id);
+  const url = await signUploadPath(path, 60 * 10);
   return NextResponse.json({ ok: true, url });
 }

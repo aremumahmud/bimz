@@ -25,7 +25,6 @@ export const DEFAULT_KNOWLEDGE = `ABOUT BIMZ HAIR
 
 LOCATIONS & CONTACT
 - Frisco studio (USA): 16458 Ryder Rock, Frisco, Texas 75033 — private studio appointments.
-- Ontario studio (Canada): in-person fittings in Ontario.
 - Virtual consultations: video guidance anywhere in the world.
 - Phone / text: +1 (832) 359-9658. Email: hello@bimzhair.com. WhatsApp: https://wa.me/18323599658.
 - Worldwide shipping. Studio visits are by appointment. Appointment times are US Central (CT).
@@ -35,7 +34,7 @@ WHAT WE OFFER (two paths)
 2) Medical & hair-loss support: compassionate, private help for alopecia, chemotherapy, and thinning — comfortable caps, natural looks, and guidance with insurance and FSA/HSA where applicable.
 
 CONSULTATIONS
-- Free, unhurried, no obligation. Book in-person (Frisco or Ontario) or virtually.
+- Free, unhurried, no obligation. Book in-person at the Frisco studio or virtually.
 - Book online at /booking or /consult. The consultant confirms fit, colour, cap and final details with you.
 
 CUSTOM WIG BUILDER (/builder)
@@ -52,8 +51,8 @@ POLICIES
 - Returns, privacy and insurance-billing guidance are available on the site's documents/policies pages.`;
 
 export const DEFAULT_FAQS: Faq[] = [
-  { q: "Where are you located?", a: "Our main studio is at 16458 Ryder Rock, Frisco, Texas 75033. We also offer in-person fittings in Ontario, Canada and virtual video consultations worldwide." },
-  { q: "How do I book a consultation?", a: "You can book online — tap “Book a consultation” or visit /booking. Choose Frisco studio, Ontario studio, or virtual. Consultations are free and no-pressure." },
+  { q: "Where are you located?", a: "Our studio is at 16458 Ryder Rock, Frisco, Texas 75033. We also offer virtual video consultations worldwide." },
+  { q: "How do I book a consultation?", a: "You can book online — tap “Book a consultation” or visit /booking. Choose the Frisco studio or a virtual consultation. Consultations are free and no-pressure." },
   { q: "Do you offer medical / hair-loss wigs?", a: "Yes — we offer private, compassionate support for alopecia, chemotherapy and thinning, with comfortable caps and help navigating insurance and FSA/HSA where it applies." },
   { q: "Can I design my own wig?", a: "Absolutely. Our live Wig Builder (/builder) lets you choose texture, length, colour, cap and more, with an instant estimate. We confirm the final details at your consultation." },
   { q: "How can I reach you?", a: "Call or text +1 (832) 359-9658, email hello@bimzhair.com, or message us on WhatsApp. We’re happy to help." },

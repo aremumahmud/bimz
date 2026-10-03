@@ -47,7 +47,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         </article>
 
         <div className="docx-foot">
-          Bimz Hair · Frisco, Texas · <a href="mailto:info@bimzhair.com">info@bimzhair.com</a>
+          Bimz Hair · Frisco, Texas · <a href="mailto:hello@bimzhair.com">hello@bimzhair.com</a>
         </div>
       </div>
     </section>

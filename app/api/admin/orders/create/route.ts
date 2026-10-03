@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createCustomDraftOrder, type CustomLine } from "@/lib/shopify/draftOrders";
 import { sendEmail } from "@/lib/email/resend";
 import { emailShell } from "@/lib/email/template";
+import { getReadiness } from "@/lib/server/medicalGate";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
     email?: string;
     name?: string;
     note?: string;
+    isMedical?: boolean;
     lines?: { title?: string; price?: number; quantity?: number; variantId?: string }[];
   };
   const email = b.email?.trim().toLowerCase();
@@ -34,8 +36,6 @@ export async function POST(req: Request) {
 
   const db = createAdminClient();
   try {
-    const draft = await createCustomDraftOrder({ email, lines, note: b.note });
-
     // Ensure a Bimz account exists (invite if new); link the journey to the user.
     let userId: string | null = null;
     let inviteLink: string | null = null;
@@ -47,6 +47,15 @@ export async function POST(req: Request) {
       const { data: list } = await db.auth.admin.listUsers();
       userId = list?.users.find((u) => u.email?.toLowerCase() === email)?.id ?? null;
     }
+
+    // §12 medical gate (server-side): a medical order can't be invoiced until the
+    // customer's intake + consent are complete.
+    if (b.isMedical) {
+      const r = await getReadiness(userId);
+      if (!r.ready) return NextResponse.json({ error: `Medical prerequisites incomplete for this customer: missing ${r.missing.join(", ")}.` }, { status: 409 });
+    }
+
+    const draft = await createCustomDraftOrder({ email, lines, note: b.note });
 
     const total = lines.reduce((n, l) => n + (l.price ?? 0) * (l.quantity ?? 1), 0);
     await db.from("order_journeys").insert({

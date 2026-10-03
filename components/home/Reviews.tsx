@@ -4,41 +4,7 @@ import { useEffect, useRef } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { QuoteDownIcon, ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
-type Review = { quote: string; name: string; context: string; accent?: boolean };
-
-const REVIEWS: Review[] = [
-  {
-    quote: "A real Bimz client's words will go here, in her own voice — about how it felt to find the right piece.",
-    name: "Maya Ellison",
-    context: "Frisco, TX",
-    accent: true,
-  },
-  {
-    quote: "About the fitting, and how the piece felt the very first time she wore it out.",
-    name: "Priya Nair",
-    context: "Austin, TX · Virtual",
-  },
-  {
-    quote: "A medical-support client, if she is happy to share her story with us.",
-    name: "Danielle Brooks",
-    context: "Plano, TX · Medical",
-  },
-  {
-    quote: "About a custom build, and the guidance she had along the way.",
-    name: "Sofia Moreno",
-    context: "Dallas, TX · Custom",
-  },
-  {
-    quote: "A returning client, years in — still coming back, still cared for.",
-    name: "Grace Whitfield",
-    context: "Fort Worth, TX",
-  },
-  {
-    quote: "A topper client on the volume, the confidence, and how natural it looks.",
-    name: "Amara Okafor",
-    context: "Houston, TX · Topper",
-  },
-];
+export type Review = { quote: string; name: string; context: string; rating?: number; image?: string | null; accent?: boolean };
 
 function initials(name: string) {
   return name
@@ -49,8 +15,9 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-export default function Reviews() {
+export default function Reviews({ items }: { items: Review[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const REVIEWS = items;
 
   const scrollByCard = (dir: 1 | -1) => {
     const el = trackRef.current;
@@ -108,14 +75,17 @@ export default function Reviews() {
             <span className="t-mark" aria-hidden="true">
               <HugeiconsIcon icon={QuoteDownIcon} size={40} strokeWidth={1.5} />
             </span>
+            {r.rating ? <span className="t-stars" aria-label={`${r.rating} out of 5`}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span> : null}
             <blockquote>{r.quote}</blockquote>
             <figcaption className="t-person">
-              <span className="t-avatar" aria-hidden="true">
-                {initials(r.name)}
-              </span>
+              {r.image ? (
+                <span className="t-avatar t-avatar-img" aria-hidden="true"><img src={r.image} alt="" /></span>
+              ) : (
+                <span className="t-avatar" aria-hidden="true">{initials(r.name)}</span>
+              )}
               <span className="t-meta">
                 <b>{r.name}</b>
-                <span>{r.context}</span>
+                {r.context ? <span>{r.context}</span> : null}
               </span>
             </figcaption>
           </figure>

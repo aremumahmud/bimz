@@ -19,10 +19,21 @@ function verify(raw: string, hmac: string | null): boolean {
 }
 
 async function findUserIdByEmail(email?: string): Promise<string | null> {
-  if (!email) return null;
+  const norm = email?.trim().toLowerCase();
+  if (!norm) return null;
   const db = createAdminClient();
-  const { data } = await db.from("profiles").select("id").eq("email", email).maybeSingle();
+  const { data } = await db.from("profiles").select("id").ilike("email", norm).maybeSingle();
   return data?.id ?? null;
+}
+
+// True if this exact Shopify delivery was already handled (replay/retry).
+// Claims the id up front so concurrent re-deliveries can't both proceed.
+async function alreadyProcessed(webhookId: string | null, topic: string): Promise<boolean> {
+  if (!webhookId) return false; // can't dedupe without an id; fail open (rare)
+  const db = createAdminClient();
+  const { error } = await db.from("processed_webhooks").insert({ webhook_id: webhookId, topic });
+  // Unique-violation → we've seen this delivery before.
+  return !!error;
 }
 
 export async function POST(req: Request) {
@@ -39,22 +50,34 @@ export async function POST(req: Request) {
   }
   const db = createAdminClient();
 
-  if (topic === "orders/create") {
+  // Idempotency: a replayed/retried delivery (same webhook id) is a no-op.
+  if (await alreadyProcessed(req.headers.get("x-shopify-webhook-id"), topic)) {
+    return NextResponse.json({ ok: true, deduped: true });
+  }
+
+  if (topic === "orders/create" || topic === "orders/paid") {
     const orderId = String(body.id ?? "");
     const name = String(body.name ?? "");
     const email = (body.email as string) || ((body.customer as { email?: string })?.email ?? undefined);
     const userId = await findUserIdByEmail(email);
     const total = Number((body.current_total_price as string) || (body.total_price as string) || 0);
+    const paid = String(body.financial_status ?? "") === "paid";
 
-    // Link to an existing journey (from a custom draft order) or create a fresh one.
+    // Link to an existing journey (from a custom draft order) or find/create one.
+    // Dedupe on shopify_order_id so a create+paid pair (or any re-delivery that
+    // slipped the webhook-id guard) never produces two journeys for one order.
     const draftId = (body.draft_order_id as number | undefined)?.toString();
     let journeyId: string | null = null;
     if (draftId) {
       const { data } = await db.from("order_journeys").select("id").eq("shopify_draft_order_id", draftId).maybeSingle();
       journeyId = data?.id ?? null;
     }
+    if (!journeyId && orderId) {
+      const { data } = await db.from("order_journeys").select("id").eq("shopify_order_id", orderId).maybeSingle();
+      journeyId = data?.id ?? null;
+    }
     if (journeyId) {
-      await db.from("order_journeys").update({ shopify_order_id: orderId, shopify_order_name: name, stage: "supplier" }).eq("id", journeyId);
+      await db.from("order_journeys").update({ shopify_order_id: orderId, shopify_order_name: name }).eq("id", journeyId);
     } else {
       const { data } = await db
         .from("order_journeys")
@@ -71,7 +94,17 @@ export async function POST(req: Request) {
         .maybeSingle();
       journeyId = data?.id ?? null;
     }
-    await emit("order.created", { userId, orderJourneyId: journeyId, payload: { orderId, name } });
+
+    // Only kick off supplier fulfilment once the order is actually PAID — never
+    // start production on a pending/unpaid order. Guard against a second emit by
+    // checking the journey isn't already past the payment stage.
+    if (paid && journeyId) {
+      const { data: j } = await db.from("order_journeys").select("fulfilment_status").eq("id", journeyId).maybeSingle();
+      if (j?.fulfilment_status === "confirmed") {
+        await db.from("order_journeys").update({ stage: "supplier" }).eq("id", journeyId);
+        await emit("order.created", { userId, orderJourneyId: journeyId, payload: { orderId, name } });
+      }
+    }
   } else if (topic === "orders/fulfilled" || topic === "fulfillments/update") {
     const orderId = String(body.order_id ?? body.id ?? "");
     const { data: j } = await db.from("order_journeys").select("id, user_id").eq("shopify_order_id", orderId).maybeSingle();

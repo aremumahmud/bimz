@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 // Public review submission (token-gated, no auth). Keeps status 'submitted' so
 // staff moderate before it shows as 'published' on the site.
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { token?: string; rating?: number; body?: string; name?: string };
+  const b = (await req.json().catch(() => ({}))) as { token?: string; rating?: number; body?: string; name?: string; imageUrl?: string };
   const token = b.token?.trim();
   const rating = Math.min(5, Math.max(1, Math.round(Number(b.rating) || 0)));
   if (!token) return NextResponse.json({ error: "Missing token" }, { status: 400 });
@@ -22,6 +22,7 @@ export async function POST(req: Request) {
       rating,
       body: (b.body ?? "").slice(0, 2000),
       name: b.name?.slice(0, 120) || undefined,
+      image_url: b.imageUrl || null,
       status: "submitted",
       submitted_at: new Date().toISOString(),
     })

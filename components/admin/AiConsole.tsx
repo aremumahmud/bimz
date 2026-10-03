@@ -44,15 +44,19 @@ export default function AiConsole({ greeting }: { greeting: string }) {
     }
   };
 
-  // Client-side quick action → a local proposal (clarify → approve), no LLM round-trip.
-  const quickAdjust = (row: InvRow, delta: number) => {
-    const p: Proposal = {
-      id: `local-${row.variantId}-${delta}-${Date.now()}`,
-      type: "inventory_adjust",
-      summary: `Adjust ${row.product}${row.variant ? ` (${row.variant})` : ""}: ${row.available} → ${row.available + delta} (${delta >= 0 ? "+" : ""}${delta})`,
-      params: { variantId: row.variantId, delta, product: row.product, variant: row.variant, before: row.available, after: row.available + delta },
-    };
-    setMsgs((m) => [...m, { role: "assistant", content: "Please confirm this change:", proposals: [p] }]);
+  // Quick action → a server-persisted proposal (same bound-approval path as the AI).
+  const quickAdjust = async (row: InvRow, delta: number) => {
+    const res = await fetch("/api/admin/ai/propose", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ variantId: row.variantId, delta }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.id) {
+      setMsgs((m) => [...m, { role: "assistant", content: d.error || "Couldn't prepare that change." }]);
+      return;
+    }
+    setMsgs((m) => [...m, { role: "assistant", content: "Please confirm this change:", proposals: [{ id: d.id, type: d.type, summary: d.summary, params: d.params }] }]);
     scroll();
   };
 
@@ -65,7 +69,7 @@ export default function AiConsole({ greeting }: { greeting: string }) {
     const res = await fetch("/api/admin/ai/execute", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: p.type, params: p.params }),
+      body: JSON.stringify({ proposalId: p.id }),
     });
     const d = await res.json();
     setPState((s) => ({ ...s, [p.id]: { status: res.ok ? "approved" : "error", message: d.message || d.error } }));
@@ -242,8 +246,10 @@ function ProposalCard({
         </div>
       ) : null}
       <div className="aic-proposal-acts">
-        <button className="adm-btn" onClick={() => onDecide(proposal, true)}>Approve</button>
-        <button className="adm-btn ghost" onClick={() => onDecide(proposal, false)}>Reject</button>
+        <button className="adm-btn" disabled={state?.status === "pending"} onClick={() => onDecide(proposal, true)}>
+          {state?.status === "pending" ? "Applying…" : "Approve"}
+        </button>
+        <button className="adm-btn ghost" disabled={state?.status === "pending"} onClick={() => onDecide(proposal, false)}>Reject</button>
       </div>
     </div>
   );

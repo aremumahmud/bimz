@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 
   try {
-    const reply = await runAssistant(history);
+    const reply = await runAssistant(history, staff.id);
     return NextResponse.json(reply);
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });

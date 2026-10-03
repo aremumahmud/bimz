@@ -7,7 +7,7 @@ import CustomBuilder from "@/components/home/CustomBuilder";
 import ConsultOptions from "@/components/home/ConsultOptions";
 import MedicalBand from "@/components/home/MedicalBand";
 import FeaturedFilm from "@/components/home/FeaturedFilm";
-import Reviews from "@/components/home/Reviews";
+import ReviewsSection from "@/components/home/ReviewsSection";
 import About from "@/components/home/About";
 import Location from "@/components/home/Location";
 
@@ -23,7 +23,7 @@ export default function Page() {
       <ConsultOptions />
       <MedicalBand />
       <FeaturedFilm />
-      <Reviews />
+      <ReviewsSection />
       <About />
       <Location />
     </section>

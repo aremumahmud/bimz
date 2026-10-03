@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emit } from "@/lib/journey/events";
 import { sendEmail, emailShell } from "@/lib/email/resend";
+import { siteUrl } from "@/lib/journey/notify";
 
 export const runtime = "nodejs";
 
@@ -14,36 +15,71 @@ export async function POST(req: Request) {
   }
   const db = createAdminClient();
   const nowISO = new Date().toISOString();
-  const result = { checkinsSent: 0, supplierFollowups: 0 };
+  const result = { checkinsSent: 0, remindersSent: 0, supplierFollowups: 0, failures: 0 };
 
-  // 1) Aftercare check-ins that are due and not yet sent.
+  // 1) Aftercare check-ins + day-7 reminders that are due and not yet sent.
   const { data: due } = await db
     .from("aftercare")
-    .select("id, user_id, order_journey_id, type")
+    .select("id, user_id, order_journey_id, type, token, opted_out, responded_at")
     .eq("status", "scheduled")
-    .eq("type", "check_in")
+    .in("type", ["check_in", "reminder"])
     .lte("scheduled_for", nowISO)
-    .limit(50);
+    .limit(100);
+
   for (const a of due ?? []) {
+    // The day-7 reminder is skipped if the customer already responded or opted out
+    // to EITHER aftercare row for this order (single, respectful nudge).
+    if (a.type === "reminder") {
+      const { data: siblings } = await db
+        .from("aftercare")
+        .select("responded_at, opted_out")
+        .eq("order_journey_id", a.order_journey_id);
+      const answered = (siblings ?? []).some((s) => s.responded_at || s.opted_out);
+      if (answered) {
+        await db.from("aftercare").update({ status: "skipped" }).eq("id", a.id);
+        continue;
+      }
+    }
+
     let email: string | undefined;
+    let fullName: string | undefined;
     if (a.user_id) {
       const { data: p } = await db.from("profiles").select("email, full_name").eq("id", a.user_id).maybeSingle();
       email = p?.email ?? undefined;
-      if (email) {
-        await sendEmail({
-          to: email,
-          subject: "How are you getting on with your Bimz piece?",
-          html: emailShell(
-            `Hi ${p?.full_name?.split(" ")[0] ?? "there"},`,
-            `<p>We wanted to check in and see how you're getting on with your new wig.</p>
-             <p>How is the fit and overall experience? Just reply to this email — we read every one.</p>
-             <p>With care,<br/>Bimpe &amp; the Bimz Hair team</p>`,
-          ),
-        });
-      }
+      fullName = p?.full_name ?? undefined;
     }
-    await db.from("aftercare").update({ status: "sent", sent_at: nowISO }).eq("id", a.id);
-    result.checkinsSent++;
+
+    if (!email) {
+      // No address → can't send. Leave visible as 'no_contact' rather than a false 'sent'.
+      await db.from("aftercare").update({ status: "no_contact" }).eq("id", a.id);
+      continue;
+    }
+
+    const link = `${siteUrl()}/aftercare/${a.token}`;
+    const isReminder = a.type === "reminder";
+    const r = await sendEmail({
+      to: email,
+      kind: isReminder ? "aftercare_reminder" : "aftercare_checkin",
+      ref: { aftercareId: a.id, orderJourneyId: a.order_journey_id },
+      subject: isReminder ? "Just checking in on your Bimz piece" : "How are you getting on with your Bimz piece?",
+      html: emailShell(
+        `Hi ${fullName?.split(" ")[0] ?? "there"},`,
+        `<p>${isReminder ? "We didn't hear back and wanted to gently check in — how are you getting on with your new wig?" : "We wanted to check in and see how you're getting on with your new wig."}</p>
+         <p>It takes a few seconds to let us know:</p>
+         <p><a href="${link}" style="display:inline-block;background:#7a55d6;color:#fff;text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:bold">Share how it's going</a></p>
+         <p style="font-size:13px;color:#9a93a3">Or just reply to this email — we read every one.</p>`,
+      ),
+    });
+
+    if (r.ok) {
+      // Mark sent ONLY on a real success (failures stay 'scheduled' to retry, and
+      // are recorded in email_log for visibility).
+      await db.from("aftercare").update({ status: "sent", sent_at: nowISO }).eq("id", a.id);
+      if (isReminder) result.remindersSent++;
+      else result.checkinsSent++;
+    } else {
+      result.failures++;
+    }
   }
 
   // 2) Supplier confirmations overdue → flag for follow-up.

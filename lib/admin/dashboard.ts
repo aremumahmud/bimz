@@ -34,11 +34,19 @@ export async function getDashboard(): Promise<DashboardData> {
   const todayEnd = new Date();
   todayEnd.setHours(23, 59, 59, 999);
 
-  const [thisWeekOrders, prevWeekOrders] = await Promise.all([
-    safe(() => fetchOrders(daysAgoISO(7)), [] as OrderRow[]),
-    safe(() => fetchOrders(daysAgoISO(14), daysAgoISO(7)), [] as OrderRow[]),
-  ]);
-  const revOk = true;
+  // revOk reflects whether Shopify actually answered — so an outage shows an
+  // error state, not a silent $0 that looks like a real zero.
+  let revOk = true;
+  let thisWeekOrders: OrderRow[] = [];
+  let prevWeekOrders: OrderRow[] = [];
+  try {
+    [thisWeekOrders, prevWeekOrders] = await Promise.all([
+      fetchOrders(daysAgoISO(7)),
+      fetchOrders(daysAgoISO(14), daysAgoISO(7)),
+    ]);
+  } catch {
+    revOk = false;
+  }
   const thisWeek = summariseRevenue(thisWeekOrders).netSales;
   const prevWeek = summariseRevenue(prevWeekOrders).netSales;
   const deltaPct = prevWeek > 0 ? ((thisWeek - prevWeek) / prevWeek) * 100 : null;

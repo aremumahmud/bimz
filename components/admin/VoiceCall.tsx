@@ -53,7 +53,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const [hdAvailable, setHdAvailable] = useState(false);
   const [hd, setHd] = useState(false);
   const [rtModel, setRtModel] = useState<string | null>(null);
-  const [rtVoice, setRtVoice] = useState<string>("Cherry");
+  const [rtVoice, setRtVoice] = useState<string>("Serena");
   const [rtError, setRtError] = useState<string | null>(null);
 
   const msgsRef = useRef<Msg[]>([]);

@@ -29,7 +29,7 @@ export class RealtimeSession {
 
   private voice: string;
 
-  constructor(handlers: RealtimeHandlers, instructions: string, voice = "Cherry") {
+  constructor(handlers: RealtimeHandlers, instructions: string, voice = "Serena") {
     this.h = handlers;
     this.instructions = instructions;
     this.voice = voice;
@@ -55,7 +55,8 @@ export class RealtimeSession {
       log("sent session.update with", this.pendingTools.length, "tools");
       // Voice/prosody in a SEPARATE update — if the voice name is invalid the
       // server rejects only this one, leaving instructions + tools intact.
-      if (this.voice) { this.send({ type: "session.update", session: { voice: this.voice } }); log("requested voice:", this.voice); }
+      // qwen3.8-omni uses session.audio.output.voice (not the older session.voice).
+      if (this.voice) { this.send({ type: "session.update", session: { audio: { output: { voice: this.voice } } } }); log("requested voice:", this.voice); }
       this.h.onStatus?.("listening");
     };
     ch.onclose = () => log("data channel CLOSED:", ch.label);

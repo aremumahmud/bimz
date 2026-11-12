@@ -86,6 +86,10 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const stopRec = () => { try { recRef.current?.abort(); } catch { /* */ } recRef.current = null; };
 
   const speak = (text: string, onDone: () => void) => {
+    // In realtime (HD) mode the model voices everything — browser TTS here would
+    // clash with Serena (two voices at once, e.g. on approval). Stay silent and
+    // don't hand control back to the browser listen-loop.
+    if (sessionRef.current) { if (text) setCaption(text); return; }
     if (!ttsSupported || !text) { onDone(); return; }
     setPhaseBoth("speaking");
     setCaption(text);

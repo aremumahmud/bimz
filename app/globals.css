@@ -3441,3 +3441,4 @@ a.adm-stat:hover{border-color:var(--purple);transform:translateY(-1px)}
 .call-hint{text-align:center;color:var(--ink-3);font-size:12.5px;max-width:36ch;margin:0}
 .call-unsupported{text-align:center;display:grid;gap:14px;padding:40px}
 @media (prefers-color-scheme:dark){.call-proposal-acts .adm-btn{background:#fff;color:#2a2140}}
+.call-hd{font-size:10px;font-weight:700;letter-spacing:.08em;background:rgba(154,255,201,.22);color:#9affc9;border:1px solid rgba(154,255,201,.4);border-radius:5px;padding:1px 5px;vertical-align:middle;margin-left:6px}

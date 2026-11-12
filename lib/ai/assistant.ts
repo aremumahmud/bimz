@@ -14,7 +14,7 @@ import { listProducts, getProductDetail } from "@/lib/shopify/adminProducts";
 
 const RANGE_DAYS: Record<string, number> = { week: 7, month: 30, quarter: 90, "6months": 180, year: 365 };
 
-const READ_TOOLS: ToolDef[] = [
+export const READ_TOOLS: ToolDef[] = [
   { type: "function", function: { name: "getRevenue", description: "Revenue for a range, optional segment. Grounded in real Shopify orders.", parameters: { type: "object", properties: { range: { type: "string", enum: ["week", "month", "quarter", "6months", "year"] }, segment: { type: "string", enum: ["all", "medical", "fashion"] } }, required: ["range"] } } },
   { type: "function", function: { name: "getOrdersInProgress", description: "Active order journeys grouped by fulfilment stage.", parameters: { type: "object", properties: {} } } },
   { type: "function", function: { name: "getInventory", description: "Low-stock and out-of-stock items with variant ids (live Shopify vs thresholds).", parameters: { type: "object", properties: {} } } },
@@ -23,7 +23,7 @@ const READ_TOOLS: ToolDef[] = [
   { type: "function", function: { name: "getTasks", description: "Follow-up tasks, optionally overdue/open.", parameters: { type: "object", properties: { filter: { type: "string", enum: ["all", "overdue", "open"] } } } } },
 ];
 
-const PROPOSE_TOOLS: ToolDef[] = [
+export const PROPOSE_TOOLS: ToolDef[] = [
   { type: "function", function: { name: "proposeInventoryAdjustment", description: "Propose changing a variant's available stock by a delta (positive to increase, negative to decrease). Does NOT apply — the human confirms. Only call with a specific variantId (from getInventory) and a numeric delta; ask the user to clarify if either is unknown.", parameters: { type: "object", properties: { variantId: { type: "string", description: "gid://shopify/ProductVariant/... from getInventory" }, delta: { type: "number" } }, required: ["variantId", "delta"] } } },
   { type: "function", function: { name: "proposeDescriptionChange", description: "Propose replacing a product's description with new HTML. Does NOT apply — the human approves in the UI. Pass the product by name (productQuery); it is resolved to a single product. newDescriptionHtml should be the full replacement description as simple HTML (<p>, <strong>, <ul><li> etc.). If the name matches more than one product, you will get a list back — ask the user which one.", parameters: { type: "object", properties: { productQuery: { type: "string", description: "Product name or part of it, e.g. 'Lulu 22'" }, newDescriptionHtml: { type: "string", description: "Full replacement description as HTML" } }, required: ["productQuery", "newDescriptionHtml"] } } },
   { type: "function", function: { name: "proposeSale", description: "Propose a discount sale. Does NOT apply — the human approves in the UI, which creates a Shopify discount code. ALWAYS confirm the scope before calling: ask whether it applies to ALL products, ONE product (scope='product' + productQuery), or a CATEGORY (scope='category' + category, e.g. a product type like 'Medical' or 'Fashion'). Include dates when the user gives them (today's date is provided in the system note).", parameters: { type: "object", properties: { percentOff: { type: "number", description: "Discount percentage, 1–99" }, scope: { type: "string", enum: ["all", "product", "category"] }, productQuery: { type: "string", description: "Required when scope='product'" }, category: { type: "string", description: "Required when scope='category'" }, code: { type: "string", description: "Discount code, e.g. FRIDAY20. Optional — a sensible default is generated." }, title: { type: "string" }, startsOn: { type: "string", description: "ISO date the sale starts, optional" }, endsOn: { type: "string", description: "ISO date the sale ends, optional" } }, required: ["percentOff", "scope"] } } },
@@ -39,7 +39,7 @@ const ACTION_NAMES = new Set(ACTION_TOOLS.map((t) => t.function.name));
 export type AssistantResult = { tool: string; data: unknown };
 export type ProposedAction = { id: string; type: string; summary: string; params: Record<string, unknown> };
 
-async function runReadTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+export async function runReadTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   const db = createAdminClient();
   switch (name) {
     case "getRevenue": {
@@ -123,7 +123,7 @@ async function resolveProduct(query: string): Promise<{ product?: AdminProductMa
 type AdminProductMatch = { id: string; title: string };
 
 // Turn a PROPOSE tool call into a confirmable proposal (never executes).
-async function buildProposal(
+export async function buildProposal(
   fn: string,
   args: Record<string, unknown>,
 ): Promise<{ proposal?: ProposedAction; toolResult?: unknown }> {

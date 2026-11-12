@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Mic01Icon, MicOff01Icon, CallEnd01Icon, Call02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { RealtimeSession } from "@/lib/realtime/client";
+
+const RT_INSTRUCTIONS =
+  "You are BIMZ, the warm, concise voice assistant for the Bimz Hair admin. " +
+  "Use the provided tools to ground every answer in real data; never invent figures. " +
+  "To change anything (stock, a product description, a sale), call the matching propose tool — it only PROPOSES; a human approves on screen. " +
+  "Never claim a change was made. Keep replies short and conversational for speech.";
 
 type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
 type ResultItem = { tool: string; data: Record<string, unknown> };
@@ -41,8 +48,12 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [pdone, setPdone] = useState<{ ok: boolean; message?: string } | null>(null);
 
+  const [hdAvailable, setHdAvailable] = useState(false);
+  const [hd, setHd] = useState(false);
+
   const msgsRef = useRef<Msg[]>([]);
   const recRef = useRef<SpeechRec | null>(null);
+  const sessionRef = useRef<RealtimeSession | null>(null);
   const proposalRef = useRef<Proposal | null>(null);
   const mutedRef = useRef(false);
   const inCallRef = useRef(false);
@@ -50,6 +61,11 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
 
   const setPhaseBoth = (p: Phase) => { phaseRef.current = p; setPhase(p); };
   useEffect(() => { mutedRef.current = muted; }, [muted]);
+
+  // Is low-latency realtime (Qwen-Omni) configured on the server? If so, use it.
+  useEffect(() => {
+    fetch("/api/admin/voice/realtime").then((r) => r.json()).then((d) => setHdAvailable(!!d.configured)).catch(() => {});
+  }, []);
 
   const sttSupported = typeof window !== "undefined" && (("SpeechRecognition" in window) || ("webkitSpeechRecognition" in window));
   const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
@@ -180,10 +196,44 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
     speak("Okay, cancelled. Nothing changed.", beginListen);
   };
 
-  const startCall = () => {
-    setInCall(true); inCallRef.current = true;
+  const resetCall = () => {
     setSeconds(0); setMuted(false); mutedRef.current = false;
     msgsRef.current = []; clearProposal(); setPdone(null); setLastAssistant("");
+  };
+
+  // In realtime mode a spoken confirm/cancel on a pending low-risk proposal still
+  // routes through our bound execute endpoint — the model never executes.
+  const hdUserText = (t: string) => {
+    const p = proposalRef.current;
+    if (!p) return;
+    if (CONFIRM_RE.test(t) && !CANCEL_RE.test(t) && VOICE_CONFIRMABLE.has(p.type)) void executeProposal(p);
+    else if (CANCEL_RE.test(t)) rejectProposal();
+  };
+
+  const startHd = async () => {
+    setInCall(true); inCallRef.current = true; setHd(true);
+    resetCall();
+    setPhaseBoth("connecting");
+    const session = new RealtimeSession(
+      {
+        onStatus: (s) => setPhaseBoth((s as Phase) || "listening"),
+        onUserText: (t) => { setCaption(t); hdUserText(t); },
+        onAssistantText: (t) => { setCaption(t); setLastAssistant(t); },
+        onProposal: (p) => { proposalRef.current = p; setProposal(p); setPdone(null); },
+        onUserSpeechStart: () => setPhaseBoth("listening"),
+        onError: (m) => setCaption(m),
+      },
+      `${RT_INSTRUCTIONS} Context: ${greeting}`,
+    );
+    sessionRef.current = session;
+    try { await session.start(); } catch (e) { setCaption(String(e)); }
+  };
+
+  const startCall = () => {
+    if (hdAvailable) { void startHd(); return; }
+    setHd(false);
+    setInCall(true); inCallRef.current = true;
+    resetCall();
     setPhaseBoth("connecting");
     speak(`Hi, it's BIMZ. ${greeting} What do you need?`, beginListen);
   };
@@ -191,20 +241,22 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const endCall = () => {
     inCallRef.current = false;
     stopRec();
+    try { sessionRef.current?.stop(); } catch { /* */ } sessionRef.current = null;
     try { window.speechSynthesis?.cancel(); } catch { /* */ }
-    setInCall(false); setPhaseBoth("idle"); setCaption(""); clearProposal();
+    setInCall(false); setHd(false); setPhaseBoth("idle"); setCaption(""); clearProposal();
   };
 
   const toggleMute = () => {
     const next = !muted;
     setMuted(next); mutedRef.current = next;
+    if (hd) { sessionRef.current?.setMuted(next); return; }
     if (next) { stopRec(); setPhaseBoth("idle"); }
     else if (phaseRef.current !== "speaking" && phaseRef.current !== "thinking") beginListen();
   };
 
-  useEffect(() => () => { inCallRef.current = false; stopRec(); try { window.speechSynthesis?.cancel(); } catch { /* */ } }, []);
+  useEffect(() => () => { inCallRef.current = false; stopRec(); try { sessionRef.current?.stop(); } catch { /* */ } try { window.speechSynthesis?.cancel(); } catch { /* */ } }, []);
 
-  if (!sttSupported) {
+  if (!sttSupported && !hdAvailable) {
     return (
       <div className="call-shell"><div className="call-unsupported">
         <p>Call mode needs microphone speech support (Chrome or Safari). This browser doesn&apos;t have it.</p>
@@ -230,7 +282,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         </div>
 
         <div className="call-id">
-          <b>BIMZ AI</b>
+          <b>BIMZ AI {hd ? <span className="call-hd">HD</span> : null}</b>
           <span className="call-status">{statusLabel}{inCall ? <> · <span className="call-timer">{mmss}</span></> : null}</span>
         </div>
 

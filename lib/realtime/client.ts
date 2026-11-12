@@ -25,6 +25,7 @@ export class RealtimeSession {
   private instructions: string;
   private asstBuf = "";
   private pendingTools: unknown[] = [];
+  private fnNames: Record<string, string> = {}; // call_id -> function name
 
   constructor(handlers: RealtimeHandlers, instructions: string) {
     this.h = handlers;
@@ -37,13 +38,13 @@ export class RealtimeSession {
     ch.onopen = () => {
       log("data channel OPEN:", ch.label);
       this.dc = ch;
+      // NOTE: do NOT send turn_detection here — the server rejects changing it
+      // once audio is streaming, and a rejected session.update discards the whole
+      // update (instructions + tools). Keep this minimal so it always applies.
       this.send({
         type: "session.update",
         session: {
           instructions: this.instructions,
-          modalities: ["audio", "text"],
-          turn_detection: { type: "semantic_vad" },
-          input_audio_transcription: { enabled: true },
           tools: this.pendingTools,
           tool_choice: "auto",
         },
@@ -139,6 +140,14 @@ export class RealtimeSession {
         this.h.onAssistantText?.((ev.transcript as string) || this.asstBuf, true);
         this.asstBuf = "";
         break;
+      case "response.output_item.added":
+      case "conversation.item.created": {
+        // A function-call item carries the tool NAME here; stash it by call_id so
+        // we have it when the arguments finish streaming.
+        const item = ev.item as { type?: string; name?: string; call_id?: string } | undefined;
+        if (item?.type === "function_call" && item.call_id && item.name) this.fnNames[item.call_id] = item.name;
+        break;
+      }
       case "response.created":
         this.h.onStatus?.("speaking");
         break;
@@ -159,8 +168,9 @@ export class RealtimeSession {
   // The model asked to run a tool → execute via our bridge (grounded reads /
   // bound proposals), then feed the result back so it can keep talking.
   private async handleToolCall(ev: RTEvent) {
-    const name = ev.name as string;
     const callId = (ev.call_id as string) || (ev.id as string) || "";
+    // The …arguments.done event has no name; it was captured on item.added.
+    const name = (ev.name as string) || this.fnNames[callId] || "";
     let args: Record<string, unknown> = {};
     try { args = JSON.parse((ev.arguments as string) || "{}"); } catch { /* */ }
 

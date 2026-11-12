@@ -9,6 +9,7 @@ export type RealtimeHandlers = {
   onUserText?: (text: string) => void;
   onAssistantText?: (text: string, done: boolean) => void;
   onProposal?: (p: { id: string; type: string; summary: string; params: Record<string, unknown> }) => void;
+  onProposalPending?: () => void;
   onToolResultSpoken?: (label: string) => void;
   onUserSpeechStart?: () => void;
   onError?: (msg: string) => void;
@@ -180,6 +181,9 @@ export class RealtimeSession {
     const name = (ev.name as string) || this.fnNames[callId] || "";
     let args: Record<string, unknown> = {};
     try { args = JSON.parse((ev.arguments as string) || "{}"); } catch { /* */ }
+
+    // Show the approval UI immediately while the proposal is being built.
+    if (name.startsWith("propose")) this.h.onProposalPending?.();
 
     let output: unknown = { error: "tool failed" };
     try {

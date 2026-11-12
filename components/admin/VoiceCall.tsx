@@ -48,6 +48,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const [caption, setCaption] = useState("");
   const [lastAssistant, setLastAssistant] = useState("");
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [proposalPending, setProposalPending] = useState(false);
   const [pdone, setPdone] = useState<{ ok: boolean; message?: string } | null>(null);
 
   const [hdAvailable, setHdAvailable] = useState(false);
@@ -152,7 +153,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
     void send(text);
   };
 
-  const clearProposal = () => { proposalRef.current = null; setProposal(null); };
+  const clearProposal = () => { proposalRef.current = null; setProposal(null); setProposalPending(false); };
 
   const send = async (text: string) => {
     setPhaseBoth("thinking");
@@ -228,7 +229,8 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         onStatus: (s) => setPhaseBoth((s as Phase) || "listening"),
         onUserText: (t) => { setCaption(t); hdUserText(t); },
         onAssistantText: (t) => { setCaption(t); setLastAssistant(t); },
-        onProposal: (p) => { proposalRef.current = p; setProposal(p); setPdone(null); },
+        onProposal: (p) => { proposalRef.current = p; setProposal(p); setProposalPending(false); setPdone(null); },
+        onProposalPending: () => setProposalPending(true),
         onUserSpeechStart: () => setPhaseBoth("listening"),
         onError: (m) => { setCaption(m); setRtError(m); },
       },
@@ -301,13 +303,23 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         {!inCall && lastAssistant ? <p className="call-caption muted">Last call ended.</p> : null}
 
         {proposal ? (
-          <div className="call-proposal">
-            <div className="call-proposal-sum">{proposal.summary}</div>
-            <div className="call-proposal-acts">
-              <button className="adm-btn" onClick={() => executeProposal(proposal)}>Approve</button>
-              <button className="adm-btn ghost" onClick={rejectProposal}>Reject</button>
+          <div className="call-approve" role="dialog" aria-label="Approve change">
+            <div className="call-approve-head">Approve this change?</div>
+            <div className="call-approve-sum">{proposal.summary}</div>
+            <div className="call-approve-acts">
+              <button className="call-approve-yes" onClick={() => executeProposal(proposal)}>
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} strokeWidth={2} /> Approve
+              </button>
+              <button className="call-approve-no" onClick={rejectProposal}>Reject</button>
             </div>
-            {!VOICE_CONFIRMABLE.has(proposal.type) ? <small className="call-proposal-note">Tap to approve — this type isn&apos;t voice-confirmable for safety.</small> : null}
+            <small className="call-approve-note">
+              {VOICE_CONFIRMABLE.has(proposal.type) ? "Say “confirm” or tap Approve." : "Pricing & sales need a tap — not voice."}
+            </small>
+          </div>
+        ) : proposalPending ? (
+          <div className="call-approve pending">
+            <span className="call-approve-spin" />
+            <span>Preparing the change…</span>
           </div>
         ) : null}
 

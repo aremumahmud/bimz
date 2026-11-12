@@ -16,16 +16,20 @@ import {
   Mail01Icon,
   BubbleChatIcon,
   StarIcon,
+  CheckListIcon,
+  Mic01Icon,
 } from "@hugeicons/core-free-icons";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard", icon: DashboardSquare01Icon, exact: true },
   { href: "/admin/ai", label: "BIMZ AI", icon: SparklesIcon },
+  { href: "/admin/voice", label: "Voice", icon: Mic01Icon },
   { href: "/admin/chatbot", label: "Chatbot", icon: BubbleChatIcon },
   { href: "/admin/consultations", label: "Consultations", icon: Calendar03Icon },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag02Icon },
   { href: "/admin/shipping", label: "Shipping", icon: DeliveryTruck01Icon },
   { href: "/admin/products", label: "Products", icon: TShirtIcon },
+  { href: "/admin/catalog-audit", label: "Catalog Audit", icon: CheckListIcon },
   { href: "/admin/inventory", label: "Inventory", icon: PackageIcon },
   { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail01Icon },

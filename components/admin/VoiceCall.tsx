@@ -1,0 +1,277 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Mic01Icon, MicOff01Icon, CallEnd01Icon, Call02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+
+type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
+type ResultItem = { tool: string; data: Record<string, unknown> };
+type Msg = { role: "user" | "assistant"; content: string };
+
+// Spoken "confirm" is allowed only for low-risk, reversible actions. Pricing,
+// sales and description edits still require an on-screen tap (guardrail §).
+const VOICE_CONFIRMABLE = new Set(["inventory_adjust"]);
+
+type SRAlt = { transcript: string };
+type SRResult = { 0: SRAlt; isFinal: boolean };
+type SREvent = { results: { length: number; [i: number]: SRResult } };
+type SpeechRec = {
+  lang: string; interimResults: boolean; continuous: boolean;
+  start: () => void; stop: () => void; abort: () => void;
+  onresult: ((e: SREvent) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+};
+
+type Phase = "idle" | "connecting" | "listening" | "thinking" | "speaking" | "awaiting";
+
+function plain(md: string): string {
+  return md.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim();
+}
+const CONFIRM_RE = /\b(confirm|approve|yes|yeah|go ahead|do it|apply|okay|ok)\b/i;
+const CANCEL_RE = /\b(cancel|no|nope|reject|stop|never mind|nevermind|discard)\b/i;
+
+export default function VoiceCall({ greeting }: { greeting: string }) {
+  const [inCall, setInCall] = useState(false);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [muted, setMuted] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [caption, setCaption] = useState("");
+  const [lastAssistant, setLastAssistant] = useState("");
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [pdone, setPdone] = useState<{ ok: boolean; message?: string } | null>(null);
+
+  const msgsRef = useRef<Msg[]>([]);
+  const recRef = useRef<SpeechRec | null>(null);
+  const proposalRef = useRef<Proposal | null>(null);
+  const mutedRef = useRef(false);
+  const inCallRef = useRef(false);
+  const phaseRef = useRef<Phase>("idle");
+
+  const setPhaseBoth = (p: Phase) => { phaseRef.current = p; setPhase(p); };
+  useEffect(() => { mutedRef.current = muted; }, [muted]);
+
+  const sttSupported = typeof window !== "undefined" && (("SpeechRecognition" in window) || ("webkitSpeechRecognition" in window));
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  // ── call timer ──
+  useEffect(() => {
+    if (!inCall) return;
+    const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [inCall]);
+  const mmss = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+  const stopRec = () => { try { recRef.current?.abort(); } catch { /* */ } recRef.current = null; };
+
+  const speak = (text: string, onDone: () => void) => {
+    if (!ttsSupported || !text) { onDone(); return; }
+    setPhaseBoth("speaking");
+    setCaption(text);
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(plain(text).slice(0, 700));
+      u.rate = 1.04;
+      u.onend = () => onDone();
+      u.onerror = () => onDone();
+      window.speechSynthesis.speak(u);
+    } catch { onDone(); }
+  };
+
+  const beginListen = () => {
+    if (!inCallRef.current || mutedRef.current) { setPhaseBoth("idle"); return; }
+    const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) return;
+    stopRec();
+    const rec = new Ctor();
+    rec.lang = "en-US";
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = "";
+    rec.onresult = (e) => {
+      let live = "";
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else live += r[0].transcript;
+      }
+      setCaption(live || finalText);
+    };
+    rec.onerror = () => {};
+    rec.onend = () => {
+      const text = finalText.trim();
+      if (!inCallRef.current) return;
+      if (text) handleUtterance(text);
+      else if (!mutedRef.current) beginListen(); // silence → keep listening
+    };
+    recRef.current = rec;
+    setPhaseBoth("listening");
+    setCaption("");
+    try { rec.start(); } catch { /* */ }
+  };
+
+  const handleUtterance = (text: string) => {
+    // If a proposal is on the table, interpret confirm / cancel first.
+    const p = proposalRef.current;
+    if (p) {
+      if (CONFIRM_RE.test(text) && !CANCEL_RE.test(text)) {
+        if (VOICE_CONFIRMABLE.has(p.type)) { void executeProposal(p); return; }
+        speak("That change needs a tap to approve on screen for safety. Tap Approve, or ask me something else.", beginListen);
+        return;
+      }
+      if (CANCEL_RE.test(text)) { rejectProposal(); return; }
+      // Not a confirm/cancel → treat as a new request; drop the stale proposal.
+      clearProposal();
+    }
+    void send(text);
+  };
+
+  const clearProposal = () => { proposalRef.current = null; setProposal(null); };
+
+  const send = async (text: string) => {
+    setPhaseBoth("thinking");
+    setCaption(text);
+    const history = [...msgsRef.current, { role: "user" as const, content: text }];
+    msgsRef.current = history;
+    try {
+      const res = await fetch("/api/admin/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history }),
+      });
+      const d = await res.json();
+      const reply: string = d.text || d.error || "Sorry, I didn't catch that.";
+      msgsRef.current = [...history, { role: "assistant", content: reply }];
+      setLastAssistant(reply);
+      const prop: Proposal | undefined = d.proposedActions?.[0];
+      if (prop) {
+        proposalRef.current = prop;
+        setProposal(prop);
+        setPdone(null);
+        const canVoice = VOICE_CONFIRMABLE.has(prop.type);
+        const readback = `${reply}. ${prop.summary}. ${canVoice ? "Say confirm to apply, or cancel." : "Tap approve on screen to apply."}`;
+        speak(readback, () => { setPhaseBoth("awaiting"); beginListen(); });
+      } else {
+        speak(reply, beginListen);
+      }
+    } catch {
+      speak("Something went wrong reaching BIMZ AI.", beginListen);
+    }
+  };
+
+  const executeProposal = async (p: Proposal) => {
+    setPhaseBoth("thinking");
+    setCaption("Applying…");
+    const res = await fetch("/api/admin/ai/execute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proposalId: p.id }),
+    });
+    const d = await res.json();
+    clearProposal();
+    setPdone({ ok: res.ok, message: d.message || d.error });
+    speak(res.ok ? (d.message || "Done.") : `That didn't go through. ${d.error || ""}`, beginListen);
+  };
+
+  const rejectProposal = () => {
+    clearProposal();
+    setPdone({ ok: false, message: "Cancelled — no change made." });
+    speak("Okay, cancelled. Nothing changed.", beginListen);
+  };
+
+  const startCall = () => {
+    setInCall(true); inCallRef.current = true;
+    setSeconds(0); setMuted(false); mutedRef.current = false;
+    msgsRef.current = []; clearProposal(); setPdone(null); setLastAssistant("");
+    setPhaseBoth("connecting");
+    speak(`Hi, it's BIMZ. ${greeting} What do you need?`, beginListen);
+  };
+
+  const endCall = () => {
+    inCallRef.current = false;
+    stopRec();
+    try { window.speechSynthesis?.cancel(); } catch { /* */ }
+    setInCall(false); setPhaseBoth("idle"); setCaption(""); clearProposal();
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next); mutedRef.current = next;
+    if (next) { stopRec(); setPhaseBoth("idle"); }
+    else if (phaseRef.current !== "speaking" && phaseRef.current !== "thinking") beginListen();
+  };
+
+  useEffect(() => () => { inCallRef.current = false; stopRec(); try { window.speechSynthesis?.cancel(); } catch { /* */ } }, []);
+
+  if (!sttSupported) {
+    return (
+      <div className="call-shell"><div className="call-unsupported">
+        <p>Call mode needs microphone speech support (Chrome or Safari). This browser doesn&apos;t have it.</p>
+        <a className="adm-btn" href="/admin/voice-text">Use the typed voice console instead</a>
+      </div></div>
+    );
+  }
+
+  const statusLabel = !inCall ? "Ready to call"
+    : phase === "connecting" ? "Connecting…"
+    : phase === "listening" ? "Listening…"
+    : phase === "thinking" ? "Thinking…"
+    : phase === "speaking" ? "Speaking…"
+    : phase === "awaiting" ? (proposal && VOICE_CONFIRMABLE.has(proposal.type) ? "Say “confirm” or “cancel”" : "Awaiting your approval")
+    : "On call";
+
+  return (
+    <div className="call-shell">
+      <div className={`call-stage ${inCall ? "live" : ""} phase-${phase}`}>
+        <div className={`call-orb ${phase}`}>
+          <span className="call-ring r1" /><span className="call-ring r2" /><span className="call-ring r3" />
+          <span className="call-orb-core"><HugeiconsIcon icon={Call02Icon} size={34} strokeWidth={1.6} /></span>
+        </div>
+
+        <div className="call-id">
+          <b>BIMZ AI</b>
+          <span className="call-status">{statusLabel}{inCall ? <> · <span className="call-timer">{mmss}</span></> : null}</span>
+        </div>
+
+        {inCall && caption ? <p className="call-caption">{caption}</p> : null}
+        {!inCall && lastAssistant ? <p className="call-caption muted">Last call ended.</p> : null}
+
+        {proposal ? (
+          <div className="call-proposal">
+            <div className="call-proposal-sum">{proposal.summary}</div>
+            <div className="call-proposal-acts">
+              <button className="adm-btn" onClick={() => executeProposal(proposal)}>Approve</button>
+              <button className="adm-btn ghost" onClick={rejectProposal}>Reject</button>
+            </div>
+            {!VOICE_CONFIRMABLE.has(proposal.type) ? <small className="call-proposal-note">Tap to approve — this type isn&apos;t voice-confirmable for safety.</small> : null}
+          </div>
+        ) : null}
+
+        {pdone ? (
+          <div className={`call-done ${pdone.ok ? "ok" : "no"}`}>
+            {pdone.ok ? <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={1.8} /> : null} {pdone.message}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="call-controls">
+        {!inCall ? (
+          <button className="call-btn answer" onClick={startCall} aria-label="Start call">
+            <HugeiconsIcon icon={Call02Icon} size={28} strokeWidth={1.8} />
+          </button>
+        ) : (
+          <>
+            <button className={`call-btn mute ${muted ? "on" : ""}`} onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}>
+              <HugeiconsIcon icon={muted ? MicOff01Icon : Mic01Icon} size={24} strokeWidth={1.8} />
+            </button>
+            <button className="call-btn end" onClick={endCall} aria-label="End call">
+              <HugeiconsIcon icon={CallEnd01Icon} size={28} strokeWidth={1.8} />
+            </button>
+          </>
+        )}
+      </div>
+      <p className="call-hint">{inCall ? (muted ? "Muted — tap the mic to talk again." : "Just talk — I’ll listen between replies. Pricing & sales still need a tap.") : "Tap to start a hands-free call with BIMZ AI."}</p>
+    </div>
+  );
+}

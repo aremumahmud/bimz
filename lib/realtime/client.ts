@@ -32,11 +32,20 @@ export class RealtimeSession {
 
   async start() {
     this.h.onStatus?.("connecting");
-    // Pull the tool catalogue (same tools as the text assistant).
+    // Pull the tool catalogue (same tools as the text assistant) and convert from
+    // chat-completions shape {type,function:{...}} to the realtime/flattened shape
+    // {type:"function", name, description, parameters} the session expects.
     let tools: unknown[] = [];
     try {
       const r = await fetch("/api/admin/voice/tool");
-      if (r.ok) tools = (await r.json()).tools ?? [];
+      if (r.ok) {
+        const raw = ((await r.json()).tools ?? []) as { type?: string; function?: { name: string; description?: string; parameters?: unknown }; name?: string }[];
+        tools = raw.map((t) =>
+          t.function
+            ? { type: "function", name: t.function.name, description: t.function.description, parameters: t.function.parameters }
+            : t,
+        );
+      }
     } catch { /* tools optional */ }
 
     const pc = new RTCPeerConnection();
@@ -94,6 +103,9 @@ export class RealtimeSession {
   private send(obj: RTEvent) { try { this.dc?.send(JSON.stringify(obj)); } catch { /* ignore */ } }
 
   private async onEvent(ev: RTEvent) {
+    // Debug aid: log every event type so the exact schema is visible in the
+    // browser console (helps confirm tool-call event names across providers).
+    try { console.debug("[realtime]", ev.type, ev.type?.includes("function") ? ev : ""); } catch { /* */ }
     switch (ev.type) {
       case "input_audio_buffer.speech_started":
         this.h.onUserSpeechStart?.();

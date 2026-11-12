@@ -27,9 +27,12 @@ export class RealtimeSession {
   private pendingTools: unknown[] = [];
   private fnNames: Record<string, string> = {}; // call_id -> function name
 
-  constructor(handlers: RealtimeHandlers, instructions: string) {
+  private voice: string;
+
+  constructor(handlers: RealtimeHandlers, instructions: string, voice = "Cherry") {
     this.h = handlers;
     this.instructions = instructions;
+    this.voice = voice;
   }
 
   // Attach handlers to a data channel (ours or the server's) and send the
@@ -50,6 +53,9 @@ export class RealtimeSession {
         },
       });
       log("sent session.update with", this.pendingTools.length, "tools");
+      // Voice/prosody in a SEPARATE update — if the voice name is invalid the
+      // server rejects only this one, leaving instructions + tools intact.
+      if (this.voice) { this.send({ type: "session.update", session: { voice: this.voice } }); log("requested voice:", this.voice); }
       this.h.onStatus?.("listening");
     };
     ch.onclose = () => log("data channel CLOSED:", ch.label);

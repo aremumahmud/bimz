@@ -8,9 +8,10 @@ export function realtimeConfig() {
   const workspace = process.env.DASHSCOPE_WORKSPACE || "";
   const region = process.env.QWEN_REALTIME_REGION || "ap-southeast-1";
   const model = process.env.QWEN_REALTIME_MODEL || "qwen3.8-omni-flash-realtime";
+  const voice = process.env.QWEN_REALTIME_VOICE || "Cherry";
   // A real workspace id (not the .env.example placeholder).
   const configured = Boolean(key) && Boolean(workspace) && !/x{4,}/i.test(workspace);
   const host = `${workspace}.${region}.maas.aliyuncs.com`;
   const webrtcUrl = `https://${host}/api/v1/webrtc/realtime?model=${encodeURIComponent(model)}`;
-  return { key, workspace, region, model, configured, host, webrtcUrl };
+  return { key, workspace, region, model, voice, configured, host, webrtcUrl };
 }

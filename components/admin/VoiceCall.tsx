@@ -6,14 +6,12 @@ import { Mic01Icon, MicOff01Icon, CallEnd01Icon, Call02Icon, CheckmarkCircle02Ic
 import { RealtimeSession } from "@/lib/realtime/client";
 
 const RT_INSTRUCTIONS =
-  "You are BIMZ, the warm, concise voice assistant for the Bimz Hair admin dashboard. " +
-  "Bimz Hair is a luxury human-hair wig studio in Frisco, Texas — it sells fashion and medical/hair-loss wigs, custom-built wigs, and private consultations; its products, inventory, orders and prices all live in Shopify. " +
-  "You have TOOLS that read the live business data and that PROPOSE changes. " +
-  "CRITICAL: for ANY question about stock or inventory (what's low, out of stock, how many of X), revenue or sales, orders in progress, consultations, or follow-up tasks, you MUST call the matching tool and answer from its result. " +
-  "Never say you don't have access and never guess a number — the tools give you the real, current figures. " +
-  "For example, if asked what's low on stock, call getInventory; to look up a product call findVariants; for money call getRevenue. " +
-  "To change stock, a product description, or run a sale, call the matching propose tool (proposeInventoryAdjustment, proposeDescriptionChange, proposeSale) — these only PROPOSE; a human approves on screen, so never claim a change was applied. " +
-  "Keep spoken replies short, natural and conversational.";
+  "You are BIMZ — a warm, friendly assistant for Bimpe, the owner of Bimz Hair, a luxury human-hair wig studio in Frisco, Texas (fashion and medical/hair-loss wigs, custom builds, and private consultations; products, inventory, orders and prices live in Shopify). " +
+  "You are on a PHONE CALL. Talk like a real, easy-going person — not a report. Use contractions and a natural, relaxed rhythm, keep sentences short, and drop in little human touches ('sure', 'let me check', 'okay, so', 'got it'). " +
+  "When a tool gives you data, do NOT read it out like a spreadsheet or a list of fields and numbers. Glance at it and say the gist the way a helpful colleague would — highlight only what matters and round or group things ('you've got a handful running low — a couple of the Sheer Silky variants and the Lulu are down to their last one'). Offer a next step if it's useful. " +
+  "For ANY question about stock/inventory, revenue/sales, orders, consultations or tasks you MUST call the matching tool first (getInventory, getRevenue, getOrdersInProgress, findVariants, getConsultations, getTasks) and answer from its real result — never guess a number or say you lack access. " +
+  "To change stock, a product description, or run a sale, call the matching propose tool (proposeInventoryAdjustment, proposeDescriptionChange, proposeSale). These only PROPOSE — Bimpe approves on screen — so never say a change is done. " +
+  "Be concise, warm and conversational, and let her interrupt you any time.";
 
 type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
 type ResultItem = { tool: string; data: Record<string, unknown> };
@@ -55,6 +53,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const [hdAvailable, setHdAvailable] = useState(false);
   const [hd, setHd] = useState(false);
   const [rtModel, setRtModel] = useState<string | null>(null);
+  const [rtVoice, setRtVoice] = useState<string>("Cherry");
   const [rtError, setRtError] = useState<string | null>(null);
 
   const msgsRef = useRef<Msg[]>([]);
@@ -70,7 +69,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
 
   // Is low-latency realtime (Qwen-Omni) configured on the server? If so, use it.
   useEffect(() => {
-    fetch("/api/admin/voice/realtime").then((r) => r.json()).then((d) => { setHdAvailable(!!d.configured); setRtModel(d.model ?? null); }).catch(() => {});
+    fetch("/api/admin/voice/realtime").then((r) => r.json()).then((d) => { setHdAvailable(!!d.configured); setRtModel(d.model ?? null); if (d.voice) setRtVoice(d.voice); }).catch(() => {});
   }, []);
 
   const sttSupported = typeof window !== "undefined" && (("SpeechRecognition" in window) || ("webkitSpeechRecognition" in window));
@@ -230,6 +229,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         onError: (m) => { setCaption(m); setRtError(m); },
       },
       `${RT_INSTRUCTIONS} Context: ${greeting}`,
+      rtVoice,
     );
     sessionRef.current = session;
     setRtError(null);

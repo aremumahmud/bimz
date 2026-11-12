@@ -9,7 +9,7 @@ export async function GET() {
   const staff = await getStaffUser();
   if (!staff) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const c = realtimeConfig();
-  return NextResponse.json({ configured: c.configured, model: c.model });
+  return NextResponse.json({ configured: c.configured, model: c.model, voice: c.voice });
 }
 
 // POST: proxy the WebRTC SDP handshake to Qwen-Omni-Realtime. The browser sends

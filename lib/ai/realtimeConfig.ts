@@ -7,7 +7,7 @@ export function realtimeConfig() {
   const key = process.env.QWEN_API_KEY || process.env.DASHSCOPE_API_KEY || "";
   const workspace = process.env.DASHSCOPE_WORKSPACE || "";
   const region = process.env.QWEN_REALTIME_REGION || "ap-southeast-1";
-  const model = process.env.QWEN_REALTIME_MODEL || "qwen3-omni-flash-realtime";
+  const model = process.env.QWEN_REALTIME_MODEL || "qwen3.8-omni-flash-realtime";
   // A real workspace id (not the .env.example placeholder).
   const configured = Boolean(key) && Boolean(workspace) && !/x{4,}/i.test(workspace);
   const host = `${workspace}.${region}.maas.aliyuncs.com`;

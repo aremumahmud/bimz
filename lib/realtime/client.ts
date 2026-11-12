@@ -24,10 +24,36 @@ export class RealtimeSession {
   private h: RealtimeHandlers;
   private instructions: string;
   private asstBuf = "";
+  private pendingTools: unknown[] = [];
 
   constructor(handlers: RealtimeHandlers, instructions: string) {
     this.h = handlers;
     this.instructions = instructions;
+  }
+
+  // Attach handlers to a data channel (ours or the server's) and send the
+  // session config (instructions + tools) the moment it opens.
+  private wireChannel(ch: RTCDataChannel, log: (...a: unknown[]) => void) {
+    ch.onopen = () => {
+      log("data channel OPEN:", ch.label);
+      this.dc = ch;
+      this.send({
+        type: "session.update",
+        session: {
+          instructions: this.instructions,
+          modalities: ["audio", "text"],
+          turn_detection: { type: "semantic_vad" },
+          input_audio_transcription: { enabled: true },
+          tools: this.pendingTools,
+          tool_choice: "auto",
+        },
+      });
+      log("sent session.update with", this.pendingTools.length, "tools");
+      this.h.onStatus?.("listening");
+    };
+    ch.onclose = () => log("data channel CLOSED:", ch.label);
+    ch.onerror = (e) => log("data channel ERROR:", ch.label, e);
+    ch.onmessage = (e) => { try { void this.onEvent(JSON.parse(e.data) as RTEvent); } catch { log("non-JSON message:", e.data); } };
   }
 
   async start() {
@@ -50,35 +76,27 @@ export class RealtimeSession {
 
     const pc = new RTCPeerConnection();
     this.pc = pc;
+    this.pendingTools = tools;
+
+    const log = (...a: unknown[]) => { try { console.log("[realtime]", ...a); } catch { /* */ } };
+    pc.onconnectionstatechange = () => log("pc.connectionState =", pc.connectionState);
+    pc.oniceconnectionstatechange = () => log("ice =", pc.iceConnectionState);
 
     // Remote audio → hidden <audio> element.
     const audio = document.createElement("audio");
     audio.autoplay = true;
     this.audioEl = audio;
-    pc.ontrack = (e) => { audio.srcObject = e.streams[0]; };
+    pc.ontrack = (e) => { log("ontrack (audio)"); audio.srcObject = e.streams[0]; };
 
     // Mic in.
     this.mic = await navigator.mediaDevices.getUserMedia({ audio: true });
     for (const t of this.mic.getTracks()) pc.addTrack(t, this.mic);
 
-    // Events channel.
+    // Some providers accept a client-created data channel; others create their
+    // own and we must adopt it. Wire both so whichever opens is used.
     const dc = pc.createDataChannel("oai-events");
-    this.dc = dc;
-    dc.onopen = () => {
-      this.send({
-        type: "session.update",
-        session: {
-          instructions: this.instructions,
-          modalities: ["audio", "text"],
-          turn_detection: { type: "semantic_vad" },
-          input_audio_transcription: { enabled: true },
-          tools,
-          tool_choice: "auto",
-        },
-      });
-      this.h.onStatus?.("listening");
-    };
-    dc.onmessage = (e) => { try { void this.onEvent(JSON.parse(e.data) as RTEvent); } catch { /* ignore */ } };
+    this.wireChannel(dc, log);
+    pc.ondatachannel = (e) => { log("server opened data channel:", e.channel.label); this.wireChannel(e.channel, log); };
 
     // Offer → our proxy → answer.
     const offer = await pc.createOffer();
@@ -105,7 +123,7 @@ export class RealtimeSession {
   private async onEvent(ev: RTEvent) {
     // Debug aid: log every event type so the exact schema is visible in the
     // browser console (helps confirm tool-call event names across providers).
-    try { console.debug("[realtime]", ev.type, ev.type?.includes("function") ? ev : ""); } catch { /* */ }
+    try { console.log("[realtime] event:", ev.type, ev.type?.includes("function") || ev.type === "error" ? ev : ""); } catch { /* */ }
     switch (ev.type) {
       case "input_audio_buffer.speech_started":
         this.h.onUserSpeechStart?.();

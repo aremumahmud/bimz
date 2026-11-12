@@ -50,6 +50,8 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
 
   const [hdAvailable, setHdAvailable] = useState(false);
   const [hd, setHd] = useState(false);
+  const [rtModel, setRtModel] = useState<string | null>(null);
+  const [rtError, setRtError] = useState<string | null>(null);
 
   const msgsRef = useRef<Msg[]>([]);
   const recRef = useRef<SpeechRec | null>(null);
@@ -64,7 +66,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
 
   // Is low-latency realtime (Qwen-Omni) configured on the server? If so, use it.
   useEffect(() => {
-    fetch("/api/admin/voice/realtime").then((r) => r.json()).then((d) => setHdAvailable(!!d.configured)).catch(() => {});
+    fetch("/api/admin/voice/realtime").then((r) => r.json()).then((d) => { setHdAvailable(!!d.configured); setRtModel(d.model ?? null); }).catch(() => {});
   }, []);
 
   const sttSupported = typeof window !== "undefined" && (("SpeechRecognition" in window) || ("webkitSpeechRecognition" in window));
@@ -221,12 +223,13 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         onAssistantText: (t) => { setCaption(t); setLastAssistant(t); },
         onProposal: (p) => { proposalRef.current = p; setProposal(p); setPdone(null); },
         onUserSpeechStart: () => setPhaseBoth("listening"),
-        onError: (m) => setCaption(m),
+        onError: (m) => { setCaption(m); setRtError(m); },
       },
       `${RT_INSTRUCTIONS} Context: ${greeting}`,
     );
     sessionRef.current = session;
-    try { await session.start(); } catch (e) { setCaption(String(e)); }
+    setRtError(null);
+    try { await session.start(); } catch (e) { setCaption(String(e)); setRtError(String(e)); }
   };
 
   const startCall = () => {
@@ -324,6 +327,14 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         )}
       </div>
       <p className="call-hint">{inCall ? (muted ? "Muted — tap the mic to talk again." : "Just talk — I’ll listen between replies. Pricing & sales still need a tap.") : "Tap to start a hands-free call with BIMZ AI."}</p>
+
+      <div className="call-diag">
+        <span className={`call-diag-dot ${hdAvailable ? "ok" : "off"}`} />
+        {hdAvailable
+          ? <>Realtime: <b>configured</b>{rtModel ? ` · ${rtModel}` : ""} (HD voice)</>
+          : <>Realtime: <b>not configured</b> — using browser speech. Set <code>DASHSCOPE_WORKSPACE</code> + a Singapore-region key.</>}
+        {rtError ? <span className="call-diag-err"> · last error: {rtError}</span> : null}
+      </div>
     </div>
   );
 }

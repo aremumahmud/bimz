@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import RichText from "./RichText";
 import ProductPreview from "./ProductPreview";
+import { WIG_CATEGORIES, MEDICAL_TAG, categoryOf, isMedical } from "@/lib/shopify/taxonomy";
+
+const OWNED_TAGS = new Set<string>([...WIG_CATEGORIES.map((c) => c.tag), MEDICAL_TAG].map((t) => t.toLowerCase()));
 
 type Product = {
   id: string;
@@ -21,8 +24,11 @@ export default function ProductEditor({ product, canDelete }: { product: Product
   const [title, setTitle] = useState(product.title);
   const [description, setDescription] = useState(product.descriptionHtml);
   const [status, setStatus] = useState(product.status);
-  const [productType, setProductType] = useState(product.productType ?? "");
-  const [tags, setTags] = useState(product.tags.join(", "));
+  const [category, setCategory] = useState(categoryOf(product.productType, product.tags)?.value ?? "");
+  const [medical, setMedical] = useState(isMedical(product.tags));
+  // Only the tags we don't manage via the Category/Type controls (so the user can
+  // still keep free-form tags like "body wave" without them being stripped).
+  const [tags, setTags] = useState(product.tags.filter((t) => !OWNED_TAGS.has(t.trim().toLowerCase())).join(", "));
   const [prices, setPrices] = useState<Record<string, string>>(
     () => Object.fromEntries(product.variants.map((v) => [v.id, v.price])),
   );
@@ -43,7 +49,8 @@ export default function ProductEditor({ product, canDelete }: { product: Product
         title,
         descriptionHtml: description,
         status,
-        productType,
+        category: category || null,
+        medical,
         tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
         variantPrices,
       }),
@@ -98,8 +105,20 @@ export default function ProductEditor({ product, canDelete }: { product: Product
               <option value="ARCHIVED">Archived</option>
             </select>
           </label>
-          <label>Product type<input value={productType} onChange={(e) => setProductType(e.target.value)} /></label>
-          <label>Tags (comma-separated)<input value={tags} onChange={(e) => setTags(e.target.value)} /></label>
+          <label>Category
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">— No category —</option>
+              {WIG_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </label>
+          <label>Type
+            <select value={medical ? "medical" : "fashion"} onChange={(e) => setMedical(e.target.value === "medical")}>
+              <option value="fashion">Fashion</option>
+              <option value="medical">Medical / hair-loss</option>
+            </select>
+            <small className="adm-field-hint">Medical adds/removes it from the Medical &amp; Hair-Loss collection on the storefront.</small>
+          </label>
+          <label>Extra tags (comma-separated)<input value={tags} onChange={(e) => setTags(e.target.value)} /></label>
         </div>
       </div>
 

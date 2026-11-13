@@ -2754,6 +2754,9 @@ body:has(.hero) header.nav{
 .adm-pill.prio-critical{background:#fbe3e7;color:#c0475c}
 .adm-pill.prio-attention{background:#fdf0e1;color:#b2792a}
 .adm-pill.prio-normal{background:#eef0f3;color:#6b7280}
+.adm-pill.pill-medical{background:#e7f3ee;color:#1f7a54}
+.adm-pill.pill-fashion{background:#f3eefb;color:#6b4ea8}
+.adm-field-hint{display:block;margin-top:5px;font-size:11px;color:#9a91a8;line-height:1.4}
 
 .adm-chart{padding-top:6px}
 .adm-chart-bars{display:flex;align-items:flex-end;gap:14px;height:150px}

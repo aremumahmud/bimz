@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import RichText from "./RichText";
 import ProductPreview from "./ProductPreview";
+import { WIG_CATEGORIES } from "@/lib/shopify/taxonomy";
 
 export default function NewProductForm() {
   const router = useRouter();
@@ -44,8 +45,20 @@ export default function NewProductForm() {
               <option value="ACTIVE">Active</option>
             </select>
           </label>
-          <label>Product type<input name="productType" placeholder="e.g. mid wig" /></label>
-          <label>Tags (comma-separated)<input name="tags" placeholder="mid, medical" /></label>
+          <label>Category
+            <select name="category" defaultValue="">
+              <option value="">— Choose a category —</option>
+              {WIG_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            </select>
+          </label>
+          <label>Type
+            <select name="wigType" defaultValue="fashion">
+              <option value="fashion">Fashion</option>
+              <option value="medical">Medical / hair-loss</option>
+            </select>
+            <small className="adm-field-hint">Medical adds the product to the Medical &amp; Hair-Loss collection on the storefront.</small>
+          </label>
+          <label>Extra tags (optional, comma-separated)<input name="tags" placeholder="e.g. body wave, lace front" /></label>
           <label>Image
             <input name="image" type="file" accept="image/*" onChange={(e) => {
               const f = e.target.files?.[0];

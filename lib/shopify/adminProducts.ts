@@ -12,18 +12,22 @@ export type AdminProductRow = {
   title: string;
   status: string;
   productType: string | null;
+  tags: string[];
   totalInventory: number | null;
   image: string | null;
   minPrice: number;
   currency: string;
 };
 
+// Newest first (reverse CREATED_AT) so a just-added product is at the top of the
+// list — not buried alphabetically. `tags` is fetched so the list can badge
+// medical vs fashion without an extra per-product query.
 const LIST = /* GraphQL */ `
   query AdminProducts($q: String, $cursor: String) {
-    products(first: 50, after: $cursor, query: $q, sortKey: TITLE) {
+    products(first: 50, after: $cursor, query: $q, sortKey: CREATED_AT, reverse: true) {
       pageInfo { hasNextPage endCursor }
       edges { node {
-        id title status productType totalInventory
+        id title status productType tags totalInventory
         featuredImage { url }
         priceRangeV2 { minVariantPrice { amount currencyCode } }
       } }
@@ -44,6 +48,7 @@ export async function listProducts(query?: string): Promise<AdminProductRow[]> {
         title: n.title,
         status: n.status,
         productType: n.productType,
+        tags: n.tags ?? [],
         totalInventory: n.totalInventory,
         image: n.featuredImage?.url ?? null,
         minPrice: Number(n.priceRangeV2?.minVariantPrice?.amount ?? 0),
@@ -61,10 +66,27 @@ type RawList = {
   title: string;
   status: string;
   productType: string | null;
+  tags: string[] | null;
   totalInventory: number | null;
   featuredImage: { url: string } | null;
   priceRangeV2: { minVariantPrice: { amount: string; currencyCode: string } } | null;
 };
+
+const COLLECTION_BY_HANDLE = /* GraphQL */ `
+  query CollectionByHandle($q: String!) {
+    collections(first: 1, query: $q) { edges { node { id handle } } }
+  }
+`;
+
+/** Resolve a collection's gid from its handle (e.g. "medical"). Null if absent. */
+export async function resolveCollectionId(handle: string): Promise<string | null> {
+  const data = await shopifyAdminFetch<{ collections: { edges: { node: { id: string; handle: string } }[] } }>(
+    COLLECTION_BY_HANDLE,
+    { q: `handle:${handle}` },
+  );
+  const node = data.collections.edges.find((e) => e.node.handle === handle)?.node ?? data.collections.edges[0]?.node;
+  return node?.id ?? null;
+}
 
 export type ProductVariantPick = {
   productId: string;
@@ -199,6 +221,8 @@ export async function updateProduct(input: {
   status?: string;
   productType?: string;
   tags?: string[];
+  collectionsToJoin?: string[];
+  collectionsToLeave?: string[];
   variantPrices?: { id: string; price: string }[];
 }): Promise<void> {
   const productInput: Record<string, unknown> = { id: gid(input.id) };
@@ -207,6 +231,8 @@ export async function updateProduct(input: {
   if (input.status != null) productInput.status = input.status;
   if (input.productType != null) productInput.productType = input.productType;
   if (input.tags != null) productInput.tags = input.tags;
+  if (input.collectionsToJoin?.length) productInput.collectionsToJoin = input.collectionsToJoin;
+  if (input.collectionsToLeave?.length) productInput.collectionsToLeave = input.collectionsToLeave;
 
   const r1 = await shopifyAdminFetch<{ productUpdate: { userErrors: { message: string }[] } }>(UPDATE, { input: productInput });
   if (r1.productUpdate.userErrors.length) throw new Error(r1.productUpdate.userErrors.map((e) => e.message).join("; "));
@@ -235,12 +261,14 @@ export async function createProduct(input: {
   status?: string;
   productType?: string;
   tags?: string[];
+  collectionsToJoin?: string[];
 }): Promise<{ id: string; defaultVariantId: string | null }> {
   const productInput: Record<string, unknown> = { title: input.title };
   if (input.descriptionHtml) productInput.descriptionHtml = input.descriptionHtml;
   if (input.status) productInput.status = input.status;
   if (input.productType) productInput.productType = input.productType;
   if (input.tags) productInput.tags = input.tags;
+  if (input.collectionsToJoin?.length) productInput.collectionsToJoin = input.collectionsToJoin;
 
   const r = await shopifyAdminFetch<{
     productCreate: { product: { id: string; variants: { edges: { node: { id: string } }[] } } | null; userErrors: { message: string }[] };

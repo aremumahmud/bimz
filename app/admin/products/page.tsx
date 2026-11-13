@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listProducts } from "@/lib/shopify/adminProducts";
+import { categoryOf, isMedical } from "@/lib/shopify/taxonomy";
 import { formatPrice } from "@/lib/format";
 import Pager from "@/components/admin/Pager";
 
@@ -43,19 +44,24 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <p className="adm-empty">No products found.</p>
         ) : (
           <table className="adm-table">
-            <thead><tr><th></th><th>Product</th><th>Status</th><th>Type</th><th>Stock</th><th>From</th><th></th></tr></thead>
+            <thead><tr><th></th><th>Product</th><th>Status</th><th>Type</th><th>Category</th><th>Stock</th><th>From</th><th></th></tr></thead>
             <tbody>
-              {products.map((p) => (
+              {products.map((p) => {
+                const med = isMedical(p.tags);
+                const cat = categoryOf(p.productType, p.tags);
+                return (
                 <tr key={p.id}>
                   <td>{p.image ? <img src={p.image} alt="" className="adm-thumb" /> : <span className="adm-thumb ph" />}</td>
                   <td><Link href={`/admin/products/${p.id}`} className="adm-link">{p.title}</Link></td>
                   <td><span className={`adm-pill ${p.status === "ACTIVE" ? "" : "prio-attention"}`}>{p.status.toLowerCase()}</span></td>
-                  <td>{p.productType || "—"}</td>
+                  <td><span className={`adm-pill ${med ? "pill-medical" : "pill-fashion"}`}>{med ? "Medical" : "Fashion"}</span></td>
+                  <td>{cat?.label ?? (p.productType || "—")}</td>
                   <td>{p.totalInventory ?? "—"}</td>
                   <td>{formatPrice(p.minPrice, p.currency)}</td>
                   <td><Link href={`/admin/products/${p.id}`} className="adm-link">Edit</Link></td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}

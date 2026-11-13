@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStaffUser } from "@/lib/authz";
-import { updateProduct, deleteProduct } from "@/lib/shopify/adminProducts";
+import { updateProduct, deleteProduct, resolveCollectionId } from "@/lib/shopify/adminProducts";
+import { applyTaxonomy, MEDICAL_COLLECTION_HANDLE } from "@/lib/shopify/taxonomy";
 
 export const runtime = "nodejs";
 
@@ -12,13 +13,42 @@ export async function POST(req: Request) {
     title?: string;
     descriptionHtml?: string;
     status?: string;
-    productType?: string;
+    category?: string | null;
+    medical?: boolean;
     tags?: string[];
     variantPrices?: { id: string; price: string }[];
   };
   if (!b.id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
+
+  // Reconcile category (→ productType + length tag) and medical (→ medical tag +
+  // collection membership) from whatever tags the editor sent, so the two axes
+  // can never contradict each other.
+  const { tags, productType } = applyTaxonomy(b.tags ?? [], { categoryValue: b.category ?? null, medical: b.medical });
+
   try {
-    await updateProduct({ ...b, id: b.id });
+    let collectionsToJoin: string[] | undefined;
+    let collectionsToLeave: string[] | undefined;
+    if (b.medical !== undefined) {
+      const cid = await resolveCollectionId(MEDICAL_COLLECTION_HANDLE);
+      if (b.medical) {
+        if (!cid) return NextResponse.json({ error: `Medical collection "${MEDICAL_COLLECTION_HANDLE}" not found in Shopify.` }, { status: 400 });
+        collectionsToJoin = [cid];
+      } else if (cid) {
+        collectionsToLeave = [cid];
+      }
+    }
+
+    await updateProduct({
+      id: b.id,
+      title: b.title,
+      descriptionHtml: b.descriptionHtml,
+      status: b.status,
+      productType: productType ?? undefined,
+      tags,
+      collectionsToJoin,
+      collectionsToLeave,
+      variantPrices: b.variantPrices,
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });

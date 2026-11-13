@@ -26,6 +26,7 @@ export const READ_TOOLS: ToolDef[] = [
 export const PROPOSE_TOOLS: ToolDef[] = [
   { type: "function", function: { name: "proposeInventoryAdjustment", description: "Propose changing a variant's available stock by a delta (positive to increase, negative to decrease). Does NOT apply — the human confirms. Only call with a specific variantId (from getInventory) and a numeric delta; ask the user to clarify if either is unknown.", parameters: { type: "object", properties: { variantId: { type: "string", description: "gid://shopify/ProductVariant/... from getInventory" }, delta: { type: "number" } }, required: ["variantId", "delta"] } } },
   { type: "function", function: { name: "proposeDescriptionChange", description: "Propose replacing a product's description with new HTML. Does NOT apply — the human approves in the UI. Pass the product by name (productQuery); it is resolved to a single product. newDescriptionHtml should be the full replacement description as simple HTML (<p>, <strong>, <ul><li> etc.). If the name matches more than one product, you will get a list back — ask the user which one.", parameters: { type: "object", properties: { productQuery: { type: "string", description: "Product name or part of it, e.g. 'Lulu 22'" }, newDescriptionHtml: { type: "string", description: "Full replacement description as HTML" } }, required: ["productQuery", "newDescriptionHtml"] } } },
+  { type: "function", function: { name: "proposeNameChange", description: "Propose renaming a product (changing its title/name). Does NOT apply — the human approves in the UI. Identify the product to rename by its current name (productQuery) and give the full new name (newName). If productQuery matches more than one product, you will get a list back — ask the user which one before proposing.", parameters: { type: "object", properties: { productQuery: { type: "string", description: "Current product name or part of it, e.g. 'new lulu'" }, newName: { type: "string", description: "The new product name/title in full, e.g. 'Lulu 18\" Body Wave'" } }, required: ["productQuery", "newName"] } } },
   { type: "function", function: { name: "proposeSale", description: "Propose a discount sale. Does NOT apply — the human approves in the UI, which creates a Shopify discount code. ALWAYS confirm the scope before calling: ask whether it applies to ALL products, ONE product (scope='product' + productQuery), or a CATEGORY (scope='category' + category, e.g. a product type like 'Medical' or 'Fashion'). Include dates when the user gives them (today's date is provided in the system note).", parameters: { type: "object", properties: { percentOff: { type: "number", description: "Discount percentage, 1–99" }, scope: { type: "string", enum: ["all", "product", "category"] }, productQuery: { type: "string", description: "Required when scope='product'" }, category: { type: "string", description: "Required when scope='category'" }, code: { type: "string", description: "Discount code, e.g. FRIDAY20. Optional — a sensible default is generated." }, title: { type: "string" }, startsOn: { type: "string", description: "ISO date the sale starts, optional" }, endsOn: { type: "string", description: "ISO date the sale ends, optional" } }, required: ["percentOff", "scope"] } } },
 ];
 
@@ -158,6 +159,23 @@ export async function buildProposal(
     };
   }
 
+  if (fn === "proposeNameChange") {
+    const newName = String(args.newName || "").trim();
+    if (!newName) return { toolResult: { error: "No new name was provided." } };
+    const { product, choices } = await resolveProduct(String(args.productQuery || ""));
+    if (choices) return { toolResult: { note: "Multiple products match — ask the user which one.", choices } };
+    if (!product) return { toolResult: { error: `No product found matching "${args.productQuery}".` } };
+    if (newName === product.title) return { toolResult: { error: `That is already the product's name ("${product.title}").` } };
+    return {
+      proposal: {
+        id: crypto.randomUUID(),
+        type: "name_update",
+        summary: `Rename “${product.title}” → “${newName}”`,
+        params: { productId: product.id, before: product.title, after: newName },
+      },
+    };
+  }
+
   if (fn === "proposeSale") {
     const percent = Math.round(Number(args.percentOff) || 0);
     if (percent <= 0 || percent >= 100) return { toolResult: { error: "Discount percent must be between 1 and 99." } };
@@ -206,6 +224,7 @@ const SYSTEM = `You are BIMZ AI, the operational assistant for the Bimz Hair adm
 - Never ask the user for a variantId or any technical id. To change stock, resolve the product yourself with findVariants (or getInventory), then call proposeInventoryAdjustment. If the product name matches multiple variants, ask which variant in plain language (e.g. "Hand sewn or Machine sewn? which cap size?").
 - proposeInventoryAdjustment does NOT apply the change — the human approves it in the UI.
 - To edit a product's description, use proposeDescriptionChange (resolve the product by name; write the full replacement as clean HTML). It does NOT save until the human approves.
+- To rename a product (change its name/title), use proposeNameChange (resolve by current name, give the full new name). It does NOT save until the human approves.
 - To run a discount/sale, use proposeSale. FIRST ask the scope in plain language if the user hasn't said: all products, a single product, or a category (and which). Only then call proposeSale. It does NOT create the discount until the human approves.
 - When the user mentions a day ("today is Monday, run it till Friday"), convert to the actual ISO dates using the current date in the note below.
 - For supplier/customer messaging, use the action tool — it only DRAFTS and queues a message for a human to review; nothing is ever sent by you.

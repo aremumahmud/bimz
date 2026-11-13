@@ -763,10 +763,10 @@ header.nav .wrap{
 header.nav .logo{justify-self:center;text-align:center;line-height:1}
 /* image wordmark */
 .logo-img{display:inline-flex;align-items:center}
-header.nav .logo-img img{height:40px;width:auto;display:block}
+header.nav .logo-img img{height:56px;width:auto;display:block}
 .drawer .logo-img img{height:34px;width:auto;display:block}
 @media (max-width:600px){
-  header.nav .logo-img img{height:30px}
+  header.nav .logo-img img{height:42px}
 }
 header.nav .logo .name{
   font-family:"Fraunces",Georgia,serif;

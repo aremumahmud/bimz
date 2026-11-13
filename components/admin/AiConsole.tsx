@@ -237,6 +237,13 @@ function ProposalCard({
           <div className="aic-diff-box new" dangerouslySetInnerHTML={{ __html: after }} />
         </div>
       ) : null}
+      {proposal.type === "name_update" ? (
+        <div className="aic-diff">
+          <div className="aic-diff-box old">{String(proposal.params?.before ?? "")}</div>
+          <div className="aic-diff-label">New name</div>
+          <div className="aic-diff-box new">{String(proposal.params?.after ?? "")}</div>
+        </div>
+      ) : null}
       {proposal.type === "sale_create" ? (
         <div className="aic-diff">
           <div className="aic-diff-box new">

@@ -73,6 +73,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, message: msg, savedDescriptionHtml: fresh?.descriptionHtml ?? null });
     }
 
+    if (type === "name_update") {
+      const productId = params.productId as string;
+      const after = String(params.after ?? "").trim();
+      if (!after) { await finish(false, { error: "No new name" }); return NextResponse.json({ error: "No new name provided" }, { status: 400 }); }
+      await updateProduct({ id: productId, title: after });
+      const fresh = await getProductDetail(productId);
+      const saved = (fresh?.title ?? "") === after;
+      await db.from("events").insert({ type: "product.renamed", user_id: staff.id, payload: { productId, before: params.before, after, by: staff.email, proposalId, saved } });
+      const msg = saved ? `Renamed to “${after}” (re-read confirmed).` : `Rename sent for ${params.before ?? productId}, but the re-read didn't match — please verify.`;
+      await finish(true, { message: msg });
+      revalidateStorefront();
+      return NextResponse.json({ ok: true, message: msg });
+    }
+
     if (type === "sale_create") {
       const percent = Number(params.percent);
       const productIds = (params.productIds as string[]) ?? [];

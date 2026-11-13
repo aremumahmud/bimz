@@ -2,23 +2,6 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 
-const CATEGORIES = [
-  "All",
-  "Short",
-  "Mid",
-  "Long",
-  "Extra long",
-  "Toppers",
-  "Straight",
-  "Wavy",
-  "Curly",
-  "Fringe",
-  "Blonde",
-  "Brown",
-  "Black",
-  "Highlights",
-];
-
 export default function FashionIntro() {
   return (
     <section className="fx-intro">
@@ -45,13 +28,6 @@ export default function FashionIntro() {
             </span>
             <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={2} />
           </Link>
-        </div>
-        <div className="fx-chips">
-          {CATEGORIES.map((c, i) => (
-            <button key={c} type="button" className={`fx-chip${i === 0 ? " on" : ""}`}>
-              {c}
-            </button>
-          ))}
         </div>
       </div>
     </section>

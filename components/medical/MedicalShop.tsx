@@ -1,8 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon, RulerIcon } from "@hugeicons/core-free-icons";
-import { formatPrice, type CatalogProduct } from "@/lib/catalog";
+import { formatPrice } from "@/lib/format";
+import type { CatalogProduct } from "@/lib/catalog";
+import { matchChip } from "@/lib/shopFilter";
 import AddToCart from "@/components/cart/AddToCart";
+
+const FILTERS = ["All", "Straight", "Wavy", "Bob", "Blonde", "Brown", "Dark", "Grey", "Lace front", "Cap XS–L"];
 
 function MedCard({ p, index }: { p: CatalogProduct; index: number }) {
   const hasImage = p.images.length > 0;
@@ -76,6 +83,10 @@ function MedCard({ p, index }: { p: CatalogProduct; index: number }) {
 }
 
 export default function MedicalShop({ products }: { products: CatalogProduct[] }) {
+  const [active, setActive] = useState("All");
+  const chips = FILTERS.filter((c) => c === "All" || products.some((p) => matchChip(p, c)));
+  const filtered = active === "All" ? products : products.filter((p) => matchChip(p, active));
+
   return (
     <div className="wrap mx-shop" id="med-shop">
       <div className="mx-shop-head">
@@ -90,11 +101,25 @@ export default function MedicalShop({ products }: { products: CatalogProduct[] }
       </div>
 
       {products.length > 0 ? (
-        <div className="mx-grid">
-          {products.map((p, i) => (
-            <MedCard p={p} index={i} key={p.slug} />
+        <div className="mx-chips">
+          {chips.map((c) => (
+            <button key={c} type="button" className={`mx-chip${c === active ? " on" : ""}`} onClick={() => setActive(c)} aria-pressed={c === active}>
+              {c}
+            </button>
           ))}
         </div>
+      ) : null}
+
+      {products.length > 0 ? (
+        filtered.length > 0 ? (
+          <div className="mx-grid">
+            {filtered.map((p, i) => (
+              <MedCard p={p} index={i} key={p.slug} />
+            ))}
+          </div>
+        ) : (
+          <p className="fx-noresults">No pieces match “{active}” yet. <button type="button" className="fx-chip-link" onClick={() => setActive("All")}>Show all</button></p>
+        )
       ) : (
         <div className="mx-empty">
           <h3>Medical pieces are being curated.</h3>

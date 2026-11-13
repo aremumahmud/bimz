@@ -1,5 +1,5 @@
 import FashionIntro from "@/components/fashion/FashionIntro";
-import ShopByLength from "@/components/fashion/ShopByLength";
+import FashionShop from "@/components/fashion/FashionShop";
 import { BuilderBand, FeatureBands } from "@/components/fashion/FashionBands";
 import { getProductsByCategory } from "@/lib/catalog";
 
@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <section className="view">
       <FashionIntro />
-      <ShopByLength products={products} />
+      <FashionShop products={products} />
       <BuilderBand />
       <FeatureBands />
     </section>

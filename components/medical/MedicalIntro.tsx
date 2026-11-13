@@ -2,19 +2,6 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CustomerSupportIcon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 
-const FILTERS = [
-  "All",
-  "Straight",
-  "Wavy",
-  "Bob",
-  "Blonde",
-  "Brown",
-  "Dark",
-  "Grey",
-  "Lace front",
-  "Cap XS–L",
-];
-
 export default function MedicalIntro() {
   return (
     <section className="mx-intro">
@@ -41,13 +28,6 @@ export default function MedicalIntro() {
             </span>
             <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={2} />
           </Link>
-        </div>
-        <div className="mx-chips">
-          {FILTERS.map((c, i) => (
-            <button key={c} type="button" className={`mx-chip${i === 0 ? " on" : ""}`}>
-              {c}
-            </button>
-          ))}
         </div>
       </div>
     </section>

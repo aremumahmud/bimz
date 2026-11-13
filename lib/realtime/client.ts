@@ -10,8 +10,10 @@ export type RealtimeHandlers = {
   onAssistantText?: (text: string, done: boolean) => void;
   onProposal?: (p: { id: string; type: string; summary: string; params: Record<string, unknown> }) => void;
   onProposalPending?: () => void;
+  onToolStart?: (label: string) => void;
   onToolResultSpoken?: (label: string) => void;
   onUserSpeechStart?: () => void;
+  onConnectionLost?: () => void;
   onError?: (msg: string) => void;
 };
 
@@ -29,6 +31,7 @@ export class RealtimeSession {
   private fnNames: Record<string, string> = {}; // call_id -> function name
 
   private voice: string;
+  private stopped = false;
 
   constructor(handlers: RealtimeHandlers, instructions: string, voice = "Serena") {
     this.h = handlers;
@@ -59,6 +62,8 @@ export class RealtimeSession {
       // qwen3.8-omni uses session.audio.output.voice (not the older session.voice).
       if (this.voice) { this.send({ type: "session.update", session: { audio: { output: { voice: this.voice } } } }); log("requested voice:", this.voice); }
       this.h.onStatus?.("listening");
+      // Greet first so the line isn't dead silence after connect. One short line.
+      this.send({ type: "response.create", response: { instructions: "Greet Bimpe warmly in ONE short, friendly sentence and ask how you can help today. Keep it brief and natural." } });
     };
     ch.onclose = () => log("data channel CLOSED:", ch.label);
     ch.onerror = (e) => log("data channel ERROR:", ch.label, e);
@@ -88,8 +93,16 @@ export class RealtimeSession {
     this.pendingTools = tools;
 
     const log = (...a: unknown[]) => { try { console.log("[realtime]", ...a); } catch { /* */ } };
-    pc.onconnectionstatechange = () => log("pc.connectionState =", pc.connectionState);
-    pc.oniceconnectionstatechange = () => log("ice =", pc.iceConnectionState);
+    pc.onconnectionstatechange = () => {
+      log("pc.connectionState =", pc.connectionState);
+      // A dropped/failed peer connection after we were live → tell the UI so it can
+      // fall back to browser speech. Ignore states that happen during our own stop().
+      if (!this.stopped && (pc.connectionState === "failed" || pc.connectionState === "disconnected")) this.h.onConnectionLost?.();
+    };
+    pc.oniceconnectionstatechange = () => {
+      log("ice =", pc.iceConnectionState);
+      if (!this.stopped && pc.iceConnectionState === "failed") this.h.onConnectionLost?.();
+    };
 
     // Remote audio → hidden <audio> element.
     const audio = document.createElement("audio");
@@ -126,6 +139,14 @@ export class RealtimeSession {
   }
 
   setMuted(muted: boolean) { this.mic?.getAudioTracks().forEach((t) => { t.enabled = !muted; }); }
+
+  /** Have the model say a specific line in its own voice (e.g. an approval outcome
+   *  that happened via an on-screen tap, which the model otherwise wouldn't know). */
+  announce(text: string) {
+    const clean = text.replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    this.send({ type: "response.create", response: { instructions: `Say this to Bimpe, warmly and naturally, as one short spoken sentence and nothing else: ${clean}` } });
+  }
 
   private send(obj: RTEvent) { try { this.dc?.send(JSON.stringify(obj)); } catch { /* ignore */ } }
 
@@ -182,8 +203,10 @@ export class RealtimeSession {
     let args: Record<string, unknown> = {};
     try { args = JSON.parse((ev.arguments as string) || "{}"); } catch { /* */ }
 
-    // Show the approval UI immediately while the proposal is being built.
+    // Show the approval UI immediately while the proposal is being built, and give
+    // the UI a "checking…" cue for read tools so there's no unexplained pause.
     if (name.startsWith("propose")) this.h.onProposalPending?.();
+    else this.h.onToolStart?.("Checking…");
 
     let output: unknown = { error: "tool failed" };
     try {
@@ -209,6 +232,7 @@ export class RealtimeSession {
   }
 
   async stop() {
+    this.stopped = true; // suppress connection-lost callbacks from our own teardown
     try { this.dc?.close(); } catch { /* */ }
     try { this.pc?.getSenders().forEach((s) => s.track?.stop()); } catch { /* */ }
     try { this.mic?.getTracks().forEach((t) => t.stop()); } catch { /* */ }

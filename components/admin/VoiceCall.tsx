@@ -11,6 +11,7 @@ const RT_INSTRUCTIONS =
   "When a tool gives you data, do NOT read it out like a spreadsheet or a list of fields and numbers. Glance at it and say the gist the way a helpful colleague would — highlight only what matters and round or group things ('you've got a handful running low — a couple of the Sheer Silky variants and the Lulu are down to their last one'). Offer a next step if it's useful. " +
   "For ANY question about stock/inventory, revenue/sales, orders, consultations or tasks you MUST call the matching tool first (getInventory, getRevenue, getOrdersInProgress, findVariants, getConsultations, getTasks) and answer from its real result — never guess a number or say you lack access. " +
   "To change stock, a product description, a product's name, or run a sale, call the matching propose tool (proposeInventoryAdjustment, proposeDescriptionChange, proposeNameChange, proposeSale). These only PROPOSE — Bimpe approves on screen — so never say a change is done. " +
+  "Right before you call a tool, say a tiny filler out loud first ('let me check', 'one sec', 'okay, looking now') so there's never dead silence while it loads. " +
   "Be concise, warm and conversational, and let her interrupt you any time.";
 
 type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
@@ -47,6 +48,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const [seconds, setSeconds] = useState(0);
   const [caption, setCaption] = useState("");
   const [lastAssistant, setLastAssistant] = useState("");
+  const [transcript, setTranscript] = useState<Msg[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [proposalPending, setProposalPending] = useState(false);
   const [pdone, setPdone] = useState<{ ok: boolean; message?: string } | null>(null);
@@ -65,8 +67,25 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   const inCallRef = useRef(false);
   const phaseRef = useRef<Phase>("idle");
 
+  const fellBackRef = useRef(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
   const setPhaseBoth = (p: Phase) => { phaseRef.current = p; setPhase(p); };
   useEffect(() => { mutedRef.current = muted; }, [muted]);
+
+  // Append a turn to the live transcript, collapsing immediate duplicates (the HD
+  // transcription can re-emit the same final line).
+  const pushTurn = (role: "user" | "assistant", content: string) => {
+    const text = content.trim();
+    if (!text) return;
+    setTranscript((t) => {
+      const last = t[t.length - 1];
+      if (last && last.role === role && last.content === text) return t;
+      return [...t, { role, content: text }];
+    });
+  };
+  // Keep the transcript scrolled to the newest line.
+  useEffect(() => { const el = scrollRef.current; if (el) el.scrollTop = el.scrollHeight; }, [transcript]);
 
   // Is low-latency realtime (Qwen-Omni) configured on the server? If so, use it.
   useEffect(() => {
@@ -138,6 +157,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   };
 
   const handleUtterance = (text: string) => {
+    pushTurn("user", text);
     // If a proposal is on the table, interpret confirm / cancel first.
     const p = proposalRef.current;
     if (p) {
@@ -170,6 +190,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
       const reply: string = d.text || d.error || "Sorry, I didn't catch that.";
       msgsRef.current = [...history, { role: "assistant", content: reply }];
       setLastAssistant(reply);
+      pushTurn("assistant", reply);
       const prop: Proposal | undefined = d.proposedActions?.[0];
       if (prop) {
         proposalRef.current = prop;
@@ -197,18 +218,41 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
     const d = await res.json();
     clearProposal();
     setPdone({ ok: res.ok, message: d.message || d.error });
-    speak(res.ok ? (d.message || "Done.") : `That didn't go through. ${d.error || ""}`, beginListen);
+    const outcome = res.ok ? (d.message || "Done.") : `That didn't go through. ${d.error || ""}`;
+    // In HD mode have Serena say the outcome in her own voice (browser TTS is
+    // suppressed during a realtime call); her spoken transcript lands in the log.
+    // In browser mode there's no model, so log + speak it ourselves.
+    if (sessionRef.current) { setCaption(outcome); sessionRef.current.announce(outcome); }
+    else { pushTurn("assistant", outcome); speak(outcome, beginListen); }
   };
 
   const rejectProposal = () => {
     clearProposal();
+    const outcome = "Okay, cancelled. Nothing changed.";
     setPdone({ ok: false, message: "Cancelled — no change made." });
-    speak("Okay, cancelled. Nothing changed.", beginListen);
+    if (sessionRef.current) { setCaption(outcome); sessionRef.current.announce(outcome); }
+    else { pushTurn("assistant", outcome); speak(outcome, beginListen); }
   };
 
   const resetCall = () => {
     setSeconds(0); setMuted(false); mutedRef.current = false;
-    msgsRef.current = []; clearProposal(); setPdone(null); setLastAssistant("");
+    fellBackRef.current = false;
+    msgsRef.current = []; clearProposal(); setPdone(null); setLastAssistant(""); setTranscript([]);
+  };
+
+  // Realtime line dropped mid-call → switch to browser speech so the call survives.
+  const fallbackToBrowser = () => {
+    if (fellBackRef.current || !inCallRef.current) return;
+    fellBackRef.current = true;
+    try { sessionRef.current?.stop(); } catch { /* */ }
+    sessionRef.current = null;
+    setHd(false);
+    setProposalPending(false);
+    setRtError("Realtime dropped — switched to standard voice.");
+    if (!sttSupported) { setCaption("The HD line dropped, and this browser has no speech fallback."); setPhaseBoth("idle"); return; }
+    const line = "Sorry, the HD line dropped — I've switched to standard voice. Go ahead.";
+    pushTurn("assistant", line);
+    speak(line, beginListen);
   };
 
   // In realtime mode a spoken confirm/cancel on a pending low-risk proposal still
@@ -227,11 +271,13 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
     const session = new RealtimeSession(
       {
         onStatus: (s) => setPhaseBoth((s as Phase) || "listening"),
-        onUserText: (t) => { setCaption(t); hdUserText(t); },
-        onAssistantText: (t) => { setCaption(t); setLastAssistant(t); },
+        onUserText: (t) => { setCaption(t); pushTurn("user", t); hdUserText(t); },
+        onAssistantText: (t, done) => { setCaption(t); setLastAssistant(t); if (done) pushTurn("assistant", t); },
         onProposal: (p) => { proposalRef.current = p; setProposal(p); setProposalPending(false); setPdone(null); },
         onProposalPending: () => setProposalPending(true),
+        onToolStart: (label) => { setCaption(label); setPhaseBoth("thinking"); },
         onUserSpeechStart: () => setPhaseBoth("listening"),
+        onConnectionLost: () => fallbackToBrowser(),
         onError: (m) => { setCaption(m); setRtError(m); },
       },
       `${RT_INSTRUCTIONS} Context: ${greeting}`,
@@ -239,7 +285,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
     );
     sessionRef.current = session;
     setRtError(null);
-    try { await session.start(); } catch (e) { setCaption(String(e)); setRtError(String(e)); }
+    try { await session.start(); } catch (e) { setCaption(String(e)); setRtError(String(e)); fallbackToBrowser(); }
   };
 
   const startCall = () => {
@@ -248,7 +294,9 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
     setInCall(true); inCallRef.current = true;
     resetCall();
     setPhaseBoth("connecting");
-    speak(`Hi, it's BIMZ. ${greeting} What do you need?`, beginListen);
+    const hello = `Hi, it's BIMZ. ${greeting} What do you need?`;
+    pushTurn("assistant", hello);
+    speak(hello, beginListen);
   };
 
   const endCall = () => {
@@ -329,6 +377,17 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
           </div>
         ) : null}
       </div>
+
+      {transcript.length > 0 ? (
+        <div className="call-transcript" ref={scrollRef}>
+          {transcript.map((m, i) => (
+            <div key={i} className={`call-tline ${m.role}`}>
+              <span className="call-trole">{m.role === "user" ? "You" : "BIMZ"}</span>
+              <span className="call-ttext">{m.content}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       <div className="call-controls">
         {!inCall ? (

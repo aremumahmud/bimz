@@ -3436,6 +3436,13 @@ a.adm-stat:hover{border-color:var(--purple);transform:translateY(-1px)}
 .call-proposal-note{color:rgba(255,255,255,.65);font-size:11.5px}
 .call-done{font-size:13.5px;display:flex;align-items:center;gap:6px}
 .call-done.ok{color:#9affc9}.call-done.no{color:#ffc9c9}
+.call-transcript{width:100%;max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:var(--card,#fff);border:1px solid var(--line,#ece7f3);border-radius:16px;scroll-behavior:smooth}
+.call-tline{display:flex;flex-direction:column;gap:2px}
+.call-tline .call-trole{font-size:10px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--ink-3,#a79fb6)}
+.call-tline .call-ttext{font-size:14px;line-height:1.45;color:var(--ink,#2a2140)}
+.call-tline.user{align-items:flex-end;text-align:right}
+.call-tline.user .call-trole{color:var(--purple,#6d4ec9)}
+.call-tline.assistant{align-items:flex-start}
 .call-controls{display:flex;gap:22px;align-items:center;justify-content:center}
 .call-btn{width:66px;height:66px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;transition:transform .1s}
 .call-btn:active{transform:scale(.94)}

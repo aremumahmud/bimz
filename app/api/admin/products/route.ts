@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStaffUser } from "@/lib/authz";
-import { updateProduct, deleteProduct, resolveCollectionId } from "@/lib/shopify/adminProducts";
+import { updateProduct, deleteProduct, resolveCollectionId, publishProductToSalesChannels } from "@/lib/shopify/adminProducts";
 import { applyTaxonomy, MEDICAL_COLLECTION_HANDLE } from "@/lib/shopify/taxonomy";
 
 export const runtime = "nodejs";
@@ -49,7 +49,18 @@ export async function POST(req: Request) {
       collectionsToLeave,
       variantPrices: b.variantPrices,
     });
-    return NextResponse.json({ ok: true });
+
+    // Ensure an ACTIVE product is actually on the sales channels — fixes products
+    // (like ones created via API before this) that are ACTIVE but unpublished and
+    // therefore invisible to the storefront. Idempotent + best-effort.
+    let publishedTo: string[] | undefined;
+    let publishWarnings: string[] | undefined;
+    if (b.status === "ACTIVE") {
+      const pub = await publishProductToSalesChannels(b.id).catch((e) => ({ published: [], errors: [String(e)] }));
+      publishedTo = pub.published;
+      publishWarnings = pub.errors;
+    }
+    return NextResponse.json({ ok: true, publishedTo, publishWarnings });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });
   }

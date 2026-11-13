@@ -246,6 +246,40 @@ export async function updateProduct(input: {
   }
 }
 
+const PUBLICATIONS = /* GraphQL */ `query Publications { publications(first: 25) { edges { node { id name } } } }`;
+const PUBLISH = /* GraphQL */ `
+  mutation Publish($id: ID!, $input: [PublicationInput!]!) {
+    publishablePublish(id: $id, input: $input) { userErrors { field message } }
+  }
+`;
+
+// A product created via the Admin API is NOT published to any sales channel by
+// default (status ACTIVE is separate from channel publication), so the storefront
+// — which reads one channel via the Storefront token — can't see it. Publish the
+// product to every sales channel, matching how the store's other products are set
+// up. Best-effort: a single channel's requirement (e.g. Google) won't fail create.
+export async function publishProductToSalesChannels(productId: string): Promise<{ published: string[]; errors: string[] }> {
+  const pubs = await shopifyAdminFetch<{ publications: { edges: { node: { id: string; name: string } }[] } }>(PUBLICATIONS);
+  const channels = pubs.publications.edges.map((e) => e.node);
+  if (!channels.length) return { published: [], errors: ["No sales channels found."] };
+  const published: string[] = [];
+  const errors: string[] = [];
+  // Publish per-channel so one channel's rejection doesn't block the others.
+  for (const ch of channels) {
+    try {
+      const r = await shopifyAdminFetch<{ publishablePublish: { userErrors: { message: string }[] } }>(PUBLISH, {
+        id: gid(productId),
+        input: [{ publicationId: ch.id }],
+      });
+      if (r.publishablePublish.userErrors.length) errors.push(`${ch.name}: ${r.publishablePublish.userErrors.map((e) => e.message).join("; ")}`);
+      else published.push(ch.name);
+    } catch (e) {
+      errors.push(`${ch.name}: ${String(e)}`);
+    }
+  }
+  return { published, errors };
+}
+
 const CREATE = /* GraphQL */ `
   mutation ProductCreate($input: ProductInput!) {
     productCreate(input: $input) {

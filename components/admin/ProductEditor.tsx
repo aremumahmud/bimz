@@ -57,8 +57,12 @@ export default function ProductEditor({ product, canDelete }: { product: Product
     });
     const data = await res.json();
     setBusy(false);
-    setMsg(res.ok ? "Saved ✓" : data.error || "Failed");
-    if (res.ok) router.refresh();
+    if (!res.ok) { setMsg(data.error || "Failed"); return; }
+    const pub = Array.isArray(data.publishedTo) && data.publishedTo.length
+      ? ` · published to ${data.publishedTo.length} channel${data.publishedTo.length === 1 ? "" : "s"}`
+      : "";
+    setMsg(`Saved ✓${pub}`);
+    router.refresh();
   };
 
   const del = async () => {

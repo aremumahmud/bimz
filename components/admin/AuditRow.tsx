@@ -43,6 +43,7 @@ export default function AuditRow({ entry, liveById }: { entry: AuditEntry; liveB
     if (!res.ok) { setErr(d.error || "Failed"); return; }
     setResolution(d.resolution ?? resolution);
     if (d.productId) setAppliedId(d.productId);
+    if (d.resolution === "pending") setAppliedId(null);
     router.refresh();
   };
 

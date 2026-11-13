@@ -47,7 +47,17 @@ export async function POST(req: Request) {
       const resolution = String((b as { resolution?: string }).resolution || "kept");
       const allowed = ["updated", "kept", "skipped", "pending"];
       if (!allowed.includes(resolution)) return NextResponse.json({ error: "Invalid resolution" }, { status: 400 });
-      await record(resolution, entry.applied_product_id ?? null);
+
+      // Resetting an entry we UNPUBLISHED must truly undo it: the product was set
+      // to DRAFT in Shopify, so clearing only the DB record would leave the store
+      // product stuck in DRAFT. Restore it to ACTIVE first, then clear the record.
+      if (resolution === "pending" && entry.resolution === "unpublished" && entry.applied_product_id) {
+        await updateProduct({ id: entry.applied_product_id, status: "ACTIVE" });
+        await db.from("events").insert({ type: "catalog.audit_action", user_id: staff.id, payload: { entryId: b.entryId, action: "reset_republish", productId: entry.applied_product_id, by: staff.email } });
+      }
+
+      // On reset, also drop the stored product id so a stale link isn't left behind.
+      await record(resolution, resolution === "pending" ? null : (entry.applied_product_id ?? null));
       return NextResponse.json({ ok: true, resolution });
     }
 

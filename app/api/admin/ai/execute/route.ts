@@ -3,6 +3,7 @@ import { getStaffUser } from "@/lib/authz";
 import { adjustVariantInventory, resolveVariantInventory } from "@/lib/shopify/inventory";
 import { updateProduct, getProductDetail } from "@/lib/shopify/adminProducts";
 import { createPercentageDiscount } from "@/lib/shopify/discounts";
+import { revalidateStorefront } from "@/lib/revalidateStorefront";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
       await db.from("events").insert({ type: "inventory.adjusted", user_id: staff.id, payload: { ...r, delta, by: staff.email, proposalId } });
       const msg = `${r.product}${r.variant ? ` (${r.variant})` : ""}: ${r.before} → ${after?.available ?? r.after} (confirmed)`;
       await finish(true, { message: msg, confirmedAvailable: after?.available ?? null });
+      revalidateStorefront();
       return NextResponse.json({ ok: true, message: msg });
     }
 
@@ -67,6 +69,7 @@ export async function POST(req: Request) {
       await db.from("events").insert({ type: "product.description_updated", user_id: staff.id, payload: { productId, product: params.product, by: staff.email, proposalId, saved } });
       const msg = saved ? `Description saved for ${params.product ?? productId} (re-read confirmed).` : `Description update sent for ${params.product ?? productId}, but the re-read didn't match — please verify.`;
       await finish(true, { message: msg });
+      revalidateStorefront();
       return NextResponse.json({ ok: true, message: msg, savedDescriptionHtml: fresh?.descriptionHtml ?? null });
     }
 
@@ -84,6 +87,7 @@ export async function POST(req: Request) {
       await db.from("events").insert({ type: "sale.created", user_id: staff.id, payload: { ...r, percent, scope: params.scope, targetLabel: params.targetLabel, by: staff.email, proposalId } });
       const msg = `Sale live — code ${r.code} (${percent}% off ${params.targetLabel ?? "all products"}), status ${r.status}.`;
       await finish(true, { message: msg });
+      revalidateStorefront();
       return NextResponse.json({ ok: true, message: msg });
     }
 

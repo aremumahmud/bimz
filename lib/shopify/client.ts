@@ -12,6 +12,10 @@ export function shopifyConfigured(): boolean {
   return Boolean(DOMAIN && TOKEN);
 }
 
+/** Cache tag on every storefront fetch, so an admin write can revalidate all
+ *  product-backed pages at once via revalidateTag(SHOPIFY_TAG). */
+export const SHOPIFY_TAG = "shopify-catalog";
+
 export type ShopifyFetchOptions = {
   query: string;
   variables?: Record<string, unknown>;
@@ -31,7 +35,10 @@ export async function shopifyFetch<T>({ query, variables, revalidate = 300 }: Sh
       "X-Shopify-Storefront-Access-Token": TOKEN,
     },
     body: JSON.stringify({ query, variables }),
-    next: revalidate > 0 ? { revalidate } : undefined,
+    // Keep the time-based window as a safety net, but also tag the entry so admin
+    // writes can refresh it on demand (new/edited products show up immediately).
+    // Tags only apply to cached fetches; a no-store fetch is already always fresh.
+    next: revalidate > 0 ? { revalidate, tags: [SHOPIFY_TAG] } : undefined,
     cache: revalidate > 0 ? undefined : "no-store",
   });
 

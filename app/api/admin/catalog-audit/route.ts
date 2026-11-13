@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaffUser } from "@/lib/authz";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { updateProduct } from "@/lib/shopify/adminProducts";
+import { revalidateStorefront } from "@/lib/revalidateStorefront";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
       await updateProduct({ id: productId, status });
       await record(b.action === "unpublish" ? "unpublished" : "republished", productId);
       await db.from("events").insert({ type: "catalog.audit_action", user_id: staff.id, payload: { entryId: b.entryId, action: b.action, productId, by: staff.email } });
+      revalidateStorefront();
       return NextResponse.json({ ok: true, resolution: b.action === "unpublish" ? "unpublished" : "republished", productId });
     }
 
@@ -58,6 +60,7 @@ export async function POST(req: Request) {
 
       // On reset, also drop the stored product id so a stale link isn't left behind.
       await record(resolution, resolution === "pending" ? null : (entry.applied_product_id ?? null));
+      if (resolution === "pending" && entry.resolution === "unpublished") revalidateStorefront();
       return NextResponse.json({ ok: true, resolution });
     }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaffUser } from "@/lib/authz";
 import { createProduct, updateProduct, uploadProductImage, resolveCollectionId, publishProductToSalesChannels } from "@/lib/shopify/adminProducts";
 import { applyTaxonomy, MEDICAL_COLLECTION_HANDLE } from "@/lib/shopify/taxonomy";
+import { revalidateStorefront } from "@/lib/revalidateStorefront";
 
 export const runtime = "nodejs";
 
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
     // otherwise an ACTIVE product stays invisible. Best-effort; never blocks create.
     const pub = await publishProductToSalesChannels(id).catch((e) => ({ published: [], errors: [String(e)] }));
 
+    revalidateStorefront();
     return NextResponse.json({ ok: true, id, publishedTo: pub.published, publishWarnings: pub.errors });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });

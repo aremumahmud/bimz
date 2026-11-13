@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getStaffUser } from "@/lib/authz";
 import { updateProduct, deleteProduct, resolveCollectionId, publishProductToSalesChannels } from "@/lib/shopify/adminProducts";
 import { applyTaxonomy, MEDICAL_COLLECTION_HANDLE } from "@/lib/shopify/taxonomy";
+import { revalidateStorefront } from "@/lib/revalidateStorefront";
 
 export const runtime = "nodejs";
 
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
       publishedTo = pub.published;
       publishWarnings = pub.errors;
     }
+    revalidateStorefront();
     return NextResponse.json({ ok: true, publishedTo, publishWarnings });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });
@@ -74,6 +76,7 @@ export async function DELETE(req: Request) {
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
   try {
     await deleteProduct(id);
+    revalidateStorefront();
     return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });

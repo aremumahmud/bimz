@@ -87,6 +87,16 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   // Keep the transcript scrolled to the newest line.
   useEffect(() => { const el = scrollRef.current; if (el) el.scrollTop = el.scrollHeight; }, [transcript]);
 
+  // Safety net: the pending spinner should never spin forever. If no card has
+  // arrived in ~12s (a dropped event, a very slow lookup), clear it.
+  useEffect(() => {
+    if (!proposalPending) return;
+    const id = window.setTimeout(() => {
+      if (!proposalRef.current) { setProposalPending(false); setCaption("Hmm, that took too long — mind asking me again?"); }
+    }, 12000);
+    return () => window.clearTimeout(id);
+  }, [proposalPending]);
+
   // Is low-latency realtime (Qwen-Omni) configured on the server? If so, use it.
   useEffect(() => {
     fetch("/api/admin/voice/realtime").then((r) => r.json()).then((d) => { setHdAvailable(!!d.configured); setRtModel(d.model ?? null); if (d.voice) setRtVoice(d.voice); }).catch(() => {});
@@ -274,7 +284,7 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
         onUserText: (t) => { setCaption(t); pushTurn("user", t); hdUserText(t); },
         onAssistantText: (t, done) => { setCaption(t); setLastAssistant(t); if (done) pushTurn("assistant", t); },
         onProposal: (p) => { proposalRef.current = p; setProposal(p); setProposalPending(false); setPdone(null); },
-        onProposalPending: () => setProposalPending(true),
+        onProposalPending: (pending) => setProposalPending(pending),
         onToolStart: (label) => { setCaption(label); setPhaseBoth("thinking"); },
         onUserSpeechStart: () => setPhaseBoth("listening"),
         onConnectionLost: () => fallbackToBrowser(),

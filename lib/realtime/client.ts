@@ -9,7 +9,7 @@ export type RealtimeHandlers = {
   onUserText?: (text: string) => void;
   onAssistantText?: (text: string, done: boolean) => void;
   onProposal?: (p: { id: string; type: string; summary: string; params: Record<string, unknown> }) => void;
-  onProposalPending?: () => void;
+  onProposalPending?: (pending: boolean) => void;
   onToolStart?: (label: string) => void;
   onToolResultSpoken?: (label: string) => void;
   onUserSpeechStart?: () => void;
@@ -171,10 +171,16 @@ export class RealtimeSession {
         break;
       case "response.output_item.added":
       case "conversation.item.created": {
-        // A function-call item carries the tool NAME here; stash it by call_id so
-        // we have it when the arguments finish streaming.
+        // A function-call item carries the tool NAME here (before the arguments
+        // finish streaming), so stash it by call_id AND surface the pending UI NOW
+        // — the moment the model commits to the action, while it's still talking —
+        // instead of waiting for the arguments to finish.
         const item = ev.item as { type?: string; name?: string; call_id?: string } | undefined;
-        if (item?.type === "function_call" && item.call_id && item.name) this.fnNames[item.call_id] = item.name;
+        if (item?.type === "function_call" && item.name) {
+          if (item.call_id) this.fnNames[item.call_id] = item.name;
+          if (item.name.startsWith("propose")) this.h.onProposalPending?.(true);
+          else this.h.onToolStart?.("Checking…");
+        }
         break;
       }
       case "response.created":
@@ -203,9 +209,9 @@ export class RealtimeSession {
     let args: Record<string, unknown> = {};
     try { args = JSON.parse((ev.arguments as string) || "{}"); } catch { /* */ }
 
-    // Show the approval UI immediately while the proposal is being built, and give
-    // the UI a "checking…" cue for read tools so there's no unexplained pause.
-    if (name.startsWith("propose")) this.h.onProposalPending?.();
+    // Fallback: ensure the pending UI is up even if output_item.added didn't carry
+    // the name (surfaced earlier there, while the model was still talking).
+    if (name.startsWith("propose")) this.h.onProposalPending?.(true);
     else this.h.onToolStart?.("Checking…");
 
     let output: unknown = { error: "tool failed" };
@@ -220,9 +226,13 @@ export class RealtimeSession {
         this.h.onProposal?.(d.proposal);
         output = { proposed: true, summary: d.proposal.summary, note: "Shown to the user for approval — do not assume it is applied." };
       } else {
+        // No card to show (ambiguous match, nothing to change, or an error) — clear
+        // the spinner so it doesn't hang while the model asks a follow-up question.
+        if (name.startsWith("propose")) this.h.onProposalPending?.(false);
         output = d.data ?? d;
       }
     } catch (e) {
+      if (name.startsWith("propose")) this.h.onProposalPending?.(false);
       output = { error: String(e) };
     }
 

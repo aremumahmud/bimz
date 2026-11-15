@@ -16,6 +16,9 @@ export type AuditEntry = {
   resolution: string;
   applied_product_id: string | null;
   note: string | null;
+  category: string | null;
+  medical: boolean;
+  category_basis: string | null;
 };
 export type LiveProduct = { status: string; title: string; image: string | null };
 
@@ -49,6 +52,14 @@ export default function AuditRow({ entry, liveById }: { entry: AuditEntry; liveB
 
   const done = resolution !== "pending";
   const isRemove = entry.status === "Remove";
+  const isReview = entry.status === "Review";
+  // Category designation badge: medical wins over fashion; topper/unconfirmed shown as-is.
+  const cat = (entry.category || "").toLowerCase();
+  const catLabel = entry.medical ? (cat.includes("fashion") ? "medical + fashion" : "medical")
+    : cat.includes("fashion") ? "fashion"
+    : cat.includes("topper") ? "topper"
+    : cat || "unconfirmed";
+  const catClass = entry.medical ? "pill-medical" : cat.includes("fashion") ? "pill-fashion" : cat.includes("topper") ? "pill-topper" : "pill-unconfirmed";
 
   return (
     <div className={`adm-audit ${done ? "done" : ""} ${entry.hold ? "held" : ""}`}>
@@ -56,6 +67,7 @@ export default function AuditRow({ entry, liveById }: { entry: AuditEntry; liveB
         <div className="adm-audit-top">
           <span className="adm-audit-id">{entry.id}</span>
           <b>{entry.product}</b>
+          <span className={`adm-pill ${catClass}`} title={entry.category_basis || undefined}>{catLabel}</span>
           <span className={`adm-pill res-${resolution}`}>{resolution}</span>
         </div>
         <p className="adm-audit-instruction">{entry.instruction}</p>
@@ -120,6 +132,14 @@ export default function AuditRow({ entry, liveById }: { entry: AuditEntry; liveB
 
         {entry.status === "Uncertain" ? (
           <button className="adm-btn ghost" disabled={busy !== null} onClick={() => call("mark", { resolution: "skipped" })}>{busy ? "…" : "Mark reviewed"}</button>
+        ) : null}
+
+        {isReview ? (
+          <>
+            {entry.candidates?.[0]?.url ? <a className="adm-btn ghost" href={entry.candidates[0].url} target="_blank" rel="noreferrer">Open</a> : null}
+            <button className="adm-btn" disabled={busy !== null} onClick={() => call("mark", { resolution: "updated" })}>{busy ? "…" : "Mark matched"}</button>
+            <button className="adm-btn ghost" disabled={busy !== null} onClick={() => call("mark", { resolution: "skipped" })}>{busy ? "…" : "Skip"}</button>
+          </>
         ) : null}
 
         {done ? <button className="adm-btn ghost" disabled={busy !== null} onClick={() => call("mark", { resolution: "pending" })}>Reset</button> : null}

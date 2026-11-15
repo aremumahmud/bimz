@@ -2758,6 +2758,10 @@ body:has(.hero) header.nav{
 .adm-pill.prio-normal{background:#eef0f3;color:#6b7280}
 .adm-pill.pill-medical{background:#e7f3ee;color:#1f7a54}
 .adm-pill.pill-fashion{background:#f3eefb;color:#6b4ea8}
+.adm-pill.pill-topper{background:#eaf1fb;color:#2f5fa8}
+.adm-pill.pill-unconfirmed{background:#eef0f3;color:#6b7280}
+.adm-bulk{margin:4px 0 12px}
+.adm-bulk-confirm{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#6b4ea8}
 .adm-field-hint{display:block;margin-top:5px;font-size:11px;color:#9a91a8;line-height:1.4}
 
 .adm-chart{padding-top:6px}

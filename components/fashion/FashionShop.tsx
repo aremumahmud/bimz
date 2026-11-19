@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CatalogProduct } from "@/lib/catalog";
 import { matchChip } from "@/lib/shopFilter";
 import ShopByLength from "./ShopByLength";
@@ -14,6 +14,16 @@ const CATEGORIES = [
 
 export default function FashionShop({ products }: { products: CatalogProduct[] }) {
   const [active, setActive] = useState("All");
+
+  // Deep-link support: /fashion?c=Toppers pre-selects that chip, so the "Toppers"
+  // (and any other) nav/footer links land on the filtered view instead of the full
+  // catalogue. Read on the client to keep the page statically renderable.
+  useEffect(() => {
+    try {
+      const c = new URLSearchParams(window.location.search).get("c");
+      if (c && CATEGORIES.includes(c)) setActive(c);
+    } catch { /* no-op */ }
+  }, []);
 
   // Only show a chip if something actually matches it — a dead filter is worse
   // than no filter. "All" always shows.

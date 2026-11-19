@@ -2,7 +2,6 @@ import MedicalIntro from "@/components/medical/MedicalIntro";
 import MedicalShop from "@/components/medical/MedicalShop";
 import {
   HowWeHelp,
-  AlsoInCollection,
   MedicalBuilderBand,
   ExpectBand,
   NoteFromBimz,
@@ -20,7 +19,6 @@ export default async function Page() {
       <MedicalIntro />
       <MedicalShop products={products} />
       <HowWeHelp />
-      <AlsoInCollection />
       <ExpectBand />
       <MedicalBuilderBand />
       <NoteFromBimz />

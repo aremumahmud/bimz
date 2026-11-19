@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const ITEMS = [
   { href: "/fashion", img: "/images/coll-wigs.jpg", alt: "Extra-long body-wave wig", n: "Wigs", m: "Short · Mid · Long · Extra long" },
-  { href: "/fashion", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair", n: "Hair Toppers", m: "Volume & partial coverage" },
+  { href: "/fashion?c=Toppers#fash-shop", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair", n: "Hair Toppers", m: "Volume & partial coverage" },
   { href: "/builder", img: "/images/coll-custom.jpg", alt: "Custom wig on a mannequin beside the model wearing it", n: "Custom Wigs", m: "Built to your details" },
   { href: "/medical", img: "/images/coll-medical.jpg", alt: "Dark brown straight medical wig on a mannequin", n: "Medical Wigs", m: "Comfort-first constructions" },
 ];

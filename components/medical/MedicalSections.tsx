@@ -11,8 +11,6 @@ import {
   RefreshIcon,
   CalendarCheckIn01Icon,
 } from "@hugeicons/core-free-icons";
-import { medicalLive } from "@/lib/medicalLive";
-
 const HELP = [
   { icon: ShieldUserIcon, k: "Private appointments", p: "A confidential space in our Frisco studio, or virtually from home. No walk-in traffic during your visit." },
   { icon: FavouriteIcon, k: "Comfort-first caps", p: "Soft, breathable constructions for sensitive scalps, with glueless and lightweight options." },
@@ -28,8 +26,8 @@ const AFTERCARE = [
 ];
 
 const FAQS = [
-  { q: "Will my insurance cover a medical wig?", a: "Many plans cover a cranial prosthesis with a prescription from your doctor. We'll give you an itemised invoice and the letter template you need to submit. (Wording to be confirmed with Bimz.)" },
-  { q: "Can I use my FSA or HSA?", a: "Medical wigs are typically an eligible expense. We provide receipts formatted for reimbursement. (To be confirmed with Bimz.)" },
+  { q: "Will my insurance cover a medical wig?", a: "Many plans cover a cranial prosthesis with a prescription from your doctor. We'll give you an itemised invoice and the letter template you need to submit." },
+  { q: "Can I use my FSA or HSA?", a: "Medical wigs are typically an eligible expense. We provide receipts formatted for reimbursement." },
   { q: "What if I have a very sensitive scalp?", a: "Our medical caps are soft-lined and glueless, and we fit them in person or virtually so you can tell us exactly how it feels." },
   { q: "Is the consultation private?", a: "Always. Studio appointments are one-on-one, and virtual consultations are just you and your consultant." },
   { q: "How soon can I get a wig?", a: "Ready-to-wear styles can often go home with you the same day; custom units take longer and we'll give you a clear timeline." },
@@ -57,37 +55,6 @@ export function HowWeHelp() {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-export function AlsoInCollection() {
-  return (
-    <div className="wrap section">
-      <div className="mx-shop-head">
-        <div>
-          <div className="eyebrow rose">Also in the current Bimz collection</div>
-          <h2>Listed as suited to chemo or alopecia</h2>
-        </div>
-        <Link className="mx-shop-link" href="/medical#med-shop">
-          Photos to follow from image cleanup
-          <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />
-        </Link>
-      </div>
-      <div className="mx-live">
-        {medicalLive.map((it) => (
-          <div className="mx-live-card" key={it.name}>
-            <span className="mx-live-len">{it.len}</span>
-            <b>{it.name}</b>
-            <span className="mx-live-col">{it.colour}</span>
-            <span className="mx-live-price">{it.price}</span>
-          </div>
-        ))}
-      </div>
-      <p className="mx-note">
-        Names, lengths, colours and CAD prices as listed on bimzhair.com; each listing states
-        suitability for chemo or alopecia. Toppers will populate the Toppers row next.
-      </p>
     </div>
   );
 }
@@ -185,7 +152,6 @@ export function Aftercare() {
           </div>
         ))}
       </div>
-      <p className="mx-note">Aftercare terms to be confirmed with Bimz; shown for direction.</p>
     </div>
   );
 }

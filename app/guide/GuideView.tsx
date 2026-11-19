@@ -2,13 +2,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon, HealthIcon, FavouriteIcon, Store01Icon, SparklesIcon } from "@hugeicons/core-free-icons";
 import GuideQuiz from "@/components/guide/GuideQuiz";
-
-const FEATURED = [
-  { href: "/product/brown-straight", img: "/images/med_BrownStraight_7612_Front.jpg", n: "Dark Brown Straight", m: "Medical Wig 04 · possible match" },
-  { href: "/product/gray-bob", img: "/images/med_GrayBob_S36_Front.jpg", n: "Salt & Pepper Bob", m: "Medical Wig 09 · possible match" },
-  { href: "/product/blonde-wavy", img: "/images/med_BlondeWavy_7668_Front.jpg", n: "Blonde Wavy", m: "Medical Wig 02" },
-  { href: "/product/brown-highlighted-wavy", img: "/images/med_BrownHighlightedWavy_7591_Front.jpg", n: "Brown Highlighted Wavy", m: "Medical Wig 03" },
-];
+import { getProductsByCategory } from "@/lib/catalog";
 
 const REASSURE = [
   { icon: FavouriteIcon, label: "Compassionate, judgment-free support" },
@@ -16,7 +10,16 @@ const REASSURE = [
   { icon: HealthIcon, label: "In-person or virtual appointments" },
 ];
 
-export default function GuideView() {
+export default async function GuideView() {
+  // Feature REAL medical products so the links always resolve (no invented handles
+  // that 404). Shows what's actually in the medical collection, up to four, and
+  // fills out automatically as more are designated medical.
+  const meds = await getProductsByCategory("medical").catch(() => []);
+  const featured = meds
+    .filter((p) => p.availableForSale !== false)
+    .slice(0, 4)
+    .map((p) => ({ href: `/product/${p.slug}`, img: p.images[0] || "/images/img-003.jpg", n: p.name, m: "Possible match" }));
+
   return (
     <section className="view">
       <div className="wrap gqx-intro">
@@ -63,32 +66,34 @@ export default function GuideView() {
         </aside>
       </div>
 
-      <div className="wrap section">
-        <div className="section-head left">
-          <div>
-            <div className="eyebrow">Featured solutions</div>
-            <h2>Pieces our clients start with</h2>
-          </div>
-          <Link href="/medical#med-shop" className="gqx-viewall">
-            View all medical wigs
-            <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />
-          </Link>
-        </div>
-        <div className="gqx-featured">
-          {FEATURED.map((f) => (
-            <Link className="gqx-feat" href={f.href} key={f.href}>
-              <div className="gqx-feat-media">
-                <img src={f.img} alt={f.n} />
-                <span className="gqx-feat-badge" aria-hidden="true">
-                  <HugeiconsIcon icon={Store01Icon} size={16} strokeWidth={1.7} />
-                </span>
-              </div>
-              <span className="gqx-feat-n">{f.n}</span>
-              <span className="gqx-feat-m">{f.m}</span>
+      {featured.length > 0 ? (
+        <div className="wrap section">
+          <div className="section-head left">
+            <div>
+              <div className="eyebrow">Featured solutions</div>
+              <h2>Pieces our clients start with</h2>
+            </div>
+            <Link href="/medical#med-shop" className="gqx-viewall">
+              View all medical wigs
+              <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />
             </Link>
-          ))}
+          </div>
+          <div className="gqx-featured">
+            {featured.map((f) => (
+              <Link className="gqx-feat" href={f.href} key={f.href}>
+                <div className="gqx-feat-media">
+                  <img src={f.img} alt={f.n} />
+                  <span className="gqx-feat-badge" aria-hidden="true">
+                    <HugeiconsIcon icon={Store01Icon} size={16} strokeWidth={1.7} />
+                  </span>
+                </div>
+                <span className="gqx-feat-n">{f.n}</span>
+                <span className="gqx-feat-m">{f.m}</span>
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
     </section>
   );
 }

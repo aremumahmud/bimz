@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Mic01Icon, MicOff01Icon, CallEnd01Icon, Call02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { RealtimeSession } from "@/lib/realtime/client";
+import { beginVoiceActivity } from "@/lib/voiceActivity";
 
 const RT_INSTRUCTIONS =
   "You are BIMZ — a warm, friendly assistant for Bimpe, the owner of Bimz Hair, a luxury human-hair wig studio in Frisco, Texas (fashion and medical/hair-loss wigs, custom builds, and private consultations; products, inventory, orders and prices live in Shopify). " +
@@ -326,6 +327,15 @@ export default function VoiceCall({ greeting }: { greeting: string }) {
   };
 
   useEffect(() => () => { inCallRef.current = false; stopRec(); try { sessionRef.current?.stop(); } catch { /* */ } try { window.speechSynthesis?.cancel(); } catch { /* */ } }, []);
+
+  // While a call is live, pause the idle-timeout: talking fires no mouse/keyboard
+  // events, so without this the user gets signed out mid-conversation. Covers both
+  // the browser and HD paths and survives HD→browser fallback (inCall stays true).
+  useEffect(() => {
+    if (!inCall) return;
+    const end = beginVoiceActivity();
+    return end;
+  }, [inCall]);
 
   if (!sttSupported && !hdAvailable) {
     return (

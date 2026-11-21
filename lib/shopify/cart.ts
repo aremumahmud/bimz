@@ -1,5 +1,9 @@
 import { shopifyFetch } from "./client";
 
+// Buyer market, so the hosted checkout presents the SAME currency the storefront
+// shows (USD by default). Must match the @inContext country used for display.
+const MARKET_COUNTRY = (process.env.SHOPIFY_PRESENTMENT_COUNTRY || "US").toUpperCase().replace(/[^A-Z]/g, "") || "US";
+
 const CART_CREATE = /* GraphQL */ `
   mutation CartCreate($lines: [CartLineInput!]!, $buyerIdentity: CartBuyerIdentityInput) {
     cartCreate(input: { lines: $lines, buyerIdentity: $buyerIdentity }) {
@@ -27,7 +31,7 @@ export async function createCheckout(
   if (!lines.length) throw new Error("No purchasable lines to check out.");
   const data = await shopifyFetch<CartCreateResponse>({
     query: CART_CREATE,
-    variables: { lines, buyerIdentity: email ? { email } : undefined },
+    variables: { lines, buyerIdentity: { countryCode: MARKET_COUNTRY, ...(email ? { email } : {}) } },
     revalidate: 0,
   });
   const errs = data.cartCreate.userErrors;

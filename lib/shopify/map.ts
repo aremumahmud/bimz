@@ -34,7 +34,9 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
 
   const images = p.images.edges.map((e) => e.node.url);
   const price = Number(p.priceRange.minVariantPrice.amount);
-  const currency = (p.priceRange.minVariantPrice.currencyCode as "CAD") || "CAD";
+  // Presentment currency from the Storefront response (USD under @inContext US),
+  // falling back to USD to match the configured market rather than the CAD base.
+  const currency = (p.priceRange.minVariantPrice.currencyCode as "CAD" | "USD") || "USD";
 
   return {
     slug: p.handle,

@@ -14,6 +14,7 @@ export default function CheckoutView() {
 
   // Only Shopify variants can be checked out; consultation-priced items can't.
   const checkoutable = items.filter((i) => i.merchandiseId && i.price != null);
+  const cartCurrency = items.find((i) => i.currency)?.currency || "USD";
   const consultOnly = items.filter((i) => !i.merchandiseId || i.price == null);
 
   const onCheckout = async () => {
@@ -97,7 +98,7 @@ export default function CheckoutView() {
             >
               {loading ? "Starting secure checkout…" : (
                 <>
-                  Continue to secure checkout · {formatPrice(subtotalOf(checkoutable))}
+                  Continue to secure checkout · {formatPrice(subtotalOf(checkoutable), cartCurrency)}
                   <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={2} />
                 </>
               )}
@@ -134,7 +135,7 @@ export default function CheckoutView() {
             </div>
             <div className="cartx-line-row">
               <span>Subtotal</span>
-              <b>{formatPrice(subtotalOf(checkoutable))}</b>
+              <b>{formatPrice(subtotalOf(checkoutable), cartCurrency)}</b>
             </div>
             <div className="cartx-line-row muted">
               <span>Shipping &amp; taxes</span>
@@ -142,7 +143,7 @@ export default function CheckoutView() {
             </div>
             <div className="cartx-total">
               <span>Total</span>
-              <b>{formatPrice(subtotalOf(checkoutable))}</b>
+              <b>{formatPrice(subtotalOf(checkoutable), cartCurrency)}</b>
             </div>
             <p className="cartx-fineprint">Prices in CAD.</p>
           </aside>

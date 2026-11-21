@@ -15,6 +15,8 @@ import { formatPrice } from "@/lib/format";
 
 export default function CartView() {
   const { items, subtotal, setQty, remove, count, ready } = useCart();
+  // Keep the summary in the same (presentment) currency as the line items.
+  const cartCurrency = items.find((i) => i.currency)?.currency || "USD";
 
   if (ready && items.length === 0) {
     return (
@@ -90,7 +92,7 @@ export default function CartView() {
             <h2>Order summary</h2>
             <div className="cartx-line-row">
               <span>Subtotal</span>
-              <b>{formatPrice(subtotal)}</b>
+              <b>{formatPrice(subtotal, cartCurrency)}</b>
             </div>
             <div className="cartx-line-row muted">
               <span>Shipping</span>
@@ -102,7 +104,7 @@ export default function CartView() {
             </div>
             <div className="cartx-total">
               <span>Estimated total</span>
-              <b>{formatPrice(subtotal)}</b>
+              <b>{formatPrice(subtotal, cartCurrency)}</b>
             </div>
             <Link className="cartx-checkout" href="/checkout">
               Proceed to checkout

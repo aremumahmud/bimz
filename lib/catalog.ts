@@ -30,8 +30,8 @@ export type CatalogProduct = {
   category: "medical" | "fashion";
   name: string;
   description?: string;
-  price: number | null; // CAD (min variant price)
-  currency: "CAD";
+  price: number | null; // min variant price, in the market presentment currency (see queries.ts @inContext)
+  currency: "CAD" | "USD";
   priceNote: string;
   availableForSale?: boolean;
   length?: string;

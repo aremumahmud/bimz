@@ -1,5 +1,12 @@
 // GraphQL documents + raw Storefront types for the Bimz storefront.
 
+// Present prices in the buyer market's currency. The store's BASE currency is CAD;
+// Shopify Markets converts to the market currency (USD for the US) at its live rate,
+// so these are real converted amounts — not CAD numbers relabelled as USD. Override
+// the market with SHOPIFY_PRESENTMENT_COUNTRY (an ISO country code, e.g. US, CA, GB).
+const MARKET_COUNTRY = (process.env.SHOPIFY_PRESENTMENT_COUNTRY || "US").toUpperCase().replace(/[^A-Z]/g, "") || "US";
+const IN_CONTEXT = `@inContext(country: ${MARKET_COUNTRY})`;
+
 export const PRODUCT_FRAGMENT = /* GraphQL */ `
   fragment ProductCard on Product {
     id
@@ -39,7 +46,7 @@ export const PRODUCT_FRAGMENT = /* GraphQL */ `
 
 export const ALL_PRODUCTS_QUERY = /* GraphQL */ `
   ${PRODUCT_FRAGMENT}
-  query AllProducts($cursor: String) {
+  query AllProducts($cursor: String) ${IN_CONTEXT} {
     products(first: 250, after: $cursor) {
       pageInfo { hasNextPage endCursor }
       edges { node { ...ProductCard } }
@@ -49,14 +56,14 @@ export const ALL_PRODUCTS_QUERY = /* GraphQL */ `
 
 export const PRODUCT_BY_HANDLE_QUERY = /* GraphQL */ `
   ${PRODUCT_FRAGMENT}
-  query ProductByHandle($handle: String!) {
+  query ProductByHandle($handle: String!) ${IN_CONTEXT} {
     product(handle: $handle) { ...ProductCard }
   }
 `;
 
 export const COLLECTION_PRODUCTS_QUERY = /* GraphQL */ `
   ${PRODUCT_FRAGMENT}
-  query CollectionProducts($handle: String!, $cursor: String) {
+  query CollectionProducts($handle: String!, $cursor: String) ${IN_CONTEXT} {
     collection(handle: $handle) {
       handle
       title

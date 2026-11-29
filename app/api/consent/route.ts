@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
-const TYPES = new Set(["consult_fitting", "photo", "billing", "rep_authority"]);
+const TYPES = new Set(["consult_fitting", "photo", "billing", "rep_authority", "cranial_prosthesis"]);
 
 // Records a durable, append-only signed consent. The signature (typed name),
 // timestamp, IP and user-agent are captured server-side and never mutated —
@@ -15,10 +15,13 @@ export async function POST(req: Request) {
     signedName?: string;
     onBehalf?: string;
     bookingId?: string;
+    signature?: string;
     payload?: Record<string, unknown>;
   };
   if (!b.type || !TYPES.has(b.type)) return NextResponse.json({ error: "Invalid consent type" }, { status: 400 });
   if (!b.signedName?.trim()) return NextResponse.json({ error: "A signed name is required" }, { status: 400 });
+  // A drawn signature is a data URL; guard its size so an oversized payload can't be stored.
+  const signature = typeof b.signature === "string" && b.signature.startsWith("data:image/") && b.signature.length < 400_000 ? b.signature : null;
 
   // Identify the signer from their session (null for a guest — still recorded).
   let userId: string | null = null;
@@ -44,6 +47,7 @@ export async function POST(req: Request) {
       on_behalf: b.onBehalf?.trim() || null,
       ip,
       user_agent: userAgent,
+      signature,
       payload: b.payload ?? {},
     })
     .select("id, signed_at")

@@ -37,7 +37,9 @@ export default function IntakeView() {
       { key: "goal", label: "Your goal" },
     ];
     if (medical) s.push({ key: "hair", label: "Your hair today" }, { key: "scalp", label: "Scalp comfort" });
-    s.push({ key: "style", label: "Experience & style" }, { key: "pay", label: "Budget & paying" }, { key: "send", label: "Before you send" });
+    s.push({ key: "style", label: "Experience & style" }, { key: "pay", label: "Budget & paying" });
+    if (medical) s.push({ key: "cover", label: "Insurance & prescription" });
+    s.push({ key: "send", label: "Before you send" });
     return s;
   }, [medical]);
   const current = steps[Math.min(step, steps.length - 1)].key;
@@ -210,6 +212,44 @@ export default function IntakeView() {
                 </>
               ) : null}
               <Field label="Anything else you'd like us to know before we meet?"><TextArea value={profile.anythingElse} onChange={set("anythingElse")} /></Field>
+            </div>
+          ) : null}
+
+          {current === "cover" ? (
+            <div className="itx-fields">
+              <p className="itx-sensitive">All optional — you don&apos;t need any of this to book or attend a consultation. Share it only if it helps us prepare for insurance or a prescribed cranial prosthesis. We never ask for medical records.</p>
+              <div className="ff-two">
+                <Field label="Insurance company"><TextInput value={profile.planName} onChange={set("planName")} placeholder="Optional" /></Field>
+                <Field label="Member ID"><TextInput value={profile.memberId} onChange={set("memberId")} placeholder="Optional" /></Field>
+              </div>
+              <div className="ff-two">
+                <Field label="Group number"><TextInput value={profile.groupNo} onChange={set("groupNo")} placeholder="Optional" /></Field>
+                <Field label="Is the subscriber someone other than you?"><RadioRow options={["No", "Yes"]} value={profile.subscriberOther} onChange={set("subscriberOther")} /></Field>
+              </div>
+              {profile.subscriberOther === "Yes" ? (
+                <>
+                  <div className="ff-two">
+                    <Field label="Subscriber name"><TextInput value={profile.subscriberName} onChange={set("subscriberName")} /></Field>
+                    <Field label="Relationship to you"><TextInput value={profile.subscriberRelationship} onChange={set("subscriberRelationship")} /></Field>
+                  </div>
+                  <Field label="Subscriber date of birth"><TextInput type="date" value={profile.subscriberDob} onChange={set("subscriberDob")} /></Field>
+                </>
+              ) : null}
+              <Field label="Do you have secondary insurance?"><RadioRow options={["No", "Yes"]} value={profile.secondaryInsurance} onChange={set("secondaryInsurance")} /></Field>
+              <Field label="Do you have a diagnosis related to hair loss?" hint="You don't need to name it — this just helps us prepare."><RadioRow options={["No", "Yes"]} value={profile.diagnosisHairLoss} onChange={set("diagnosisHairLoss")} /></Field>
+              {profile.diagnosisHairLoss === "Yes" ? (
+                <Field label="If you'd like to share it"><TextInput value={profile.diagnosisText} onChange={set("diagnosisText")} placeholder="Optional" /></Field>
+              ) : null}
+              <Field label="Do you have a prescription for a cranial prosthesis?"><RadioRow options={["No", "Yes"]} value={profile.prescriptionProsthesis} onChange={set("prescriptionProsthesis")} /></Field>
+              {profile.prescriptionProsthesis === "Yes" ? (
+                <>
+                  <div className="ff-two">
+                    <Field label="Prescribing physician name"><TextInput value={profile.physicianName} onChange={set("physicianName")} /></Field>
+                    <Field label="Physician phone"><TextInput type="tel" value={profile.physicianPhone} onChange={set("physicianPhone")} /></Field>
+                  </div>
+                  <Field label="Physician NPI (if known)"><TextInput value={profile.physicianNpi} onChange={set("physicianNpi")} placeholder="Optional" /></Field>
+                </>
+              ) : null}
             </div>
           ) : null}
 

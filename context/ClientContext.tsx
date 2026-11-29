@@ -79,6 +79,19 @@ export interface ClientProfile {
   memberId?: string;
   groupNo?: string;
 
+  // Intake insurance & prescription (optional, medical path — intake form sections 2–3)
+  subscriberOther?: "No" | "Yes";
+  subscriberName?: string;
+  subscriberRelationship?: string;
+  subscriberDob?: string;
+  secondaryInsurance?: "No" | "Yes";
+  diagnosisHairLoss?: "No" | "Yes";
+  diagnosisText?: string;
+  prescriptionProsthesis?: "No" | "Yes";
+  physicianName?: string;
+  physicianPhone?: string;
+  physicianNpi?: string;
+
   // Consents / acknowledgements
   ackPrivacy?: boolean;
   ackHealthUse?: boolean;

@@ -2762,6 +2762,34 @@ body:has(.hero) header.nav{
 .adm-pill.pill-unconfirmed{background:#eef0f3;color:#6b7280}
 .adm-bulk{margin:4px 0 12px}
 .adm-bulk-confirm{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#6b4ea8}
+
+/* Drawn signature pad */
+.sigpad{margin:10px 0}
+.sigpad-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sigpad-clear{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#6b7280;background:none;border:none;cursor:pointer;padding:2px 4px}
+.sigpad-clear:disabled{opacity:.4;cursor:default}
+.sigpad-canvas{width:100%;height:150px;border:1px dashed #c7cdd6;border-radius:12px;background:#fcfcfd;touch-action:none;cursor:crosshair;display:block}
+.sigpad-hint{display:block;margin-top:5px;font-size:11px;color:#9aa0ab}
+
+/* Admin clinical forms */
+.adm-forms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:28px}
+.adm-form-card{display:block;padding:20px;border:1px solid #e7e4ee;border-radius:14px;background:#fff;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
+.adm-form-card:hover{border-color:#c9bce6;box-shadow:0 4px 18px rgba(80,60,120,.08)}
+.adm-form-card h2{font-size:16px;margin:0 0 6px}
+.adm-form-card p{font-size:13px;color:#6b7280;margin:0 0 12px;line-height:1.5}
+.adm-form-start{font-size:13px;font-weight:600;color:#6b4ea8}
+.adm-form-page .adm-form-body{max-width:760px}
+.adm-form-sec{padding:18px 0;border-top:1px solid #eee9f2}
+.adm-form-sec:first-child{border-top:none}
+.adm-form-sec h2{font-size:15px;margin:0 0 12px;color:#3a2f5c}
+.adm-form-sec .ff{margin-bottom:12px}
+.adm-sign-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.adm-form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.adm-done-card{max-width:520px;margin:40px auto;text-align:center;padding:36px 28px;border:1px solid #e7e4ee;border-radius:16px;background:#fff}
+.adm-done-card h1{font-size:22px;margin:0 0 8px}
+.adm-done-card p{color:#6b7280;margin:0 0 20px}
+.adm-done-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media (max-width:640px){.adm-sign-two{grid-template-columns:1fr}}
 .adm-field-hint{display:block;margin-top:5px;font-size:11px;color:#9a91a8;line-height:1.4}
 
 .adm-chart{padding-top:6px}

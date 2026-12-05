@@ -21,7 +21,7 @@ export default function HomeHero() {
             you from first question to perfect fit.
           </p>
           <div className="ctas">
-            <Link className="btn btn-purple" href="/fashion">
+            <Link className="btn btn-purple" href="/medical">
               <HugeiconsIcon icon={ShoppingBag02Icon} size={18} strokeWidth={1.8} />
               <span>Shop Wigs &amp; Toppers</span>
             </Link>

@@ -28,8 +28,8 @@ export default function ConsultOptions() {
     <div className="wrap section" id="consult-home">
       <div className="section-head">
         <div className="eyebrow">Personal guidance</div>
-        <h2>Book a consultation, your way.</h2>
-        <p>One-on-one time with someone who listens first — in our Frisco studio or from wherever you are.</p>
+        <h2>Confidence Reimagined</h2>
+        <p>Start Your Confidence with Bimz Hair Today.</p>
       </div>
       <div className="consult2">
         {OPTIONS.map((o) => (

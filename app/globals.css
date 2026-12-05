@@ -683,6 +683,9 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
   padding:150px clamp(24px, 5vw, 72px) 72px;
   overflow:hidden;
 }
+/* Nov-24 brief: shorten the hero slightly so the next section peeks into view,
+   without cropping the wigs (background position unchanged, just less height). */
+.hero.hero-short{min-height:86vh;min-height:86svh;padding-bottom:56px}
 /* legibility scrim: fades the page ground in from the left, behind the copy */
 .hero::before{
   content:"";

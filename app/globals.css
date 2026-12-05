@@ -677,9 +677,9 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
   position:relative;
   margin-inline:calc(50% - 50vw);         /* break out of .wrap to full width */
   /* Approved three-woman trio (brunette · black curls · blonde), plum backdrop.
-     People weighted right, empty plum on the left for the headline. Alt desktop
-     render available at hero-trio-desktop-alt.jpg (brunette smiling at camera). */
-  background:url('/images/hero-trio-desktop.jpg') center right / cover no-repeat;
+     People weighted right, empty plum on the left for the headline. Using the
+     second render (brunette smiling at camera); side-glance alt at hero-trio-desktop.jpg. */
+  background:url('/images/hero-trio-desktop-alt.jpg') center right / cover no-repeat;
   min-height:100vh;
   min-height:100svh;                       /* fill the first screen */
   align-items:center;

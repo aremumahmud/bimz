@@ -18,7 +18,7 @@ export default function GuideBand() {
     <div className="wrap section">
       <div className="guideband2">
         <div className="gb-media">
-          <img src="/images/guide-band-2k.jpg" alt="A relaxed consultation moment at the Bimz studio" />
+          <img src="/images/guide-band-consult.jpg" alt="A consultation at the Bimz Hair studio, with wigs on display" />
         </div>
         <div className="gb-content">
           <div className="eyebrow">Find My Hair</div>

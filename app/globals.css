@@ -664,7 +664,8 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
   .builder .opts{grid-template-columns:1fr 1fr}
   .navcta .ico{display:none}
   .section{padding-top:64px}
-  .hero{padding-top:36px}
+  /* Mobile uses the 4:5 trio crop (all three faces visible); headline sits above. */
+  .hero{padding-top:36px;background-image:url('/images/hero-trio-mobile.jpg');background-position:center top}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -675,7 +676,10 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
 .hero{
   position:relative;
   margin-inline:calc(50% - 50vw);         /* break out of .wrap to full width */
-  background:url('/images/hero-bg.png') center right / cover no-repeat;
+  /* Approved three-woman trio (brunette · black curls · blonde), plum backdrop.
+     People weighted right, empty plum on the left for the headline. Alt desktop
+     render available at hero-trio-desktop-alt.jpg (brunette smiling at camera). */
+  background:url('/images/hero-trio-desktop.jpg') center right / cover no-repeat;
   min-height:100vh;
   min-height:100svh;                       /* fill the first screen */
   align-items:center;

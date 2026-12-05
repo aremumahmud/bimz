@@ -21,7 +21,7 @@ export default function MedicalBand() {
       <div className="wrap">
         <div className="medband2">
           <div className="mb-media">
-            <img src="/images/medical-band.jpg" alt="A woman with a natural medical wig, reassured with a hand on her shoulder" />
+            <img src="/images/medical-band-2k.jpg" alt="A woman with a natural medical wig, reassured with a hand on her shoulder" />
           </div>
           <div className="mb-copy">
             <div className="eyebrow">Medical &amp; hair-loss support</div>

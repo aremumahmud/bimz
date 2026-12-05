@@ -16,7 +16,7 @@ const PATHS = [
   },
   {
     href: "/fashion",
-    img: "/images/path-fashion.jpg",
+    img: "/images/fashion-burgundy.jpg", // approved burgundy body-wave portrait (IMG_0719)
     variant: "fashion",
     title: "Fashion & Personal Style",
     body: "Explore human hair wigs in colors, cuts, and textures that suit your style.",

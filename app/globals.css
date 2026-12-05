@@ -2790,6 +2790,25 @@ body:has(.hero) header.nav{
 .adm-done-card p{color:#6b7280;margin:0 0 20px}
 .adm-done-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 @media (max-width:640px){.adm-sign-two{grid-template-columns:1fr}}
+
+/* Availability admin */
+.adm-btn.sm{padding:6px 10px;font-size:12px}
+.avail-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.avail-day{border:1px solid #e7e4ee;border-radius:12px;padding:12px;background:#fff}
+.avail-day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.avail-closed{font-size:12px;color:#9aa0ab}
+.avail-win{display:flex;align-items:center;gap:6px;margin-top:6px}
+.avail-win input[type=time]{flex:1;min-width:0;padding:6px 8px;border:1px solid #d9d4e4;border-radius:8px;font-size:13px}
+.avail-rm{border:none;background:#f3eefb;color:#6b4ea8;width:26px;height:26px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;flex:none}
+.avail-blk{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.avail-blk input{padding:7px 9px;border:1px solid #d9d4e4;border-radius:8px;font-size:13px}
+.avail-blk input[type=text]{flex:1;min-width:140px}
+.avail-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.avail-settings select,.avail-settings input{padding:8px 10px;border:1px solid #d9d4e4;border-radius:8px;font-size:14px;width:100%}
+.avail-preview{display:flex;flex-direction:column;gap:6px}
+.avail-pday{display:flex;gap:14px;font-size:13px;padding:7px 10px;background:#faf8fd;border-radius:8px}
+.avail-pday b{min-width:110px}
+.avail-pday span{color:#6b7280}
 .adm-field-hint{display:block;margin-top:5px;font-size:11px;color:#9a91a8;line-height:1.4}
 
 .adm-chart{padding-top:6px}

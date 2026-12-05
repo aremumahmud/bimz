@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -27,22 +27,13 @@ const TYPES = [
   { id: "virtual", icon: ComputerVideoCallIcon, label: "Virtual", sub: "A video call from wherever you are" },
 ] as const;
 
-const TIMES = ["10:00 AM", "11:30 AM", "1:00 PM", "2:30 PM", "4:00 PM"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 type TypeId = (typeof TYPES)[number]["id"];
 
-function nextDates(count: number) {
-  const out: Date[] = [];
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  while (out.length < count) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0) out.push(new Date(d)); // skip Sundays
-  }
-  return out;
-}
+type AvailDay = { date: string; weekday: number; label: string; slots: { iso: string; label: string }[] };
+type Avail = { timezone: string; slotMinutes: number; days: AvailDay[] };
 
 export default function BookingView() {
   const params = useSearchParams();
@@ -61,20 +52,33 @@ export default function BookingView() {
   }, [isCustom]);
   const initialType = (params.get("type") as TypeId) || null;
 
-  const dates = useMemo(() => nextDates(12), []);
   const [step, setStep] = useState<number>(initialType ? 2 : 1);
   const [type, setType] = useState<TypeId | null>(initialType);
-  const [dateIdx, setDateIdx] = useState<number | null>(null);
-  const [time, setTime] = useState<string | null>(null);
+  const [avail, setAvail] = useState<Avail | null>(null);
+  const [loadingAvail, setLoadingAvail] = useState(true);
+  const [dayIdx, setDayIdx] = useState<number | null>(null);
+  const [slotIso, setSlotIso] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const chosenDate = dateIdx != null ? dates[dateIdx] : null;
-  const typeLabel = TYPES.find((t) => t.id === type)?.label;
-  const dateLabel = chosenDate ? `${DAYS[chosenDate.getDay()]} ${MONTHS[chosenDate.getMonth()]} ${chosenDate.getDate()}` : null;
+  // Real availability — already filtered for lead time, blackouts and taken slots.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/availability")
+      .then((r) => r.json())
+      .then((d) => { if (active) setAvail(d && Array.isArray(d.days) ? d : { timezone: "", slotMinutes: 60, days: [] }); })
+      .catch(() => { if (active) setAvail({ timezone: "", slotMinutes: 60, days: [] }); })
+      .finally(() => { if (active) setLoadingAvail(false); });
+    return () => { active = false; };
+  }, []);
 
-  const canContinue = step === 1 ? !!type : step === 2 ? dateIdx != null && !!time : true;
+  const chosenDay = dayIdx != null && avail ? avail.days[dayIdx] : null;
+  const typeLabel = TYPES.find((t) => t.id === type)?.label;
+  const dateLabel = chosenDay?.label ?? null;
+  const time = slotIso && chosenDay ? (chosenDay.slots.find((s) => s.iso === slotIso)?.label ?? null) : null;
+
+  const canContinue = step === 1 ? !!type : step === 2 ? !!slotIso : true;
 
   const STEPS = ["Consultation type", "Date & time", "Your details"];
 
@@ -88,9 +92,9 @@ export default function BookingView() {
             </span>
             <h1>Your consultation is requested.</h1>
             <p>
-              This is a concept booking, so nothing is scheduled for real. In the live studio
-              you&apos;d get a confirmation and a reminder for your {typeLabel?.toLowerCase()} session
-              {dateLabel ? ` on ${dateLabel} at ${time}` : ""}.
+              We&apos;ve reserved your {typeLabel?.toLowerCase()} session
+              {dateLabel ? ` on ${dateLabel} at ${time}` : ""} and will be in touch to confirm.
+              If you need to change or cancel it, just let us know.
             </p>
             {product ? (
               <p className="bkx-done-piece">
@@ -169,31 +173,50 @@ export default function BookingView() {
             {step === 2 ? (
               <div className="bkx-block">
                 <h2>Pick a date &amp; time</h2>
-                <p className="bkx-hint">A starting point — we&apos;ll confirm the exact slot with you.</p>
-                <div className="bkx-dates">
-                  {dates.map((d, i) => (
-                    <button
-                      type="button"
-                      key={i}
-                      className={`bkx-date${dateIdx === i ? " on" : ""}`}
-                      onClick={() => setDateIdx(i)}
-                    >
-                      <em>{DAYS[d.getDay()]}</em>
-                      <b>{d.getDate()}</b>
-                      <span>{MONTHS[d.getMonth()]}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="bkx-times-label">
-                  <HugeiconsIcon icon={Clock01Icon} size={16} strokeWidth={1.7} /> Available times
-                </div>
-                <div className="bkx-times">
-                  {TIMES.map((t) => (
-                    <button type="button" key={t} className={`bkx-time${time === t ? " on" : ""}`} onClick={() => setTime(t)}>
-                      {t}
-                    </button>
-                  ))}
-                </div>
+                {loadingAvail ? (
+                  <p className="bkx-hint">Loading available times…</p>
+                ) : !avail || avail.days.length === 0 ? (
+                  <p className="bkx-hint">No consultation times are open right now. Please check back soon, or <Link href="/consult">contact us</Link> and we&apos;ll find a time together.</p>
+                ) : (
+                  <>
+                    <p className="bkx-hint">Only open slots appear{avail.timezone ? `, shown in ${avail.timezone.replace(/_/g, " ")} time` : ""}.</p>
+                    <div className="bkx-dates">
+                      {avail.days.map((d, i) => {
+                        const [, mo, da] = d.date.split("-");
+                        return (
+                          <button
+                            type="button"
+                            key={d.date}
+                            className={`bkx-date${dayIdx === i ? " on" : ""}`}
+                            onClick={() => { setDayIdx(i); setSlotIso(null); }}
+                          >
+                            <em>{DAYS[d.weekday]}</em>
+                            <b>{Number(da)}</b>
+                            <span>{MONTHS[Number(mo) - 1]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="bkx-times-label">
+                      <HugeiconsIcon icon={Clock01Icon} size={16} strokeWidth={1.7} /> Available times
+                    </div>
+                    {chosenDay ? (
+                      chosenDay.slots.length ? (
+                        <div className="bkx-times">
+                          {chosenDay.slots.map((s) => (
+                            <button type="button" key={s.iso} className={`bkx-time${slotIso === s.iso ? " on" : ""}`} onClick={() => setSlotIso(s.iso)}>
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="bkx-hint">That day just filled up — please pick another.</p>
+                      )
+                    ) : (
+                      <p className="bkx-hint">Choose a day to see its open times.</p>
+                    )}
+                  </>
+                )}
               </div>
             ) : null}
 
@@ -227,6 +250,7 @@ export default function BookingView() {
                         details: { fullName: fullName || profile.fullName, email: g("em") || profile.email, mobile: g("ph") || profile.mobile, note: note || undefined },
                         appointmentType: typeLabel,
                         appointmentWhen,
+                        slotStart: slotIso ?? undefined,
                         productHandle: product?.slug ?? null,
                         isCustom,
                         isMedical,

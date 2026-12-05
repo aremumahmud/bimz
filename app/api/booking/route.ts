@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emit } from "@/lib/journey/events";
+import { isSlotOffered } from "@/lib/availability";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
     details?: { fullName?: string; email?: string; mobile?: string; note?: string };
     appointmentType?: string;
     appointmentWhen?: string;
+    slotStart?: string;
     productHandle?: string;
     isCustom?: boolean;
     isMedical?: boolean;
@@ -36,17 +38,16 @@ export async function POST(req: Request) {
 
   const db = createAdminClient();
 
-  // Basic double-booking guard: refuse an exact slot already held (non-cancelled).
-  if (b.appointmentWhen) {
-    const { data: clash } = await db
-      .from("bookings")
-      .select("id")
-      .eq("appointment_when", b.appointmentWhen)
-      .in("status", ["requested", "confirmed"])
-      .limit(1);
-    if (clash && clash.length) {
-      return NextResponse.json({ error: "That time was just taken — please choose another slot." }, { status: 409 });
+  // Validate the chosen slot is genuinely one the availability engine offers (guards
+  // against a stale slot booked after hours changed, or a hand-crafted time).
+  let slotIso: string | null = null;
+  if (b.slotStart) {
+    const t = new Date(b.slotStart).getTime();
+    if (!Number.isFinite(t)) return NextResponse.json({ error: "Invalid slot." }, { status: 400 });
+    if (!(await isSlotOffered(b.slotStart))) {
+      return NextResponse.json({ error: "That time isn't available — please pick another slot." }, { status: 409 });
     }
+    slotIso = new Date(t).toISOString();
   }
 
   // Resolve a saved custom build (cross-device) by its share code.
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
       user_id: userId,
       appointment_type: b.appointmentType ?? null,
       appointment_when: b.appointmentWhen ?? null,
+      slot_start: slotIso,
       product_handle: b.productHandle ?? null,
       is_custom: !!b.isCustom,
       is_medical: !!b.isMedical,
@@ -79,6 +81,10 @@ export async function POST(req: Request) {
     .maybeSingle();
 
   if (error || !bk) {
+    // Unique index on slot_start → someone grabbed this slot first (atomic guard).
+    if (error && (error.code === "23505" || /bookings_slot_unique/.test(error.message || ""))) {
+      return NextResponse.json({ error: "That time was just taken — please choose another slot." }, { status: 409 });
+    }
     return NextResponse.json({ error: error?.message || "Could not save the booking." }, { status: 502 });
   }
 

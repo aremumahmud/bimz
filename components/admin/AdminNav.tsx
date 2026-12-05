@@ -18,6 +18,7 @@ import {
   StarIcon,
   CheckListIcon,
   ClipboardCheckIcon,
+  Clock01Icon,
   Mic01Icon,
 } from "@hugeicons/core-free-icons";
 
@@ -27,6 +28,7 @@ const ITEMS = [
   { href: "/admin/voice", label: "Voice", icon: Mic01Icon },
   { href: "/admin/chatbot", label: "Chatbot", icon: BubbleChatIcon },
   { href: "/admin/consultations", label: "Consultations", icon: Calendar03Icon },
+  { href: "/admin/availability", label: "Availability", icon: Clock01Icon },
   { href: "/admin/forms", label: "Client Forms", icon: ClipboardCheckIcon },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag02Icon },
   { href: "/admin/shipping", label: "Shipping", icon: DeliveryTruck01Icon },

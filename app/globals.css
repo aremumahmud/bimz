@@ -1038,6 +1038,9 @@ body:has(.hero) header.nav .icon-btn:hover{background:color-mix(in srgb, var(--b
 }
 .builder2 .b2-media{position:relative;min-height:460px;background:#3A2472}
 .builder2 .b2-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 12%}
+/* "A wig that's uniquely yours" — raise the focal point so the stylist's hands
+   aren't cropped out (the medical band .rose keeps its own crop). */
+.builder2:not(.rose) .b2-media img{object-position:center 42%}
 .builder2 .b2-copy{
   padding:clamp(30px, 3.8vw, 60px);
   display:flex;flex-direction:column;justify-content:center;gap:14px;

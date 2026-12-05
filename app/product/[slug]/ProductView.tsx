@@ -208,6 +208,11 @@ export default function ProductView({ product }: { product: CatalogProduct }) {
               </Link>
             </div>
 
+            <p className="pdx-help">
+              Not sure if this is the right wig or topper for you? We&apos;re happy to help!{" "}
+              <Link href="/consult">Contact us</Link> for personalized shopping assistance. 💕
+            </p>
+
             <div className="pdx-assure">
               <span>
                 <HugeiconsIcon icon={ShieldIcon} size={17} strokeWidth={1.6} />

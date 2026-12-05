@@ -727,6 +727,9 @@ body:has(.hero) header.nav{
   border-bottom:0;
   position:absolute;top:32px;left:0;right:0;z-index:7;
 }
+/* The logo overlays the dark hero on the homepage — render it white for contrast
+   (interior pages keep the normal logo on their light header). */
+body:has(.hero) header.nav .logo-img img{filter:brightness(0) invert(1)}
 
 @media (max-width:900px){
   .hero{

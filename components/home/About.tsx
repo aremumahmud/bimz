@@ -6,7 +6,7 @@ const STATS = [
 
 export default function About() {
   return (
-    <div className="wrap section">
+    <div id="bimz-experience" className="wrap section">
       <div className="about2">
         <div className="about2-media">
           <img src="/images/bimpe-portrait.jpg" alt="Bimpe, founder of Bimz Hair" />

@@ -1,0 +1,807 @@
+{
+  "schema_version": "1.0",
+  "title": "Bimz Hair: incremental Bimpe WhatsApp product updates",
+  "prepared_date_utc": "2026-11-12",
+  "status": "Verified message-text extraction; media and Shopify matching incomplete",
+  "previous_handoff": {
+    "gmail_message_id": "1a1ccc8b7c5ba77c",
+    "filename": "Bimz_Hair_Bimpe_WhatsApp_Audit_2026-11-11.json",
+    "sent_at": "2026-11-11T22:44:28Z",
+    "recipient": "aremumahmud2003@gmail.com",
+    "audit_entries": 86,
+    "cutoff": "2026-11-10T17:02:00-06:00",
+    "comparison": "Actual sent attachment source_coverage inspected. This addendum starts after its cutoff and does not repeat/reapply those 86 entries. Old uncertain variants and holds remain."
+  },
+  "source": {
+    "service": "WhatsApp Web",
+    "chat": "Bimpe Obodozie",
+    "reviewed_through": "2026-11-12T17:08:00-06:00",
+    "latest_product_message": "2026-11-12T02:30:00-06:00",
+    "method": "Direct rendered message text and attachment filename review, using existing signed-in chat.",
+    "exact_message_ids": null,
+    "date_basis": "Visible Tuesday / Yesterday / Today separators read November 12, 2026; local displayed times retained in America/Chicago, not sender timezone.",
+    "coverage": "Read post-Nov10 17:02 evening catalog text, Nov11 topper notice and Nov12 topper batch. Voice call contents not available. Deleted messages not recoverable or inferred."
+  },
+  "summary": {
+    "topper_description_records": 20,
+    "topper_removal_directions": 7,
+    "evening_addendum_entries": 14,
+    "counts_are_not_unique_products": true
+  },
+  "rules": [
+    "Do not apply a second time if already implemented; match exact current Shopify product and variant first.",
+    "All prior holds remain. This data file is a handoff of source instructions, not proof implementation occurred.",
+    "Pricing excluded. No amounts, currency conversions or invented prices included.",
+    "Stock counts not supplied; null does not mean zero.",
+    "Media filenames are evidence references, not attached image files. Actual image pixels not reviewed; do not claim imagery is ready.",
+    "Retain old media and avoid irreversible deletion. Resolve replacement scope and ambiguous product identity before edits."
+  ],
+  "topper_context": {
+    "date": "2026-11-11",
+    "time_displayed": "07:49",
+    "text": "Hi Tomi my apologies I forgot to include toppers range. I will do that today.",
+    "deleted_messages": "Three deleted messages visible Nov12 01:11; contents unknown and not used."
+  },
+  "topper_records": [
+    {
+      "id": "T01",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:16",
+      "timezone": "America/Chicago",
+      "product_description": "Silk Base Medium 16 Inches Topper - Ash Blonde with Dark Brown Roots",
+      "source_edited_label": true,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0804.PNG",
+        "IMG_0805.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T02",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:17",
+      "timezone": "America/Chicago",
+      "product_description": "Monofilament Medium 18 Inches Topper - Ash Blonde with Dark Brown Roots",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0810.PNG",
+        "IMG_0808.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T03",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:21",
+      "timezone": "America/Chicago",
+      "product_description": "18 Inches 6x8 Tape In Topper Wavy - Dark Brown",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0813.PNG",
+        "IMG_0814.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "No price present in this description. Do not infer.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T04",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:24",
+      "timezone": "America/Chicago",
+      "product_description": "20 Inches Deep Curly Large Topper - Dark Brown",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0818.PNG",
+        "IMG_0817.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T05",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:27",
+      "timezone": "America/Chicago",
+      "product_description": "18 Inches Wavy Large ( Full Topper ) - Dark Brown",
+      "source_edited_label": true,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0821.PNG",
+        "IMG_0822.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T06",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:31",
+      "timezone": "America/Chicago",
+      "product_description": "18 Inches Small Topper - Colour 2",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0825.PNG",
+        "IMG_0826.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T07",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:37",
+      "timezone": "America/Chicago",
+      "product_description": "18 Inches Medium Topper - Ash gold with Brown Highlights",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0831.PNG",
+        "IMG_0830.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T08",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:40",
+      "timezone": "America/Chicago",
+      "product_description": "16 Inches Small Topper - Dark Blonde",
+      "source_edited_label": true,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0834.PNG",
+        "IMG_0835.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T09",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:43",
+      "timezone": "America/Chicago",
+      "product_description": "20 Inches Medium Topper - Dark Brown",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0839.PNG",
+        "IMG_0838.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T10",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:46",
+      "timezone": "America/Chicago",
+      "product_description": "8 Inches Medium Topper - Dark Brown",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0843.PNG",
+        "IMG_0842.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T11",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:51",
+      "timezone": "America/Chicago",
+      "product_description": "8 Inches Large Mono Topper - Dark Brown",
+      "source_edited_label": true,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0846.PNG",
+        "IMG_0847.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "No price present in this description. Do not infer.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": "Please include in product description that it is very ideal for persons with large patches around the crown area and would want full coverage"
+    },
+    {
+      "id": "T12",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:54",
+      "timezone": "America/Chicago",
+      "product_description": "16 Inches Large Mono Topper - Brunette",
+      "source_edited_label": true,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0851.PNG",
+        "IMG_0850.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T13",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:59",
+      "timezone": "America/Chicago",
+      "product_description": "Warm Caramel Light Brown with Honey Blonde Highlights. 14inches Medium Mono Topper",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0855.PNG",
+        "IMG_0854.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "No price present in this description. Do not infer.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T14",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:02",
+      "timezone": "America/Chicago",
+      "product_description": "14 Inches Small Topper - Dark Brown",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0858.PNG",
+        "IMG_0859.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T15",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:05",
+      "timezone": "America/Chicago",
+      "product_description": "12 Inches Medium Mono Topper - Colour 2",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0863.PNG",
+        "IMG_0862.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T16",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:09",
+      "timezone": "America/Chicago",
+      "product_description": "16 Inches Small Mono Topper - Colour 2",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0866.PNG",
+        "IMG_0867.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T17",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:13",
+      "timezone": "America/Chicago",
+      "product_description": "14 inches Mono Lace Medium Black",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0871.PNG",
+        "IMG_0870.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T18",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:18",
+      "timezone": "America/Chicago",
+      "product_description": "14 inches Mono Lace Medium Dark Brown",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0875.PNG",
+        "IMG_0874.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T19",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:22",
+      "timezone": "America/Chicago",
+      "product_description": "12 Inches Mono Lace Salt and pepper - Medium",
+      "source_edited_label": false,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0879.PNG",
+        "IMG_0878.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    },
+    {
+      "id": "T20",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:26",
+      "timezone": "America/Chicago",
+      "product_description": "16 Inches Wavy Mono Lace Dark Brown Topper - Small",
+      "source_edited_label": true,
+      "action": "catalog_record_supplied; match existing product before create/update",
+      "media_filenames": [
+        "IMG_0882.PNG",
+        "IMG_0883.PNG"
+      ],
+      "media_association": "Adjacent files immediately preceding description; not independently visually verified.",
+      "price_status": "Amount present in source but omitted under existing no-pricing handoff restriction.",
+      "stock_quantity": null,
+      "sku": null,
+      "product_id": null,
+      "implementation_status": "Not applied; exact existing variant and media require verification",
+      "additional_description": null
+    }
+  ],
+  "topper_removals": [
+    {
+      "id": "TR1",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "01:54",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "14 Inches Grey and Ash Brown Small Topper",
+      "source_product_url": "https://bimzhair.com/products/14-inches-grey-and-ash-brown-small-topper",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    },
+    {
+      "id": "TR2",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:06",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "16 Inches Small Topper - Blonde with Dark Ash Brown Root",
+      "source_product_url": "https://bimzhair.com/products/16-inches-small-topper-blonde-with-dark-ash-brown-root",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    },
+    {
+      "id": "TR3",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:10",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "8 Inches Small Topper - Straight Dark Brown",
+      "source_product_url": "https://bimzhair.com/products/8-inches-small-topper-straight-dark-brown",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    },
+    {
+      "id": "TR4",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:11",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "8 Inches Medium Topper - Super Light Blonde",
+      "source_product_url": "https://bimzhair.com/products/8-inches-medium-topper-super-light-blonde",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    },
+    {
+      "id": "TR5",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:19",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "18 Inches Swiss Lace Medium - Blonde",
+      "source_product_url": "https://bimzhair.com/products/18-inches-swiss-lace-medium-blonde",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    },
+    {
+      "id": "TR6",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:29",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "18inches Dark Brown Topper - Small",
+      "source_product_url": "https://bimzhair.com/products/bimz-hair-topper-5",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    },
+    {
+      "id": "TR7",
+      "source_date": "2026-11-12",
+      "source_time_displayed": "02:30",
+      "timezone": "America/Chicago",
+      "source_instruction": "Remove",
+      "product_title_from_link_preview": "12 Inches Swiss Lace Blonde - Medium",
+      "source_product_url": "https://bimzhair.com/products/12-inches-swiss-lace-blonde-medium",
+      "implementation_status": "Not applied; verify exact Shopify product/variant. Prefer reversible unpublishing, not permanent deletion.",
+      "stock_quantity": null,
+      "sku": null
+    }
+  ],
+  "evening_addendum": [
+    {
+      "id": "E01",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:11",
+      "timezone": "America/Chicago",
+      "product_description": "Elin Waves 24 Inches 4x4 Regular Lace Wavy (contextual target, not explicitly named in this message)",
+      "source_instruction_no_prices": "Still keep the second slide; Fashion Wig",
+      "source_product_url": "https://bimzhair.com/products/elin-waves-24-inches-4x4-regular-lace-wavy",
+      "media_filenames": [],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Target inferred from immediately preceding 17:02 message. Preserve second slide; confirm what 'second slide' means against current gallery. This qualifies the prior 17:02 Elin Waves instruction, not another product.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E02",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:19",
+      "timezone": "America/Chicago",
+      "product_description": "Hallie Waves 24 Inches 6x6 Closure Honey Gold",
+      "source_instruction_no_prices": "Fashion Wig: Replace with the above",
+      "source_product_url": "https://bimzhair.com/products/hallie-waves-24-inches-6x6-closure-honey-gold",
+      "media_filenames": [
+        "IMG_0716.PNG",
+        "IMG_0715.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Gallery replacement scope/order not specified.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E03",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:21",
+      "timezone": "America/Chicago",
+      "product_description": "Hallie Waves Extra long Edition 26 Inches Wavy 6x6 Swiss Closure Honey Blonde Balayage",
+      "source_instruction_no_prices": "Please Remove",
+      "source_product_url": "https://bimzhair.com/products/hallie-waves-extra-long-edition-26-inches-wavy-6x6-swiss-closure-honey-blonde-balayage",
+      "media_filenames": [],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Exact linked variant only; reversible unpublishing preferred.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E04",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:26",
+      "timezone": "America/Chicago",
+      "product_description": "Hallie Waves Extra long Edition 26 Inches Wavy 6x6 Swiss Closure Dark Auburn",
+      "source_instruction_no_prices": "Replace with; Fashion Wig",
+      "source_product_url": "https://bimzhair.com/products/hallie-waves-extra-long-edition-26-inches-wavy-6x6-swiss-closure-dark-auburn",
+      "media_filenames": [
+        "IMG_0719.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Caption attached directly to file; gallery scope/order not specified.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E05",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:30",
+      "timezone": "America/Chicago",
+      "product_description": "Elin Loose Waves 28 Inches 4x4 Closure Extra long Edition",
+      "source_instruction_no_prices": "Replace below with the above; Fashion Wig",
+      "source_product_url": "https://bimzhair.com/products/elin-loose-waves-28-inches-4x4-closure-extra-long-edition",
+      "media_filenames": [
+        "IMG_0720.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Caption attached directly to file; gallery scope/order not specified.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E06",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:33",
+      "timezone": "America/Chicago",
+      "product_description": "Elin Waves Frontal Wig 26 Inches 13x4 Lace Wavy",
+      "source_instruction_no_prices": "Replace below with above; Fashion Wig",
+      "source_product_url": "https://bimzhair.com/products/elin-waves-frontal-wig-26-inches-13x4-lace-wavy",
+      "media_filenames": [
+        "IMG_0722.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Caption attached directly to file; gallery scope/order not specified.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E07",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:37",
+      "timezone": "America/Chicago",
+      "product_description": "Elin Silky Long 26 Inches 2x6 Lace Straight",
+      "source_instruction_no_prices": "Replace below with above; Fashion Wig",
+      "source_product_url": "https://bimzhair.com/products/elin-silky-long-26-inches-2x6-lace-straight",
+      "media_filenames": [
+        "IMG_0724.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Caption attached directly to file; gallery scope/order not specified.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E08",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "18:48",
+      "timezone": "America/Chicago",
+      "product_description": "Hallie Waves [Extra long Edition) 26 Inches Wavy 13x4 Dark Brown with Gold Highlights",
+      "source_instruction_no_prices": "Please add the above; Insert in Medical & Fashion Wig",
+      "source_product_url": null,
+      "media_filenames": [
+        "IMG_0726.PNG",
+        "IMG_0727.PNG",
+        "IMG_0725.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Match existing variants before creation; edited label.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E09",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "19:03",
+      "timezone": "America/Chicago",
+      "product_description": "Bella Waves [Extra long Edition) 26 Inches Wavy 13x4 Light Brown with",
+      "source_instruction_no_prices": "Please add the above; Insert in Medical & Fashion Wig",
+      "source_product_url": null,
+      "media_filenames": [
+        "IMG_0730.PNG",
+        "IMG_0731.PNG",
+        "IMG_0732.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Source description ends 'with'; incomplete colour description. Do not invent missing words.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E10",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "19:13",
+      "timezone": "America/Chicago",
+      "product_description": "Ellie Waves 16Inches with Natural Looking 13x4 Frontal Blinde with Ash Brown low lights",
+      "source_instruction_no_prices": "Please; Medical",
+      "source_product_url": null,
+      "media_filenames": [
+        "IMG_0734.PNG",
+        "IMG_0735.PNG",
+        "IMG_0736.PNG",
+        "IMG_0737.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Preserve source 'Blinde' typo as evidence; likely Blonde but not independently confirmed. Do not merge with 18-inch variant.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E11",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "19:22",
+      "timezone": "America/Chicago",
+      "product_description": "Pixie Edgy Cut in Ash Blonde Wig",
+      "source_instruction_no_prices": "Replace below with above",
+      "source_product_url": "https://bimzhair.com/products/pixie-edgy-cut-in-ash-blonde-wig",
+      "media_filenames": [
+        "IMG_0738.PNG",
+        "IMG_0739.PNG",
+        "IMG_0741.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Gallery replacement scope/order not specified.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E12",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "19:29",
+      "timezone": "America/Chicago",
+      "product_description": "Ellie Waves 24 Inches with Natural Looking 13x4 Frontal",
+      "source_instruction_no_prices": "Replace with the above and remove this; Medical Wig",
+      "source_product_url": "https://bimzhair.com/products/ellie-waves-24-inches-with-natural-looking-13x4-frontal",
+      "media_filenames": [
+        "IMG_0745.PNG",
+        "IMG_0744.PNG",
+        "IMG_0743.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Ambiguous: replace images versus replace product and remove old listing. Replacement identity unspecified. Hold destructive/product-removal action pending exact mapping.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E13",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "20:03",
+      "timezone": "America/Chicago",
+      "product_description": "Ellie Waves 18inches with Natural Looking 13x4 Frontal Blinde with Ash Brown low lights",
+      "source_instruction_no_prices": "Please include above; Medical",
+      "source_product_url": null,
+      "media_filenames": [
+        "IMG_0761.PNG",
+        "IMG_0762.PNG",
+        "IMG_0763.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Do not merge with separate 16-inch variant; source typo 'Blinde' retained.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    },
+    {
+      "id": "E14",
+      "source_date": "2026-11-10",
+      "source_time_displayed": "20:18",
+      "timezone": "America/Chicago",
+      "product_description": "16Inches Mid Length Ash Blonde & Ash Brown Wig",
+      "source_instruction_no_prices": "Medical; Please add",
+      "source_product_url": null,
+      "media_filenames": [
+        "IMG_0764.PNG",
+        "IMG_0765.PNG",
+        "IMG_0766.PNG"
+      ],
+      "media_association": "Supplied document filenames and adjacent/attached caption; files not visually verified.",
+      "hold": "Match existing variant before create; edited label.",
+      "pricing": "Omitted from handoff; no price/currency implementation authorized.",
+      "implementation_status": "Not applied",
+      "sku": null,
+      "product_id": null
+    }
+  ],
+  "open_items": [
+    "Retrieve and inspect the supplied PNG documents through an authorized download; first attempt did not return a verified file path.",
+    "Resolve exact Shopify IDs/SKUs and prevent duplicate product creation.",
+    "Confirm add-versus-update for topper description records, which contain descriptions without explicit create/update verbs.",
+    "Confirm gallery order/replacement scope and preserve the 18:11 second-slide instruction.",
+    "Resolve Bella incomplete title and Ellie 24 replacement/removal ambiguity.",
+    "Keep pricing separate; some source descriptions have no price, and all observed amounts are excluded here."
+  ]
+}

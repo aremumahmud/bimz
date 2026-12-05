@@ -664,7 +664,8 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
   .builder .opts{grid-template-columns:1fr 1fr}
   .navcta .ico{display:none}
   .section{padding-top:64px}
-  .hero{padding-top:36px}
+  /* Mobile uses the 4:5 trio crop (all three faces visible); headline sits above. */
+  .hero{padding-top:36px;background-image:url('/images/hero-trio-mobile.jpg');background-position:center top}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -675,7 +676,10 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
 .hero{
   position:relative;
   margin-inline:calc(50% - 50vw);         /* break out of .wrap to full width */
-  background:url('/images/hero-bg.png') center right / cover no-repeat;
+  /* Approved three-woman trio (brunette · black curls · blonde), plum backdrop.
+     People weighted right, empty plum on the left for the headline. Using the
+     second render (brunette smiling at camera); side-glance alt at hero-trio-desktop.jpg. */
+  background:url('/images/hero-trio-desktop-alt.jpg') center right / cover no-repeat;
   min-height:100vh;
   min-height:100svh;                       /* fill the first screen */
   align-items:center;
@@ -683,6 +687,9 @@ footer .brandline{text-align:center;font-size:12px;opacity:.75;padding-bottom:4p
   padding:150px clamp(24px, 5vw, 72px) 72px;
   overflow:hidden;
 }
+/* Nov-24 brief: shorten the hero slightly so the next section peeks into view,
+   without cropping the wigs (background position unchanged, just less height). */
+.hero.hero-short{min-height:86vh;min-height:86svh;padding-bottom:56px}
 /* legibility scrim: fades the page ground in from the left, behind the copy */
 .hero::before{
   content:"";

@@ -2,22 +2,25 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 
+// Nov-24 brief: Medical first (left on desktop / first on mobile), Fashion second.
+// Fashion loses "Everyday" and is wigs-only (no toppers) wording. Fashion image
+// (IMG_2943 burgundy portrait on a soft backdrop) is a separate approved-asset task.
 const PATHS = [
-  {
-    href: "/fashion",
-    img: "/images/path-fashion.jpg",
-    variant: "fashion",
-    title: "Fashion & Everyday Hair",
-    body: "Shop wigs, toppers, custom pieces and beauty-focused options for everyday confidence.",
-    go: "Enter Fashion",
-  },
   {
     href: "/medical",
     img: "/images/path-medical.jpg",
     variant: "medical",
     title: "Medical & Hair-Loss Support",
-    body: "Private guidance for medical wigs, alopecia, hair loss and comfort-focused solutions.",
+    body: "Private guidance on medical wigs and toppers for alopecia and other types of hair loss.",
     go: "Enter Medical Support",
+  },
+  {
+    href: "/fashion",
+    img: "/images/fashion-burgundy.jpg", // approved burgundy body-wave portrait (IMG_0719)
+    variant: "fashion",
+    title: "Fashion & Personal Style",
+    body: "Explore human hair wigs in colors, cuts, and textures that suit your style.",
+    go: "Enter Fashion",
   },
 ];
 

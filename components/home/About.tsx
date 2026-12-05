@@ -9,7 +9,7 @@ export default function About() {
     <div className="wrap section">
       <div className="about2">
         <div className="about2-media">
-          <img src="/images/img-012.jpg" alt="Bimz, founder of Bimz Hair" />
+          <img src="/images/bimpe-portrait.jpg" alt="Bimpe, founder of Bimz Hair" />
           <span className="about2-tag">Oakville → Frisco</span>
         </div>
         <div className="about2-copy">

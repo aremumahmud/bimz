@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ShoppingBag02Icon, SparklesIcon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { ShoppingBag02Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
 
 export default function HomeHero() {
   return (
     <div className="wrap">
-      <div className="hero">
+      {/* Shortened hero (`hero-short`) so the next section peeks into view without
+          cropping the wigs. Headline + two CTAs per the Nov-24 homepage brief;
+          "Find My Hair" removed from the hero only (still in nav / guide). The
+          editorial three-woman studio image is a separate approved-asset task. */}
+      <div className="hero hero-short">
         <div>
           <h1>
-            Luxury Hair.
+            Your Hair,
             <br />
-            Personal Guidance.
+            Your Glory.
           </h1>
           <p className="lead">
             Beautiful 100% human-hair wigs, toppers and custom pieces — with a real person guiding
@@ -19,13 +23,9 @@ export default function HomeHero() {
           <div className="ctas">
             <Link className="btn btn-purple" href="/fashion">
               <HugeiconsIcon icon={ShoppingBag02Icon} size={18} strokeWidth={1.8} />
-              <span>Shop Hair</span>
+              <span>Shop Wigs &amp; Toppers</span>
             </Link>
-            <Link className="btn btn-line" href="/guide">
-              <HugeiconsIcon icon={SparklesIcon} size={18} strokeWidth={1.8} />
-              <span>Find My Hair</span>
-            </Link>
-            <Link className="btn btn-ghost" href="/consult">
+            <Link className="btn btn-line" href="/consult">
               <HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.8} />
               <span>Book Consultation</span>
             </Link>

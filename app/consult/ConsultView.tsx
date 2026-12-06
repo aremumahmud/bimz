@@ -59,8 +59,7 @@ export default function ConsultView() {
         <div className="eyebrow">Personal guidance</div>
         <h1>Book your personal consultation.</h1>
         <p>
-          One-on-one time with someone who listens first — in our Frisco studio or from wherever you
-          are. Free, unhurried, and with no obligation to decide that day.
+          One-on-one time with someone who listens first. Meet in person in Frisco, Texas, or Oakville, Ontario, or book a virtual consultation from home. Free, unhurried, and with no obligation to decide that day.
         </p>
       </div>
 
@@ -84,6 +83,16 @@ export default function ConsultView() {
             </div>
           </Link>
         ))}
+        <a className="csx-card" href="tel:+14373289860" style={{ gridColumn: "1 / -1" }}>
+          <div className="csx-card-body">
+            <div className="eyebrow">In person · Canada</div>
+            <h2>Oakville, Ontario</h2>
+            <p>Meet with us in person by appointment. Call the Oakville team to choose a date and time.</p>
+            <span className="csx-card-go">
+              Call to book in Oakville: +1 (437) 328-9860
+            </span>
+          </div>
+        </a>
       </div>
 
       <div className="wrap section">

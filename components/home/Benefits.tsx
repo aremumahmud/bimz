@@ -10,27 +10,27 @@ import {
 const ITEMS = [
   {
     icon: FavouriteIcon,
-    title: "Loved by our clients",
+    title: "New to wigs and toppers?",
     body: (
       <>
-        Real reviews from real women · <Link href="/#reviews">read them</Link>
+        <Link href="/faq">Start with our FAQs</Link>
       </>
     ),
   },
   {
     icon: ArrowReloadHorizontalIcon,
     title: "Easy exchanges & returns",
-    body: "Policy terms apply · to be confirmed",
+    body: <Link href="/policies/returns">Read the returns policy</Link>,
   },
   {
     icon: PaletteIcon,
     title: "Expert fit & colour help",
-    body: "Free virtual or studio consultation",
+    body: <Link href="/consult">Explore a virtual or studio consultation</Link>,
   },
   {
     icon: CreditCardIcon,
-    title: "Wear now, pay later",
-    body: "Flexible financing options",
+    title: "Insurance & payment guidance",
+    body: <Link href="/policies/insurance-guide">Read the payment guide</Link>,
   },
 ];
 

@@ -24,7 +24,8 @@ const COLUMNS = [
     links: [
       { label: "FAQs", href: "/faq" },
       { label: "Documents & policies", href: "/policies" },
-      { label: "Privacy & Returns", href: "/policies/privacy" },
+      { label: "Privacy", href: "/policies/privacy" },
+      { label: "Returns & Exchanges", href: "/policies/returns" },
       { label: "Care Guide", href: "/resources" },
       { label: "Size Guide", href: "/size-guide" },
       { label: "Contact", href: "/consult" },
@@ -33,7 +34,7 @@ const COLUMNS = [
   {
     title: "About",
     links: [
-      { label: "Our Story", href: "/" },
+      { label: "Our Story", href: "/#bimz-experience" },
       { label: "Bimz on Film", href: "/#film" },
       { label: "Consultations", href: "/consult" },
       { label: "Hair Quiz", href: "/guide" },
@@ -114,8 +115,8 @@ export default function Footer() {
             Texas · virtual worldwide.
           </p>
           <div className="footer3-legal">
-            <Link href="/resources">Terms &amp; Conditions</Link>
-            <Link href="/resources">Privacy Policy</Link>
+            <Link href="/policies/returns">Appointment, Order &amp; Returns Policy</Link>
+            <Link href="/policies/privacy">Privacy Policy</Link>
           </div>
         </div>
       </div>

@@ -150,7 +150,7 @@ export default function BookingView() {
             {step === 1 ? (
               <div className="bkx-block">
                 <h2>How would you like to meet?</h2>
-                <p className="bkx-hint">Both are private and unhurried — choose whatever feels most comfortable.</p>
+                <p className="bkx-hint">Choose an in-person visit in Frisco or Oakville, or meet with us online.</p>
                 <div className="bkx-types">
                   {TYPES.map((t) => (
                     <button
@@ -166,6 +166,13 @@ export default function BookingView() {
                       <span>{t.sub}</span>
                     </button>
                   ))}
+                  <a className="bkx-type" href="tel:+14373289860">
+                    <span className="bkx-type-ic" aria-hidden="true">
+                      <HugeiconsIcon icon={Store01Icon} size={24} strokeWidth={1.6} />
+                    </span>
+                    <b>Oakville, Ontario</b>
+                    <span>In person. Call +1 (437) 328-9860 to book.</span>
+                  </a>
                 </div>
               </div>
             ) : null}

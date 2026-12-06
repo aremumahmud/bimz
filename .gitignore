@@ -4,3 +4,8 @@ next-env.d.ts
 .render-cache
 .env.local
 .shopify-token.json
+
+# Cloudflare / OpenNext
+.open-next/
+.wrangler/
+.dev.vars

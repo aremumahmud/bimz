@@ -30,7 +30,7 @@ const GROUPS: Group[] = [
     title: "Consultations & fittings",
     items: [
       { q: "What happens during a wig consultation?", a: "During your consultation, we discuss your needs, lifestyle, hair loss concerns and personal preferences. You will receive personalized guidance on selecting the right wig or topper, including colour, texture, length, fit and styling.", next: { href: "/consult", label: "See the Bimz consultation experience" } },
-      { q: "Where are you located?", a: "We serve clients in Oakville, Ontario, Canada, and Frisco, Texas, USA. In-person consultations are available by appointment.", next: { href: "/booking?type=studio", label: "Book the Frisco studio" } },
+      { q: "Where are you located?", a: "You can book in-person consultations by appointment in Frisco, Texas, and Oakville, Ontario. Virtual consultations are also available.", next: { href: "/consult", label: "See Frisco, Oakville and online consultation options" } },
       { q: "Do you offer private consultations?", a: "Yes. We understand how personal hair loss can be and provide a comfortable, discreet and supportive consultation experience." },
       { q: "Do you offer virtual consultations?", a: "Yes. From home, we can help you compare wigs and toppers, measure for fit, and choose a cap, colour, length, texture and density. We can also walk you through styling and care.", next: { href: "/booking?type=virtual", label: "Book a virtual consultation" } },
       { q: "Can I bring someone along to my consultation?", a: "Absolutely! You are welcome to bring a loved one for support as you explore your options." },
@@ -43,6 +43,7 @@ const GROUPS: Group[] = [
       { q: "Can I purchase a wig online without booking a consultation?", a: "Absolutely! You can shop directly on our website. If you are unsure about sizing, colour or which wig to choose, we are happy to assist you before placing your order.", next: { href: "/fashion#fash-shop", label: "Explore wigs and toppers" } },
       { q: "How do I know my correct wig size?", a: "We can guide you through measuring your head to help you select the appropriate wig cap size.", next: { href: "/size-guide", label: "Open the size guide" } },
       { q: "Do you offer customized wigs?", a: "Yes. We offer customization options based on your preferred colour, length, texture, style and individual needs, subject to availability.", next: { href: "/builder", label: "Explore the custom wig builder" } },
+      { q: "When will my ready-to-ship order ship?", a: "Ready-to-ship orders ship within three days of purchase. This is the shipping date, not the delivery date." },
       { q: "Do you ship internationally?", a: "Yes! We ship worldwide, including Canada and the United States. Wherever you are, you can shop our beautiful collection of wigs and hair toppers online and have your order delivered to you." },
       { q: "What is your return policy?", a: "Eligible items may be returned within five days, subject to our return policy. Items must be in their original, pristine and unworn condition. Please review our full return policy before purchasing.", next: { href: "/policies/returns", label: "Read the full returns policy" } },
     ],

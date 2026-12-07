@@ -170,17 +170,13 @@ function BuildsCard() {
         <>
           {builds.map((b) => {
             const steps = Array.isArray(b.selections?.touched) ? b.selections.touched.length : 0;
-            const range =
-              b.estimate?.low != null && b.estimate?.high != null
-                ? `$${b.estimate.low.toLocaleString()}–$${b.estimate.high.toLocaleString()}`
-                : null;
             return (
               <div className="prfx-row" key={b.id}>
                 <span className="prfx-row-tx">
                   <b>{b.estimate?.summary || "Custom build"}</b>
                   <span>
                     {b.share_code ? `${b.share_code} · ` : ""}
-                    {steps}/10 steps{range ? ` · ${range}` : ""}
+                    {steps}/9 steps · quote on request
                   </span>
                 </span>
                 <span className="prfx-pill">Saved</span>

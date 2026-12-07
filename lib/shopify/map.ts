@@ -50,6 +50,8 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
     length: mf(p.lengthMf) || lengthLabel(p),
     meta: [mf(p.colourMf), mf(p.textureMf)].filter(Boolean).join(" · ") || undefined,
     images: images.length ? images : p.featuredImage ? [p.featuredImage.url] : [],
+    tags: p.tags,
+    productType: p.productType || undefined,
     options,
     variants,
     // medical editorial extras (from bimz metafields)

@@ -1,42 +1,76 @@
+"use client";
+
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ShoppingBag02Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
+import Masthead from "@/components/v5/Masthead";
+
+/* v5 home masthead — a port of the "v5" frame from the Bimz design canvas:
+   announcement bar + white-logo header + editorial headline, all sitting on the
+   approved trio photo, shown uncropped (full width, top-anchored) under a light
+   plum scrim, closed by the journey line. On the home page AppChrome skips its
+   shared topline/header; the announcement bar + header come from <Masthead />. */
+
+const JOURNEY = ["Consult", "Match", "Fit", "Colour & cut", "The mirror"];
 
 export default function HomeHero() {
   return (
-    <div className="wrap">
-      {/* Shortened hero (`hero-short`) so the next section peeks into view without
-          cropping the wigs. Headline + two CTAs per the Nov-24 homepage brief;
-          "Find My Hair" removed from the hero only (still in nav / guide). The
-          editorial three-woman studio image is a separate approved-asset task. */}
-      <div className="hero hero-short">
-        <div>
-          <h1>
+    <section className="v5hero">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className="v5hero-img"
+        src="/images/hero-trio-v5.jpg"
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+      />
+      <div className="v5hero-scrim" aria-hidden="true" />
+
+      <Masthead />
+
+      <div className="v5wrap v5hero-body">
+        <div className="v5hero-copy">
+          <span className="v5eyebrow">The Bimz Journal · Nº 001</span>
+          <h1 className="v5h1">
             Your Hair,
             <br />
             Your Glory.
           </h1>
-          <p className="lead">
-            Beautiful 100% human-hair wigs, toppers and custom pieces — with a real person guiding
-            you from first question to perfect fit.
+          <p className="v5lede">
+            Human-hair wigs, toppers and custom pieces for hair loss and for the pure joy of it —
+            fitted one-on-one by someone who listens before she measures.
           </p>
-          <div className="ctas">
-            <Link className="btn btn-purple" href="/#paths">
-              <HugeiconsIcon icon={ShoppingBag02Icon} size={18} strokeWidth={1.8} />
-              <span>Shop Wigs &amp; Toppers</span>
-            </Link>
-            <Link className="btn btn-line" href="/consult">
-              <HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.8} />
-              <span>Book Consultation</span>
-            </Link>
-          </div>
-          <div className="support">
-            <span>Now in Frisco, Texas</span>
-            <span>Virtual consultations</span>
-            <span>Worldwide shipping</span>
-          </div>
+        </div>
+        <div className="v5hero-ctas">
+          <Link className="v5btn v5btn-light" href="/fashion">
+            Shop wigs &amp; toppers
+            <span className="v5arrowdot">
+              <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
+            </span>
+          </Link>
+          <Link className="v5btn v5btn-ghost" href="/consult">
+            Book a consultation
+            <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
+          </Link>
         </div>
       </div>
-    </div>
+
+      <div className="v5wrap v5journey" aria-hidden="true">
+        <svg viewBox="0 0 1200 60" preserveAspectRatio="none">
+          <path
+            d="M0,38 C60,38 90,38 150,38 C210,38 230,14 290,14 C350,14 360,46 420,46 C480,46 500,22 560,22 C620,22 640,40 720,40 C800,40 820,18 900,18 C980,18 1000,42 1080,42 C1140,42 1160,38 1200,38"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <div className="v5journey-steps">
+          {JOURNEY.map((s) => (
+            <span key={s}>{s}</span>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

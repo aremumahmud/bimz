@@ -60,8 +60,8 @@ export default function WigPreview({ s, render }: { s: Selections; render?: Rend
       <svg viewBox="0 0 300 470" className="wpv-svg">
         <defs>
           <linearGradient id="wpv-bg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#F2EDF8" />
-            <stop offset="1" stopColor="#F8EDF3" />
+            <stop offset="0" stopColor="#F3EEE9" />
+            <stop offset="1" stopColor="#EBDFE0" />
           </linearGradient>
           <linearGradient id="wpv-bal" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={col.swatch} />

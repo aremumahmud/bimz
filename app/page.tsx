@@ -1,31 +1,47 @@
 import HomeHero from "@/components/HomeHero";
-import Benefits from "@/components/home/Benefits";
-import PathChooser from "@/components/home/PathChooser";
-import GuideBand from "@/components/home/GuideBand";
-import Collections from "@/components/home/Collections";
-import CustomBuilder from "@/components/home/CustomBuilder";
-import ConsultOptions from "@/components/home/ConsultOptions";
-import MedicalBand from "@/components/home/MedicalBand";
-import FeaturedFilm from "@/components/home/FeaturedFilm";
+import {
+  Ticker,
+  PromiseChapter,
+  Fitting,
+  Colours,
+  Collection,
+  FindMyHair,
+  MedicalSupport,
+  CapLab,
+} from "@/components/v5/HomeStory";
+import Signatures from "@/components/v5/Signatures";
+import { Origin, Journal, Consult, Contact, Footer } from "@/components/v5/HomeClose";
+import Film from "@/components/v5/Film";
+import Insider from "@/components/v5/Insider";
+import ConsultChoice from "@/components/v5/ConsultChoice";
 import ReviewsSection from "@/components/home/ReviewsSection";
-import About from "@/components/home/About";
-import Location from "@/components/home/Location";
 
+/* Home page — the "v5" design from the Bimz canvas, section for section.
+   AppChrome skips its shared header and footer stack on "/", because this page
+   renders its own (hero masthead above, Film/Insider/Contact/Footer below). */
 export default function Page() {
   return (
-    <section className="view">
+    <section className="view v5page">
       <HomeHero />
-      <Benefits />
-      <PathChooser />
-      <GuideBand />
-      <Collections />
-      <CustomBuilder />
-      <ConsultOptions />
-      <MedicalBand />
-      <FeaturedFilm />
+      <Ticker />
+      <PromiseChapter />
+      <Fitting />
+      <Colours />
+      <Collection />
+      <FindMyHair />
+      <ConsultChoice />
+      <MedicalSupport />
+      <Signatures />
+      <CapLab />
+      <Origin />
+      {/* Only renders when staff have published real reviews. */}
       <ReviewsSection />
-      <About />
-      <Location />
+      <Journal />
+      <Film />
+      <Consult />
+      <Insider />
+      <Contact />
+      <Footer />
     </section>
   );
 }

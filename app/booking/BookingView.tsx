@@ -17,7 +17,7 @@ import {
   Camera01Icon,
 } from "@hugeicons/core-free-icons";
 import { useProduct } from "@/lib/useProductIndex";
-import { readBuild, readBuildCode, summaryLine, estimate, formatMoney } from "@/lib/wigBuilder";
+import { readBuild, readBuildCode, summaryLine } from "@/lib/wigBuilder";
 import { useClient } from "@/context/ClientContext";
 
 const TYPES = [
@@ -41,14 +41,12 @@ export default function BookingView() {
   const product = useProduct(params.get("product") ?? undefined);
   const isCustom = params.get("custom") === "1";
   const isMedical = product?.category === "medical" || params.get("medical") === "1";
-  const [customBuild, setCustomBuild] = useState<{ summary: string; price: string } | null>(null);
+  const [customBuild, setCustomBuild] = useState<{ summary: string } | null>(null);
   useEffect(() => {
     if (!isCustom) return;
+    // Custom builds are quote-request only: show the design, never a price.
     const b = readBuild();
-    if (b) {
-      const p = estimate(b);
-      setCustomBuild({ summary: summaryLine(b), price: `${formatMoney(p.low)}–${formatMoney(p.high)}` });
-    }
+    if (b) setCustomBuild({ summary: summaryLine(b) });
   }, [isCustom]);
   const initialType = (params.get("type") as TypeId) || null;
 
@@ -378,7 +376,7 @@ export default function BookingView() {
                 <span className="bkx-piece-tx">
                   <em>Your custom build</em>
                   <b>{customBuild.summary}</b>
-                  <span>Estimate {customBuild.price} · confirmed with you</span>
+                  <span>Quote on request · confirmed with you</span>
                 </span>
               </div>
             ) : null}

@@ -39,7 +39,7 @@ CONSULTATIONS
 
 CUSTOM WIG BUILDER (/builder)
 - Build a wig step by step: fashion or medical, skin tone, texture, length (8"–30"), colour, highlights, base & cap, density, and cap size.
-- You get an estimate range; the final specification and price are confirmed at your consultation.
+- The builder is for quote requests only and shows no prices. When you're done you review your choices and tap "Request an estimate"; Bimz replies with a personal quote. Nothing is charged in the builder — an invoice is only sent after you agree to the quote.
 
 FIT, CAPS & CARE
 - Cap sizes: X-Small 20.5", Small 21.5", Medium 22.5", Large 23.5" — or custom, measured at your fitting.
@@ -54,7 +54,7 @@ export const DEFAULT_FAQS: Faq[] = [
   { q: "Where are you located?", a: "Our studio is at 16458 Ryder Rock, Frisco, Texas 75033. We also offer virtual video consultations worldwide." },
   { q: "How do I book a consultation?", a: "You can book online — tap “Book a consultation” or visit /booking. Choose the Frisco studio or a virtual consultation. Consultations are free and no-pressure." },
   { q: "Do you offer medical / hair-loss wigs?", a: "Yes — we offer private, compassionate support for alopecia, chemotherapy and thinning, with comfortable caps and help navigating insurance and FSA/HSA where it applies." },
-  { q: "Can I design my own wig?", a: "Absolutely. Our live Wig Builder (/builder) lets you choose texture, length, colour, cap and more, with an instant estimate. We confirm the final details at your consultation." },
+  { q: "Can I design my own wig?", a: "Absolutely. Our live Wig Builder (/builder) lets you choose texture, length, colour, cap and more, then tap “Request an estimate” and Bimz will reply with a personal quote. Nothing is charged until you agree to it." },
   { q: "How can I reach you?", a: "Call or text +1 (832) 359-9658, email hello@bimzhair.com, or message us on WhatsApp. We’re happy to help." },
   { q: "Are the wigs real human hair?", a: "Yes — every piece is 100% human hair and hand-finished." },
   { q: "Do you ship worldwide?", a: "We do. Beauty has no borders — we ship internationally." },

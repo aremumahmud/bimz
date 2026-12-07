@@ -11,6 +11,7 @@ const FORMS = [
 const TYPE_LABEL: Record<string, string> = {
   medical_assessment: "Medical History",
   wig_order: "Wig Order",
+  builder_request: "Builder request (quote)",
 };
 
 export default async function FormsPage() {

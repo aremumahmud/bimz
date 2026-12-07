@@ -5,6 +5,8 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Search01Icon, Cancel01Icon, ArrowUpRight01Icon, Camera01Icon } from "@hugeicons/core-free-icons";
 import { formatPrice } from "@/lib/format";
+import type { CatalogProduct } from "@/lib/catalog";
+import { buildIndex, search, EMPTY_STATE } from "@/lib/shopSearch";
 
 type SearchProduct = {
   slug: string;
@@ -15,7 +17,28 @@ type SearchProduct = {
   length?: string;
   meta?: string;
   image?: string | null;
+  tags?: string[];
+  productType?: string | null;
+  options?: { name: string; values: string[] }[];
+  availableForSale?: boolean;
 };
+
+/** Index entries → the CatalogProduct shape the shared search engine reads. */
+const toCatalog = (p: SearchProduct): CatalogProduct => ({
+  slug: p.slug,
+  category: p.category === "medical" ? "medical" : "fashion",
+  name: p.name,
+  price: p.price,
+  currency: (p.currency as CatalogProduct["currency"]) || "USD",
+  priceNote: "",
+  length: p.length,
+  meta: p.meta,
+  images: p.image ? [p.image] : [],
+  tags: p.tags,
+  productType: p.productType ?? undefined,
+  options: p.options,
+  availableForSale: p.availableForSale,
+});
 
 const PAGES = [
   { title: "Fashion & Everyday Hair", sub: "Shop wigs & toppers", href: "/fashion", kw: "fashion everyday shop wigs toppers" },
@@ -69,15 +92,20 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
   }, [open, onClose]);
 
   const query = q.trim().toLowerCase();
-  const products = useMemo(() => {
-    if (!query) return [];
-    return index
-      .filter((p) => {
-        const hay = `${p.name} ${p.meta ?? ""} ${p.length ?? ""} ${p.category}`.toLowerCase();
-        return query.split(/\s+/).every((t) => hay.includes(t));
-      })
-      .slice(0, 8);
-  }, [query, index]);
+  // Same engine as the shop pages: synonyms ("red" → auburn), typos ("blnde"),
+  // inch sizes ("22 inch"), prices ("under 1000"), ranked by relevance.
+  const engine = useMemo(() => buildIndex(index.map(toCatalog)), [index]);
+  const bySlug = useMemo(() => new Map(index.map((p) => [p.slug, p])), [index]);
+  const { products, allHits, topCategory } = useMemo(() => {
+    if (!query) return { products: [] as SearchProduct[], allHits: 0, topCategory: "fashion" };
+    const hits = search(engine, { ...EMPTY_STATE, q: query }).items;
+    const med = hits.filter((h) => h.category === "medical").length;
+    return {
+      products: hits.slice(0, 8).map((h) => bySlug.get(h.slug)!).filter(Boolean),
+      allHits: hits.length,
+      topCategory: med > hits.length - med ? "medical" : "fashion",
+    };
+  }, [query, engine, bySlug]);
 
   const pages = useMemo(() => {
     if (!query) return PAGES.slice(0, 4);
@@ -145,13 +173,21 @@ export default function SearchOverlay({ open, onClose }: { open: boolean; onClos
                     <span className="srch-prod-tx">
                       <b>{p.name}</b>
                       <span>
-                        {p.category === "medical" ? "Medical wig" : p.length} · {p.meta}
+                        {[p.category === "medical" ? "Medical wig" : p.length, p.meta].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     <span className="srch-prod-price">{formatPrice(p.price, p.currency)}</span>
                   </Link>
                 ))}
               </div>
+              <Link
+                href={`/${topCategory}?q=${encodeURIComponent(q.trim())}`}
+                onClick={onClose}
+                className="srch-empty-link"
+                style={{ display: "inline-flex", marginTop: 12 }}
+              >
+                {allHits > products.length ? `See all ${allHits} results in the shop` : "Open in the shop"} →
+              </Link>
             </>
           ) : null}
 

@@ -1,4 +1,9 @@
-// Wig builder model + pricing logic, ported from the Bimz live-builder prototype.
+// Wig builder model, ported from the Bimz live-builder prototype.
+//
+// QUOTE-REQUEST ONLY: the builder never shows a price, estimate range or upgrade
+// charge, and never touches the cart, checkout or invoicing. The customer designs,
+// reviews and submits a request; Bimz replies with a quote, and only after the
+// customer agrees does staff send a Shopify draft-order invoice.
 
 export type Texture = "Silky straight" | "Yaki straight" | "Kinky straight" | "Body wave" | "Deep wave" | "Curly";
 export type Colour =
@@ -83,23 +88,6 @@ export function skinSwatch(name: SkinTone) {
   return skinTones.find((t) => t.name === name)?.swatch ?? "#C48A66";
 }
 
-/** Estimate — always a range, confirmed at consultation. */
-export function estimate(s: Selections): { low: number; high: number; mid: number } {
-  let total = 900;
-  if (s.lengthInches > 14) total += (s.lengthInches - 14) * 60;
-  if (s.colour !== "Natural 1B") total += 150;
-  if (s.highlights && s.highlights !== "None") total += 120;
-  if (s.base === "Full lace") total += 250;
-  if (s.base === "13x6 frontal") total += 150;
-  if (s.density === "Extra full 180%") total += 100;
-  if (s.medicalCap) total += 90;
-  return { mid: total, low: Math.round((total * 0.9) / 5) * 5, high: Math.round((total * 1.1) / 5) * 5 };
-}
-
-export function formatMoney(n: number): string {
-  return "$" + n.toLocaleString("en-US");
-}
-
 export function guideLine(s: Selections): string {
   const last = s.touched[s.touched.length - 1];
   switch (last) {
@@ -110,7 +98,7 @@ export function guideLine(s: Selections): string {
     case 4: return "Noted. The base decides how the hairline sits — lace front suits most people.";
     case 5: return "Good. Density is about fullness, not length — natural 130% looks closest to your own hair.";
     case 6: return "Almost there. Cap size last — unsure? Choose custom and we'll measure at your fitting.";
-    case 7: return "That's your piece. Send it to us whenever you're ready — nothing is confirmed until we speak.";
+    case 7: return "That's your piece. Review it below and request an estimate whenever you're ready — nothing is confirmed until we speak.";
     case 8: return "Great. Now pick the skin tone closest to yours — it's how you'll judge each colour against skin. Everything builds from our base unit: natural 1B, silky straight, 14 inches.";
     default: return "First, tell us what you're looking for — fashion and everyday, or medical and hair-loss support. Then we build your piece from our base unit.";
   }
@@ -185,4 +173,57 @@ export function storeBuildCode(code: string) {
 export function readBuildCode(): string | null {
   if (typeof window === "undefined") return null;
   try { return window.localStorage.getItem(CODE_KEY); } catch { return null; }
+}
+
+/* ---------------- quote request ---------------- */
+
+export const HOUSE_BASE = "natural 1B, silky straight, 14\"";
+
+/** Review list shown before "Request an estimate" and sent to Bimz. `step` is the
+ *  display step (1–9) so the review can link back to edit it. Untouched texture /
+ *  length / colour read as the house base; untouched optional steps read as
+ *  "to decide together". */
+export function reviewRows(s: Selections): { label: string; value: string; chosen: boolean; step: number }[] {
+  const base = (v: string) => `${v} (house base)`;
+  const later = "Not chosen — we'll decide together";
+  const t = (i: number) => s.touched.includes(i);
+  return [
+    { step: 1, label: "Looking for", value: s.journeyType ? (s.journeyType === "medical" ? "Medical & hair-loss" : "Fashion & everyday") : later, chosen: !!s.journeyType },
+    { step: 2, label: "Skin tone", value: t(0) ? s.skinTone : later, chosen: t(0) },
+    { step: 3, label: "Texture", value: t(1) ? s.texture : base(s.texture), chosen: t(1) },
+    { step: 4, label: "Length", value: t(2) ? `${s.lengthInches}"` : base(`${s.lengthInches}"`), chosen: t(2) },
+    { step: 5, label: "Colour", value: t(3) ? s.colour : base(s.colour), chosen: t(3) },
+    { step: 6, label: "Highlights", value: s.highlights ?? later, chosen: s.highlights != null },
+    { step: 7, label: "Base & cap", value: s.base ? [s.base, ...extras(s)].join(" · ") : extras(s).length ? `${later} · ${extras(s).join(" · ")}` : later, chosen: s.base != null },
+    { step: 8, label: "Density", value: s.density ?? later, chosen: s.density != null },
+    { step: 9, label: "Cap size", value: s.capSize ?? later, chosen: s.capSize != null },
+  ];
+}
+
+const pick = <T extends string>(v: unknown, allowed: readonly T[]): T | null =>
+  typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : null;
+
+/** Server-side guard: keep only known keys with allowed values (anything else
+ *  falls back to the house base / unset). Never trust a client payload. */
+export function sanitizeSelections(input: unknown): Selections {
+  const o = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const len = Number(o.lengthInches);
+  const touched = Array.isArray(o.touched)
+    ? [...new Set(o.touched.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 8))]
+    : [];
+  return {
+    journeyType: o.journeyType === "fashion" || o.journeyType === "medical" ? o.journeyType : null,
+    skinTone: pick(o.skinTone, skinTones.map((x) => x.name)) ?? defaultSelections.skinTone,
+    texture: pick(o.texture, textures) ?? defaultSelections.texture,
+    lengthInches: Number.isFinite(len) && len >= 8 && len <= 30 ? Math.round(len) : defaultSelections.lengthInches,
+    colour: pick(o.colour, colours.map((x) => x.name)) ?? defaultSelections.colour,
+    highlights: pick(o.highlights, highlightOptions),
+    base: pick(o.base, baseOptions),
+    siliconeStrips: o.siliconeStrips === true,
+    gluelessBand: o.gluelessBand === true,
+    medicalCap: o.medicalCap === true,
+    density: pick(o.density, densityOptions),
+    capSize: pick(o.capSize, capSizeOptions),
+    touched,
+  };
 }

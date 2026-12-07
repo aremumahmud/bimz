@@ -37,6 +37,9 @@ export type CatalogProduct = {
   length?: string;
   meta?: string;
   images: string[];
+  /** Raw Shopify tags + product type — used by the shop search/filter engine. */
+  tags?: string[];
+  productType?: string;
   options?: ProductOption[];
   variants?: ProductVariant[];
   // medical editorial extras (from bimz metafields)

@@ -18,6 +18,11 @@ export async function GET() {
       length: p.length,
       meta: p.meta,
       image: p.images[0] ?? null,
+      // extra facets for the shared search engine (lib/shopSearch)
+      tags: p.tags ?? [],
+      productType: p.productType ?? null,
+      options: p.options ?? [],
+      availableForSale: p.availableForSale ?? true,
     }));
     return NextResponse.json({ products: index });
   } catch (e) {

@@ -67,6 +67,11 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         setDrawerOpen(true);
         return;
       }
+      if (href === "#search") {
+        e.preventDefault();
+        setSearchOpen(true);
+        return;
+      }
       if (href === "#close") {
         e.preventDefault();
         setDrawerOpen(false);
@@ -94,9 +99,15 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     return <><IdleTimeout /><main className="bare">{children}</main></>;
   }
 
+  // v5 pages (home + the two shop collections) render their own masthead and
+  // footer, so the shared topline/header and footer stack are skipped there.
+  const V5_ROUTES = ["/", "/medical", "/fashion", "/builder", "/consult"];
+  const home = V5_ROUTES.includes(pathname);
+
   return (
     <>
       <IdleTimeout />
+      {!home && (<>
       <div className="topline">
         <div className="wrap">
           <span>Now in Frisco, Texas</span>
@@ -153,15 +164,18 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      </>)}
 
       {children}
 
-      {/* Shared footer chrome */}
+      {/* Shared footer chrome (the v5 home page renders its own) */}
+      {!home && (<>
       <Insider />
       <FilmReel />
       <Prefoot />
       <Contact />
       <Footer />
+      </>)}
 
       {/* Search overlay */}
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />

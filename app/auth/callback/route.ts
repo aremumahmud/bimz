@@ -7,7 +7,9 @@ export const runtime = "nodejs";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") || "/profile";
+  // Only same-site paths: an absolute URL here would make this an open redirect.
+  const raw = url.searchParams.get("next") || "/profile";
+  const next = raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/profile";
   if (code) {
     const supabase = await createClient();
     await supabase.auth.exchangeCodeForSession(code);

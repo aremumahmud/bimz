@@ -28,7 +28,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import AuthGate from "@/components/AuthGate";
-import Masthead from "@/components/v5/Masthead";
+import ShopHero from "@/components/shop/ShopHero";
 import { Footer } from "@/components/v5/HomeClose";
 
 /* Custom wig builder — v5 canvas design. QUOTE REQUEST ONLY:
@@ -74,7 +74,7 @@ function Step({ n, title, hint, done, children }: { n: number; title: string; hi
   return (
     <section className={`v5-bstep${done ? " is-done" : ""}`} id={`step-${n}`} aria-labelledby={`step-${n}-title`}>
       <div className="v5-bstep-head">
-        <span className="v5-bstep-n v5tnum">Nº {String(n).padStart(2, "0")}</span>
+        <span className="v5-bstep-n v5tnum">{String(n).padStart(2, "0")}</span>
         <div>
           <h2 id={`step-${n}-title`}>{title}</h2>
           {hint ? <p>{hint}</p> : null}
@@ -217,25 +217,13 @@ export default function WigBuilder() {
   return (
     <>
       <section className="view v5page v5-builder">
-        {/* ---------- masthead + title band ---------- */}
-        <section className="v5hero v5hero-solid">
-          <Masthead />
-          <div className="v5wrap v5-shophero">
-            <div className="v5-shophero-copy">
-              <span className="v5eyebrow">The Atelier · Bimz live builder</span>
-              <h1 className="v5h1 v5-shophero-title">Build your wig, one choice at a time.</h1>
-              <p className="v5lede">
-                We start from our house base — natural 1B, silky straight, 14&quot; — and you add to it.
-                Review your choices, then request an estimate — no payment and no checkout; nothing
-                is confirmed until we speak.
-              </p>
-            </div>
-            <div className="v5-shophero-count">
-              <span className="v5tnum">{s.touched.length}/{STEP_COUNT}</span>
-              <span>choices made</span>
-            </div>
-          </div>
-        </section>
+        {/* ---------- masthead + banner (same as the shop pages) ---------- */}
+        <ShopHero
+          crumb="Build your wig"
+          eyebrow="The Atelier · Bimz live builder"
+          title="Build your wig, one choice at a time."
+          lede={`We start from our house base — natural 1B, silky straight, 14" — and you add to it. Review your choices, then request an estimate — no payment and no checkout; nothing is confirmed until we speak.`}
+        />
 
         {/* ---------- sticky step rail ---------- */}
         <nav className="v5-shopbar v5-brail" aria-label="Builder steps">
@@ -376,10 +364,10 @@ export default function WigBuilder() {
               </div>
             </Step>
 
-            {/* ---------- Nº 10 review & request an estimate ---------- */}
+            {/* ---------- 10 · review & request an estimate ---------- */}
             <section className="v5-bstep v5-breview" id="review" aria-labelledby="review-title">
               <div className="v5-bstep-head">
-                <span className="v5-bstep-n v5tnum">Nº 10</span>
+                <span className="v5-bstep-n v5tnum">10</span>
                 <div>
                   <h2 id="review-title">Review &amp; request an estimate</h2>
                   <p>Check your design, add your details, and we&apos;ll send you a quote. Nothing is charged and nothing is confirmed until we speak.</p>

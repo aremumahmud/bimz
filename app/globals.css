@@ -4869,3 +4869,7 @@ header.nav .logo{padding-inline:8px}
 @media (max-width:560px){.v5-grid-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}.v5-card-name{font-size:14px}}
 .v5-moments-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:900px){.v5-moments-3{grid-template-columns:1fr}}
+/* step numbers are now just "01"…"10": narrower column, options aligned under the title */
+.v5-bstep-n{min-width:1.5em}
+.v5-bstep-body{padding-left:calc(clamp(28px,2.6vw,38px) * 1.5 + 18px)}
+@media (max-width:640px){.v5-bstep-body{padding-left:0}}

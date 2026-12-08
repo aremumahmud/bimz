@@ -23,11 +23,12 @@ export default function Page() {
   return (
     <section className="view v5page">
       <HomeHero />
-      <Ticker />
+       <Ticker />
+      {/* <Colours /> */}
+      <Collection />
+     
       <PromiseChapter />
       <Fitting />
-      <Colours />
-      <Collection />
       <FindMyHair />
       <ConsultChoice />
       <MedicalSupport />

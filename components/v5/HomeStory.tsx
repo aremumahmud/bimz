@@ -16,7 +16,7 @@ import {
 } from "@hugeicons/core-free-icons";
 
 /* Home sections ported from the "v5" frame of the Bimz design canvas
-   (ticker → Chapter I–IV, collection, guide and medical bands). Static,
+   (colours + collection under the hero, ticker, Chapters I–III, guide and medical bands). Static,
    server-rendered; real routes and /public images replace canvas placeholders. */
 
 const Arrow = () => <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />;
@@ -126,7 +126,7 @@ export function Fitting() {
   );
 }
 
-/* ---------------- Chapter III — The Colours ---------------- */
+/* ---------------- The Colours (sits directly under the hero) ---------------- */
 const SHADES = [
   { code: "HC-01", name: "Jet Black", note: "Always, for everyone", bg: "#18191C", fg: "#EDEDED" },
   { code: "HC-02", name: "Espresso", note: "Soft dark brown", bg: "#2A1A14", fg: "#F3E8E2" },
@@ -143,7 +143,7 @@ export function Colours() {
     <section className="v5wrap v5-section v5-stack-48">
       <div className="v5-rowhead">
         <div className="v5-stack-18" style={{ maxWidth: 760 }}>
-          <span className="v5-eyebrow v5-muted">Chapter III — The Colours</span>
+          <span className="v5-eyebrow v5-muted">The Colours</span>
           <h2 className="v5-h2">Your shade, matched to you.</h2>
         </div>
         <p className="v5-rowhead-note v5-muted">
@@ -181,15 +181,26 @@ const BIG = [
   { href: "/fashion", img: "/images/fashion-burgundy.jpg", alt: "Burgundy body-wave fashion wig", name: "Fashion", pos: "50% 20%", grow: 5 },
 ];
 const SMALL = [
-  { href: "/fashion?c=Toppers#fash-shop", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair topper", name: "Toppers" },
-  { href: "/builder", img: "/images/coll-custom.jpg", alt: "Custom wig on a mannequin beside the model wearing it", name: "Custom" },
-  { href: "/fashion", img: "/images/coll-wigs.jpg", alt: "Fashion wig", name: "Fashion wigs" },
   { href: "/medical", img: "/images/path-medical.jpg", alt: "Medical wig fitting", name: "Medical wigs" },
-];
+
+  { href: "/fashion?c=Toppers#fash-shop", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair topper", name: "Toppers" },
+    { href: "/fashion", img: "/images/coll-wigs.jpg", alt: "Fashion wig", name: "Fashion wigs" },
+  { href: "/builder", img: "/images/coll-custom.jpg", alt: "Custom wig on a mannequin beside the model wearing it", name: "Custom" }
+
+  ];
 
 export function Collection() {
   return (
-    <section id="collection" className="v5wrap v5-collection">
+    <section id="collection" className="v5wrap v5-collection" aria-labelledby="collection-title">
+      <div className="v5-rowhead v5-coll-head">
+        <div className="v5-stack-18" style={{ maxWidth: 760 }}>
+          <span className="v5-eyebrow v5-muted">The Collection</span>
+          <h2 id="collection-title" className="v5-h2">Shop by what brought you here.</h2>
+        </div>
+        <Link href="/fashion" className="v5ul v5-textlink v5-inline-icon">
+          Shop all hair <Arrow />
+        </Link>
+      </div>
       <div className="v5-coll-big">
         {BIG.map((c) => (
           <Link key={c.name} href={c.href} className="v5-tile v5-coll-card" style={{ flexGrow: c.grow }}>
@@ -300,7 +311,7 @@ export function MedicalSupport() {
   );
 }
 
-/* ---------------- Chapter IV — The Cap Lab ---------------- */
+/* ---------------- Chapter III — The Cap Lab ---------------- */
 const CAPS = [
   { icon: Shield01Icon, base: "Lace front", looks: "A seamless, natural hairline", best: "Everyday wear, off-the-face styles", care: "Gentle wash; condition mid-lengths to ends" },
   { icon: ViewIcon, base: "Full lace", looks: "Parts and lifts anywhere, like scalp", best: "Updos, ponytails, total versatility", care: "Handle the lace with care; store on a form" },
@@ -312,7 +323,7 @@ export function CapLab() {
   return (
     <section className="v5wrap v5-section v5-caplab">
       <div className="v5-caplab-copy">
-        <span className="v5-eyebrow v5-muted">Chapter IV — The Cap Lab</span>
+        <span className="v5-eyebrow v5-muted">Chapter III — The Cap Lab</span>
         <h2 className="v5-h2-md">Know what you&apos;re wearing.</h2>
         <p className="v5-muted">
           The cap decides everything — how it sits, how it breathes, how invisible the hairline looks.

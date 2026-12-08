@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowUpRight01Icon, HealthIcon, FavouriteIcon, Store01Icon, SparklesIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, HealthIcon, FavouriteIcon, SparklesIcon } from "@hugeicons/core-free-icons";
 import GuideQuiz from "@/components/guide/GuideQuiz";
-import { getProductsByCategory } from "@/lib/catalog";
+import Masthead from "@/components/v5/Masthead";
+import { Footer } from "@/components/v5/HomeClose";
+import { getProductsByCategory, formatPrice } from "@/lib/catalog";
+
+/* Find My Hair — v5 canvas design: masthead + title band, the quiz card with
+   a "real conversation" aside, then real medical pieces from Shopify. */
 
 const REASSURE = [
   { icon: FavouriteIcon, label: "Compassionate, judgment-free support" },
@@ -11,38 +16,42 @@ const REASSURE = [
 ];
 
 export default async function GuideView() {
-  // Feature REAL medical products so the links always resolve (no invented handles
-  // that 404). Shows what's actually in the medical collection, up to four, and
-  // fills out automatically as more are designated medical.
+  // Feature REAL medical products so the links always resolve (no invented handles).
   const meds = await getProductsByCategory("medical").catch(() => []);
-  const featured = meds
-    .filter((p) => p.availableForSale !== false)
-    .slice(0, 4)
-    .map((p) => ({ href: `/product/${p.slug}`, img: p.images[0] || "/images/img-003.jpg", n: p.name, m: "Possible match" }));
+  const featured = meds.filter((p) => p.availableForSale !== false && p.images[0]).slice(0, 4);
 
   return (
-    <section className="view">
-      <div className="wrap gqx-intro">
-        <div className="crumb">
-          <Link href="/">Home</Link> &nbsp;/&nbsp; Find My Hair
+    <section className="view v5page">
+      <section className="v5hero v5hero-solid">
+        <Masthead />
+        <div className="v5wrap v5-shophero">
+          <div className="v5-shophero-copy">
+            <nav aria-label="Breadcrumb" className="v5-crumb">
+              <Link className="v5ul" href="/">Home</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Find My Hair</span>
+            </nav>
+            <span className="v5eyebrow">Find My Hair · About a minute</span>
+            <h1 className="v5h1 v5-shophero-title v5-guide-title">A few gentle questions. A more confident you.</h1>
+            <p className="v5lede">
+              Tell us a little about what you&apos;re looking for and we&apos;ll point you to the right
+              place — everyday luxury or hair-loss support, in about a minute.
+            </p>
+          </div>
         </div>
-        <div className="eyebrow">Find My Hair</div>
-        <h1>A few gentle questions. A more confident you.</h1>
-        <p>
-          Tell us a little about what you&apos;re looking for and we&apos;ll point you to the right
-          place — everyday luxury or hair-loss support, in about a minute.
-        </p>
-      </div>
+      </section>
 
-      <div className="wrap gqx-layout">
+      <section className="v5wrap v5-section v5-guide">
         <GuideQuiz />
 
-        <aside className="gqx-aside">
-          <div className="gqx-aside-media">
-            <img src="/images/guide-band.jpg" alt="A consultation at the Bimz studio" />
-          </div>
-          <div className="gqx-aside-body">
-            <h3>Prefer a real conversation?</h3>
+        <aside className="v5-guide-aside">
+          <figure className="v5-guide-pic">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/guide-band.jpg" alt="A consultation at the Bimz Hair studio" />
+          </figure>
+          <div className="v5-guide-aside-body">
+            <span className="v5-eyebrow v5-accent">Prefer a real conversation?</span>
+            <h2>Talk it through with us.</h2>
             <p>
               Our team is here to listen and help you find the right piece — in our Frisco studio or
               virtually, whatever feels best.
@@ -50,50 +59,54 @@ export default async function GuideView() {
             <ul>
               {REASSURE.map((r) => (
                 <li key={r.label}>
-                  <span aria-hidden="true">
-                    <HugeiconsIcon icon={r.icon} size={16} strokeWidth={1.7} />
-                  </span>
+                  <HugeiconsIcon icon={r.icon} size={16} strokeWidth={1.7} />
                   {r.label}
                 </li>
               ))}
             </ul>
-            <Link className="gqx-aside-btn" href="/booking">
-              Book a personal consultation
-              <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />
+            <Link className="v5btn v5btn-light" href="/booking">
+              Book a personal consultation <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
             </Link>
-            <span className="script">You&apos;re in good hands ♡</span>
           </div>
         </aside>
-      </div>
+      </section>
 
       {featured.length > 0 ? (
-        <div className="wrap section">
-          <div className="section-head left">
-            <div>
-              <div className="eyebrow">Featured solutions</div>
-              <h2>Pieces our clients start with</h2>
-            </div>
-            <Link href="/medical#med-shop" className="gqx-viewall">
-              View all medical wigs
-              <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />
-            </Link>
-          </div>
-          <div className="gqx-featured">
-            {featured.map((f) => (
-              <Link className="gqx-feat" href={f.href} key={f.href}>
-                <div className="gqx-feat-media">
-                  <img src={f.img} alt={f.n} />
-                  <span className="gqx-feat-badge" aria-hidden="true">
-                    <HugeiconsIcon icon={Store01Icon} size={16} strokeWidth={1.7} />
-                  </span>
-                </div>
-                <span className="gqx-feat-n">{f.n}</span>
-                <span className="gqx-feat-m">{f.m}</span>
+        <section className="v5-band v5-band-paper2">
+          <div className="v5wrap v5-section v5-stack-40">
+            <div className="v5-rowhead">
+              <div className="v5-stack-18">
+                <span className="v5-eyebrow v5-muted">Featured solutions</span>
+                <h2 className="v5-h2-sm">Pieces our clients start with.</h2>
+              </div>
+              <Link href="/medical#med-shop" className="v5ul v5-textlink v5-inline-icon">
+                View all medical wigs <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
               </Link>
-            ))}
+            </div>
+            <div className="v5-products">
+              {featured.map((p) => (
+                <div key={p.slug} className="v5-product">
+                  <Link href={`/product/${p.slug}`} className="v5-tile v5-product-pic">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="v5-lift" src={p.images[0]} alt={p.name} loading="lazy" />
+                    <span className="v5-tag v5-tag-accent">Medical</span>
+                  </Link>
+                  <div className="v5-product-meta">
+                    <div>
+                      <span className="v5-product-kicker">Medical</span>
+                      <Link href={`/product/${p.slug}`} className="v5-product-name">{p.name}</Link>
+                      {p.length ? <span className="v5-product-sub">{p.length}</span> : null}
+                    </div>
+                    <span className="v5-product-price v5tnum">{formatPrice(p.price, p.currency)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </section>
       ) : null}
+
+      <Footer />
     </section>
   );
 }

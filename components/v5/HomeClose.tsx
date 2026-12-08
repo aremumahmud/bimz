@@ -18,11 +18,11 @@ import {
   NewTwitterIcon,
 } from "@hugeicons/core-free-icons";
 
-/* Closing home sections ported from the "v5" canvas frame: Chapter V (origin),
+/* Closing home sections ported from the "v5" canvas frame: Chapter IV (origin),
    the journal, consultations, contact and the giant-wordmark footer. Facts,
    links and contact details are the site's real ones. */
 
-/* ---------------- Chapter V — Origin ---------------- */
+/* ---------------- Chapter IV — Origin ---------------- */
 const BELIEFS = [
   "Only 100% human hair, so it behaves like your own.",
   "Private, unhurried fittings — medical or fashion.",
@@ -39,7 +39,7 @@ export function Origin() {
           <span className="v5-origin-tag v5tnum">OAKVILLE → FRISCO, TX</span>
         </div>
         <div className="v5-split-copy v5-gap-28">
-          <span className="v5-eyebrow v5-muted">Chapter V — Origin</span>
+          <span className="v5-eyebrow v5-muted">Chapter IV — Origin</span>
           <h2 className="v5-h2-md">Why we exist.</h2>
           <p className="v5-body-lg v5-muted2">
             Bimz Hair began with Bimpe and a simple frustration: buying a wig for hair loss

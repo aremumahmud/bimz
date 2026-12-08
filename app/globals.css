@@ -4641,3 +4641,64 @@ header.nav .logo{padding-inline:8px}
 @media (max-width:560px){.v5-dtimeline{grid-template-columns:repeat(2,minmax(0,1fr))}.v5-dtimeline li:nth-child(even)::before{display:none}.v5-dstats dd{font-size:18px}}
 /* grid items default to min-width:auto — let the scrolling pill bar and cards shrink to the column */
 .v5-dash>*,.v5-dgrid>*{min-width:0}
+
+/* =====================================================================
+   v5 Find My Hair (/guide)
+   ===================================================================== */
+.v5-guide{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(24px,3vw,48px);align-items:start}
+.v5-gq{display:flex;flex-direction:column;gap:22px;padding:clamp(22px,3vw,40px);border-radius:28px;background:var(--v5-paper2);border:1px solid var(--v5-sand);min-width:0}
+.v5-gq-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.v5-gq-progress{display:flex;gap:6px;flex:1;min-width:160px;max-width:320px}
+.v5-gq-progress span{flex:1;height:5px;border-radius:999px;background:var(--v5-sand);transition:background-color .35s ease}
+.v5-gq-progress span.done{background:var(--v5-ink)}
+.v5-gq-progress span.now{background:var(--v5-accent)}
+.v5-gq-step{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--v5-muted)}
+.v5-gq-q,.v5-gq-result{display:flex;flex-direction:column;gap:12px}
+@media (prefers-reduced-motion:no-preference){.v5-gq-q,.v5-gq-result{animation:v5in .45s cubic-bezier(.2,.7,.2,1) both}}
+.v5-gq h2{font-weight:900;font-size:clamp(28px,3vw,44px);line-height:1.02;letter-spacing:-.04em;outline:none}
+.v5-gq-hint{font-size:15.5px;color:var(--v5-muted);line-height:1.55}
+.v5-gq-opts{display:flex;flex-direction:column;border-top:1px solid var(--v5-sand);margin-top:8px}
+.v5-gq-opts li{border-bottom:1px solid var(--v5-sand)}
+.v5-gq-opts button{width:100%;display:flex;align-items:center;gap:16px;padding:18px 6px;border:0;background:transparent;font:inherit;color:var(--v5-ink);text-align:left;cursor:pointer;border-radius:14px;transition:background-color .2s ease}
+.v5-gq-opts button:hover{background:var(--v5-paper3)}
+.v5-gq-opts button:hover .v5-arrowdot{transform:translateX(4px)}
+.v5-gq-opts button:focus-visible{outline:2px solid var(--v5-accent-ink);outline-offset:2px}
+.v5-gq-n{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--v5-accent-ink);min-width:22px}
+.v5-gq-ic{width:42px;height:42px;border-radius:999px;background:var(--v5-paper3);color:var(--v5-accent-ink);display:grid;place-items:center;flex:none}
+.v5-gq-tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.v5-gq-tx b{font-size:17px;letter-spacing:-.01em}
+.v5-gq-tx span{font-size:14px;color:var(--v5-muted);line-height:1.45}
+.v5-gq-result{padding:clamp(22px,2.6vw,34px);border-radius:22px;background:var(--v5-ink);color:var(--v5-on)}
+.v5-gq-result>svg{color:var(--v5-accent)}
+.v5-gq-result h2{color:#fff}
+.v5-gq-result p{font-size:16px;line-height:1.6;color:var(--v5-on2);max-width:56ch}
+.v5-gq-save{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--v5-line3);background:transparent;font:inherit;font-size:14.5px;font-weight:700;color:var(--v5-on);cursor:pointer}
+.v5-gq-save.on{border-color:var(--v5-accent);color:var(--v5-accent)}
+.v5-gq-alt{color:var(--v5-on2)!important;font-size:14px;align-self:flex-start}
+.v5-gq-foot{display:flex;justify-content:space-between;gap:12px;padding-top:4px}
+.v5-gq-link{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font:inherit;font-size:14px;font-weight:700;color:var(--v5-muted2);cursor:pointer}
+.v5-gq-link:hover{color:var(--v5-ink)}
+.v5-guide-aside{position:sticky;top:24px;border-radius:28px;overflow:hidden;background:var(--v5-ink);color:var(--v5-on)}
+.v5-guide-pic{margin:0;aspect-ratio:4/3;overflow:hidden}
+.v5-guide-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.v5-guide-aside-body{display:flex;flex-direction:column;gap:14px;padding:clamp(22px,2.4vw,30px)}
+.v5-guide-aside-body h2{font-weight:900;font-size:clamp(24px,2.2vw,32px);letter-spacing:-.035em;line-height:1.05;color:#fff}
+.v5-guide-aside-body p{font-size:15px;line-height:1.6;color:var(--v5-on2)}
+.v5-guide-aside-body ul{display:flex;flex-direction:column;gap:10px}
+.v5-guide-aside-body li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--v5-on)}
+.v5-guide-aside-body li svg{color:var(--v5-accent)}
+.v5-guide-aside-body .v5btn{align-self:flex-start;margin-top:6px}
+@media (max-width:960px){
+  .v5-guide{grid-template-columns:1fr}
+  .v5-guide-aside{position:static}
+}
+@media (max-width:560px){.v5-gq-n{display:none}.v5-gq-opts button{padding:16px 4px;gap:12px}}
+/* quiz page: keep the hero compact so the first question sits above the fold */
+.v5-guide-title{font-size:clamp(38px,4.4vw,68px);line-height:.95;max-width:16ch}
+.v5hero:has(.v5-guide-title) .v5-shophero{padding-top:clamp(20px,2.6vw,36px);padding-bottom:clamp(28px,3vw,44px)}
+.v5hero:has(.v5-guide-title) + .v5-guide{padding-top:clamp(32px,3.4vw,52px)}
+/* collection heading: a little more air above the cards than the 16px card gap */
+.v5-coll-head{margin-bottom:24px}
+/* own top padding unless it follows a padded section (e.g. The Colours) */
+.v5-collection{padding-top:clamp(48px,5vw,72px)}
+.v5-section + .v5-collection{padding-top:0}

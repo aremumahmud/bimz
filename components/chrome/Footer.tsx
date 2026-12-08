@@ -14,7 +14,8 @@ const COLUMNS = [
     links: [
       { label: "All Wigs", href: "/fashion" },
       { label: "Custom Wigs", href: "/builder" },
-      { label: "Toppers", href: "/fashion?c=Toppers#fash-shop" },
+      { label: "Toppers", href: "/toppers" },
+      { label: "Accessories", href: "/accessories" },
       { label: "Medical Wigs", href: "/medical" },
       { label: "Rent a Wig", href: "/rental" },
     ],

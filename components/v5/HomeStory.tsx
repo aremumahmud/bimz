@@ -183,7 +183,7 @@ const BIG = [
 const SMALL = [
   { href: "/medical", img: "/images/path-medical.jpg", alt: "Medical wig fitting", name: "Medical wigs" },
 
-  { href: "/fashion?c=Toppers#fash-shop", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair topper", name: "Toppers" },
+  { href: "/toppers", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair topper", name: "Toppers" },
     { href: "/fashion", img: "/images/coll-wigs.jpg", alt: "Fashion wig", name: "Fashion wigs" },
   { href: "/builder", img: "/images/coll-custom.jpg", alt: "Custom wig on a mannequin beside the model wearing it", name: "Custom" }
 

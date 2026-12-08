@@ -191,7 +191,8 @@ const COLUMNS = [
     links: [
       { label: "All wigs", href: "/fashion" },
       { label: "Medical wigs", href: "/medical" },
-      { label: "Toppers", href: "/fashion?c=Toppers#fash-shop" },
+      { label: "Toppers", href: "/toppers" },
+      { label: "Accessories", href: "/accessories" },
       { label: "Custom wigs", href: "/builder" },
       { label: "Rent a wig", href: "/rental" },
     ],

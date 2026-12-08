@@ -5,6 +5,7 @@ import GuideQuiz from "@/components/guide/GuideQuiz";
 import Masthead from "@/components/v5/Masthead";
 import { Footer } from "@/components/v5/HomeClose";
 import { getProductsByCategory, formatPrice } from "@/lib/catalog";
+import { deriveAttrs } from "@/lib/shopSearch";
 
 /* Find My Hair — v5 canvas design: masthead + title band, the quiz card with
    a "real conversation" aside, then real medical pieces from Shopify. */
@@ -18,7 +19,8 @@ const REASSURE = [
 export default async function GuideView() {
   // Feature REAL medical products so the links always resolve (no invented handles).
   const meds = await getProductsByCategory("medical").catch(() => []);
-  const featured = meds.filter((p) => p.availableForSale !== false && p.images[0]).slice(0, 4);
+  // Wigs only — the medical category also holds toppers and accessories.
+  const featured = meds.filter((p) => p.availableForSale !== false && p.images[0] && deriveAttrs(p).kind === "Wigs").slice(0, 4);
 
   return (
     <section className="view v5page">

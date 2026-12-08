@@ -12,7 +12,7 @@ import type { CatalogProduct } from "@/lib/catalog";
    inch sizes, "under $1500") with multi-select facets and live facet counts.
    ============================================================================ */
 
-export type FacetKey = "kind" | "length" | "texture" | "style" | "colour" | "lace" | "cap" | "price";
+export type FacetKey = "kind" | "length" | "texture" | "style" | "colour" | "lace" | "cap" | "base" | "price";
 
 export type FacetDef = { key: FacetKey; label: string; options: string[] };
 
@@ -24,6 +24,8 @@ export const FACETS: FacetDef[] = [
   { key: "colour", label: "Colour", options: ["Black", "Brown", "Auburn & red", "Blonde", "Grey", "Highlights", "Fashion colour"] },
   { key: "lace", label: "Lace & base", options: ["Closure", "Frontal", "Full lace", "Swiss lace", "Silk base", "Tape-in", "Machine weft"] },
   { key: "cap", label: "Cap size", options: ["X-Small", "Small", "Medium", "Large"] },
+  // Toppers: the size of the base (coverage area), read from the title.
+  { key: "base", label: "Base size", options: ["Small", "Medium", "Large"] },
   { key: "price", label: "Price", options: ["Under $500", "$500–$1,000", "$1,000–$2,000", "$2,000+", "By consultation"] },
 ];
 
@@ -47,6 +49,7 @@ export type Attrs = {
   colour: string[];
   lace: string[];
   cap: string[];
+  base: string[];
   price: string[];
   inStock: boolean;
   nameTokens: string[];
@@ -190,6 +193,13 @@ function deriveCaps(p: CatalogProduct): string[] {
   return FACETS.find((f) => f.key === "cap")!.options.filter((o) => out.has(o));
 }
 
+/** Topper base size ("16 Inches Small Topper", "Swiss Lace … - Medium"). */
+function deriveBase(kind: string, name: string): string[] {
+  if (kind !== "Toppers") return [];
+  const m = name.match(/\b(small|medium|large)\b/);
+  return m ? [m[1][0].toUpperCase() + m[1].slice(1)] : [];
+}
+
 function derivePrice(p: CatalogProduct): string[] {
   const v = p.price;
   if (v == null || !Number.isFinite(v)) return ["By consultation"];
@@ -223,6 +233,7 @@ export function deriveAttrs(p: CatalogProduct): Attrs {
     colour: deriveColour(primary),
     lace: deriveLace(`${primary} ${optionText}`, kind),
     cap: deriveCaps(p),
+    base: deriveBase(kind, name),
     price: derivePrice(p),
     inStock: p.availableForSale !== false,
     nameTokens: tokenize(name),
@@ -496,7 +507,7 @@ export function search(index: Indexed[], state: SearchState): SearchResult {
 
 const PARAM: Record<FacetKey, string> = {
   kind: "type", length: "length", texture: "texture", style: "style",
-  colour: "colour", lace: "lace", cap: "cap", price: "price",
+  colour: "colour", lace: "lace", cap: "cap", base: "base", price: "price",
 };
 
 export function stateToParams(state: SearchState): URLSearchParams {

@@ -21,10 +21,9 @@ import { useAuth } from "@/context/AuthContext";
 const NAV = [
   { href: "/medical", label: "Medical", match: "/medical" },
   { href: "/fashion", label: "Fashion", match: "/fashion" },
-  { href: "/fashion?type=Toppers", label: "Toppers", match: null },
+  { href: "/toppers", label: "Toppers", match: "/toppers" },
+  { href: "/accessories", label: "Accessories", match: "/accessories" },
   { href: "/builder", label: "Custom", match: "/builder" },
-  { href: "/consult", label: "Consultations", match: "/consult" },
-  { href: "/#bimz-experience", label: "Our story", match: null },
 ];
 
 export default function Masthead() {

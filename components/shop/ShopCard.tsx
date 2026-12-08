@@ -93,21 +93,16 @@ export default function ShopCard({ p, a }: { p: CatalogProduct; a: Attrs }) {
             </span>
           )}
         </Link>
-        <span className="v5-card-tags">
-          {soldOut ? <span className="v5-tag v5-tag-ink">Sold out</span> : null}
-          {a.length[0] && a.kind !== "Accessories" ? <span className="v5-tag v5-tag-paper">{a.length[0]}</span> : null}
-          {a.kind === "Toppers" ? <span className="v5-tag v5-tag-accent">Topper</span> : null}
-        </span>
+        {soldOut ? (
+          <span className="v5-card-tags"><span className="v5-tag v5-tag-ink">Sold out</span></span>
+        ) : null}
         {action}
       </div>
-      <div className="v5-card-meta">
-        <div>
-          <span className="v5-product-kicker">{p.category === "medical" ? "Medical" : a.kind === "Wigs" ? "Fashion" : a.kind}</span>
-          <Link href={href} className="v5-product-name">{p.name}</Link>
-          {detail ? <span className="v5-product-sub">{detail}</span> : null}
-        </div>
-        <span className="v5-product-price v5tnum">
-          {multi && p.price != null ? <small>From</small> : null}
+      <div className="v5-card-body">
+        <Link href={href} className="v5-card-name">{p.name}</Link>
+        {detail ? <span className="v5-card-detail">{detail}</span> : null}
+        <span className="v5-card-price v5tnum">
+          {multi && p.price != null ? <small>From </small> : null}
           {formatPrice(p.price, p.currency)}
         </span>
       </div>

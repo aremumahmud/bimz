@@ -10,13 +10,24 @@ import {
   TruckDeliveryIcon,
   InformationCircleIcon,
   CheckmarkCircle02Icon,
+  Calendar03Icon,
+  CustomerSupportIcon,
+  ArrowRight02Icon,
 } from "@hugeicons/core-free-icons";
 import type { CatalogProduct, ProductVariant } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import { deriveAttrs } from "@/lib/shopSearch";
 import AddToCart from "@/components/cart/AddToCart";
 import SaveButton from "@/components/SaveButton";
 import { useClient } from "@/context/ClientContext";
 import { readiness } from "@/lib/formStatus";
+import Masthead from "@/components/v5/Masthead";
+import { Footer } from "@/components/v5/HomeClose";
+
+/* Product page — v5 canvas design. Variant selection, cart, save, booking and
+   the medical intake/consent prompt behave as before. Adds the Shopify
+   description, title-derived details (exact length, texture, lace, colour) and
+   related pieces. Internal catalogue-matching notes are never shown. */
 
 /** Find the variant whose selectedOptions match the chosen values. */
 function matchVariant(variants: ProductVariant[], chosen: Record<string, string>): ProductVariant | undefined {
@@ -36,12 +47,13 @@ function defaultSelection(product: CatalogProduct): Record<string, string> {
   return sel;
 }
 
-export default function ProductView({ product }: { product: CatalogProduct }) {
+export default function ProductView({ product, related = [] }: { product: CatalogProduct; related?: CatalogProduct[] }) {
   const hasImages = product.images.length > 0;
-  const [big, setBig] = useState(hasImages ? product.images[0] : "");
+  const [bigIdx, setBigIdx] = useState(0);
   const options = product.options ?? [];
   const variants = product.variants ?? [];
   const [chosen, setChosen] = useState<Record<string, string>>(() => defaultSelection(product));
+  const attrs = useMemo(() => deriveAttrs(product), [product]);
 
   const isMedical = product.category === "medical";
   const { profile } = useClient();
@@ -56,6 +68,7 @@ export default function ProductView({ product }: { product: CatalogProduct }) {
   const shownPrice = selectedVariant ? selectedVariant.price : product.price;
   const outOfStock = Boolean(selectedVariant && !selectedVariant.availableForSale);
   const consultOnly = product.price == null && variants.length === 0;
+  const comboMissing = options.length > 0 && !selectedVariant;
 
   const cartItem = {
     slug: product.slug,
@@ -69,170 +82,228 @@ export default function ProductView({ product }: { product: CatalogProduct }) {
     category: product.category,
   };
 
+  // Details: Shopify metafields first, then what the title tells us.
+  const details: { k: string; v: string }[] = [
+    { k: "Hair", v: "100% human hair" },
+    { k: "Length", v: attrs.inches ? `${attrs.inches}″${attrs.length[0] ? ` · ${attrs.length[0]}` : ""}` : product.length ?? "To confirm at fitting" },
+    ...(product.texture ? [{ k: "Texture", v: product.texture }] : attrs.texture.length ? [{ k: "Texture", v: attrs.texture.join(" · ") }] : []),
+    ...(attrs.style.length ? [{ k: "Style", v: attrs.style.join(" · ") }] : []),
+    ...(product.colour ? [{ k: "Colour", v: product.colour }] : []),
+    ...(attrs.lace.length ? [{ k: "Lace & base", v: attrs.lace.join(" · ") }] : []),
+    ...(product.cons ? [{ k: "Construction", v: product.cons }] : []),
+    ...(attrs.cap.length ? [{ k: "Cap sizes", v: attrs.cap.join(" · ") }] : []),
+  ];
+  const description = (product.description ?? "").trim();
+  // Toppers and accessories live in the Medical shop.
+  const crumbLabel = attrs.kind === "Toppers" ? "Toppers" : attrs.kind === "Accessories" ? "Accessories" : isMedical ? "Medical" : "Fashion";
+  const crumbHref = attrs.kind === "Toppers" ? "/toppers" : attrs.kind === "Accessories" ? "/accessories" : isMedical ? "/medical" : "/fashion";
+  // The intake/consent prompt is for made-to-fit medical wigs, not caps or toppers.
+  const needsMedicalForms = isMedical && attrs.kind === "Wigs";
+
   return (
-    <section className="view">
-      <div className="wrap pdx">
-        <div className="crumb">
-          <Link href="/">Home</Link> &nbsp;/&nbsp;{" "}
-          <Link href={isMedical ? "/medical" : "/fashion"}>
-            {isMedical ? "Medical & Hair-Loss Support" : "Fashion & Everyday Hair"}
-          </Link>{" "}
-          &nbsp;/&nbsp; <span>{product.name}</span>
+    <section className="view v5page v5-pd">
+      <section className="v5hero v5hero-solid v5-pd-mast">
+        <Masthead />
+      </section>
+
+      <div className="v5wrap v5-pd-crumbs">
+        <nav aria-label="Breadcrumb" className="v5-crumb v5-crumb-light">
+          <Link className="v5ul" href="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          <Link className="v5ul" href={crumbHref}>{crumbLabel}</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{product.name}</span>
+        </nav>
+      </div>
+
+      <section className="v5wrap v5-pd-grid">
+        {/* ---------- gallery ---------- */}
+        <div className="v5-pd-gallery">
+          <div className="v5-pd-big">
+            {hasImages ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={product.images[bigIdx]} alt={`${product.name} — photo ${bigIdx + 1} of ${product.images.length}`} />
+            ) : (
+              <div className="v5-pd-ph">
+                <HugeiconsIcon icon={Camera01Icon} size={34} strokeWidth={1.3} />
+                <em>Photography coming soon</em>
+              </div>
+            )}
+            <span className="v5-card-tags">
+              {isMedical ? <span className="v5-tag v5-tag-accent">Medical</span> : null}
+              {attrs.length[0] && attrs.kind !== "Accessories" ? <span className="v5-tag v5-tag-paper">{attrs.length[0]}</span> : null}
+            </span>
+          </div>
+          {product.images.length > 1 ? (
+            <div className="v5-pd-thumbs" role="group" aria-label="Product photos">
+              {product.images.map((src, i) => (
+                <button type="button" key={src} aria-pressed={i === bigIdx} onClick={() => setBigIdx(i)} aria-label={`Show photo ${i + 1} of ${product.images.length}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
 
-        <div className="pdx-grid">
-          {/* Gallery */}
-          <div className="pdx-gallery">
-            <div className="pdx-big">
-              {hasImages ? (
-                <img src={big} alt={product.name} />
-              ) : (
-                <div className="pdx-ph">
-                  <HugeiconsIcon icon={Camera01Icon} size={34} strokeWidth={1.3} />
-                  <em>Photography coming soon</em>
-                </div>
-              )}
-              {product.length ? <span className="pdx-len">{product.length}</span> : null}
-            </div>
-            {hasImages && product.images.length > 1 ? (
-              <div className="pdx-thumbs">
-                {product.images.map((src) => (
-                  <button
-                    type="button"
-                    key={src}
-                    className={src === big ? "on" : ""}
-                    onClick={() => setBig(src)}
-                    aria-label="View image"
-                  >
-                    <img src={src} alt="" />
-                  </button>
-                ))}
+        {/* ---------- info ---------- */}
+        <div className="v5-pd-info">
+          <span className="v5-eyebrow v5-muted">{attrs.kind === "Toppers" ? "Topper · Medical & hair-loss" : attrs.kind === "Accessories" ? "Accessory · Medical & hair-loss" : isMedical ? "Medical & hair-loss" : "Fashion wig"}</span>
+          <h1 className="v5-pd-title">{product.name}</h1>
+
+          <p className="v5-pd-price v5tnum">
+            {consultOnly ? (
+              "Priced at consultation"
+            ) : (
+              <>
+                {variants.length > 1 && comboMissing ? <small>From </small> : null}
+                {formatPrice(shownPrice, product.currency)}
+                {variants.length > 1 && !comboMissing ? <small> · for the options selected</small> : null}
+              </>
+            )}
+          </p>
+
+          <p className="v5-pd-lead">
+            {isMedical
+              ? "Fitted to you in the studio or on a video call, with your comfort and scalp sensitivity in mind."
+              : "100% human hair, hand-finished. Try it on and get the fit dialled in at a studio or virtual fitting."}
+          </p>
+
+          {/* Variant options (Type, Cap Size, …) */}
+          {options.map((opt) => (
+            <fieldset className="v5-pd-opt" key={opt.name}>
+              <legend>
+                {opt.name}
+                <span>{chosen[opt.name]}</span>
+              </legend>
+              <div className="v5-pd-opt-row">
+                {opt.values.map((val) => {
+                  // Is there any purchasable variant for this value given the rest of the selection?
+                  const possible = variants.some(
+                    (v) =>
+                      v.selectedOptions.find((o) => o.name === opt.name)?.value === val &&
+                      Object.entries(chosen).every(([k, cv]) => k === opt.name || v.selectedOptions.find((o) => o.name === k)?.value === cv),
+                  );
+                  return (
+                    <button
+                      type="button"
+                      key={val}
+                      className="v5-chip v5-pd-chip"
+                      aria-pressed={chosen[opt.name] === val}
+                      data-unavailable={!possible ? "1" : undefined}
+                      title={!possible ? "Not available with the other options chosen" : undefined}
+                      onClick={() => setChosen((c) => ({ ...c, [opt.name]: val }))}
+                    >
+                      {val}
+                    </button>
+                  );
+                })}
               </div>
-            ) : null}
+              {opt.name.toLowerCase().includes("cap") ? (
+                <Link href="/size-guide" className="v5ul v5-pd-fit">
+                  <HugeiconsIcon icon={RulerIcon} size={14} strokeWidth={1.7} /> Not sure? Find my fit
+                </Link>
+              ) : null}
+            </fieldset>
+          ))}
+
+          {needsMedicalForms ? (
+            <div className={`v5-pd-gate${gate.ready ? " ready" : ""}`}>
+              <HugeiconsIcon icon={gate.ready ? CheckmarkCircle02Icon : InformationCircleIcon} size={18} strokeWidth={1.7} />
+              {gate.ready ? (
+                <span>Your intake and consent are in — we can prepare this piece with you at your consultation.</span>
+              ) : (
+                <span>
+                  Before we make a medical piece, please complete your{" "}
+                  {!gate.f1 ? <Link className="v5ul" href="/intake">intake</Link> : null}
+                  {!gate.f1 && !gate.f2 ? " and " : null}
+                  {!gate.f2 ? <Link className="v5ul" href="/consent">consultation consent</Link> : null} — it only takes a few minutes, and health
+                  questions stay optional.
+                </span>
+              )}
+            </div>
+          ) : null}
+
+          <div className="v5-pd-actions">
+            {outOfStock ? (
+              <button type="button" className="atc full v5-pd-atc" disabled>Sold out</button>
+            ) : comboMissing ? (
+              <button type="button" className="atc full v5-pd-atc" disabled>Unavailable in this combination</button>
+            ) : (
+              <AddToCart item={cartItem} variant="full" className="v5-pd-atc" />
+            )}
+            <SaveButton slug={product.slug} variant="icon" className="v5-pd-save" />
           </div>
+          <Link className="v5-pd-book" href={`/booking?product=${encodeURIComponent(product.slug)}`}>
+            <HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.6} />
+            <span>
+              <b>Book a fitting for this piece</b>
+              <small>In the Frisco studio or by video — free and unhurried.</small>
+            </span>
+            <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
+          </Link>
 
-          {/* Info */}
-          <div className="pdx-info">
-            <div className="pdx-eyebrow" data-cat={product.category}>
-              {isMedical ? "Medical & hair-loss" : product.length}
+          <ul className="v5-pd-assure">
+            <li><HugeiconsIcon icon={ShieldIcon} size={17} strokeWidth={1.6} />Expert fit &amp; colour help</li>
+            <li><HugeiconsIcon icon={TruckDeliveryIcon} size={17} strokeWidth={1.6} />Worldwide shipping</li>
+            <li><HugeiconsIcon icon={CustomerSupportIcon} size={17} strokeWidth={1.6} /><span>Questions? <Link className="v5ul" href="/consult">Personal shopping help</Link></span></li>
+          </ul>
+
+          <dl className="v5-pd-details">
+            {details.map((d) => (
+              <div key={d.k}><dt>{d.k}</dt><dd>{d.v}</dd></div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {description ? (
+        <section className="v5-band v5-band-paper2">
+          <div className="v5wrap v5-section v5-pd-about">
+            <div className="v5-stack-18">
+              <span className="v5-eyebrow v5-muted">About this piece</span>
+              <h2 className="v5-h2-sm">The details.</h2>
             </div>
-            <h1>{product.name}</h1>
-
-            <div className="pdx-price">
-              {variants.length > 1 && !selectedVariant ? "From " : ""}
-              {formatPrice(consultOnly ? null : shownPrice, product.currency)}
-              {product.priceNote ? <span>· {product.priceNote}</span> : null}
+            <div className="v5-pd-desc">
+              {description.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
             </div>
+          </div>
+        </section>
+      ) : null}
 
-            <p className="pdx-lead">
-              {isMedical
-                ? "Fitted to you in the studio or on a video call, with your comfort and scalp sensitivity in mind."
-                : "100% human hair, hand-finished. Try it on and get the fit dialled in at a studio or virtual fitting."}
-            </p>
-
-            <dl className="pdx-specs">
-              {product.colour ? (<><dt>Colour</dt><dd>{product.colour}</dd></>) : null}
-              {product.texture ? (<><dt>Texture</dt><dd>{product.texture}</dd></>) : null}
-              {product.cons ? (<><dt>Construction</dt><dd>{product.cons}</dd></>) : null}
-              {product.meta && !isMedical ? (<><dt>Style</dt><dd>{product.meta}</dd></>) : null}
-              <dt>Hair</dt>
-              <dd>100% human hair</dd>
-              <dt>Length</dt>
-              <dd>{product.length ?? "To confirm at fitting"}</dd>
-            </dl>
-
-            {/* Variant options (Type, Cap Size, …) */}
-            {options.map((opt) => (
-              <div className="pdx-caps" key={opt.name}>
-                <span className="pdx-caps-label">{opt.name}</span>
-                <div className="pdx-caps-row">
-                  {opt.values.map((val) => {
-                    // Is there any purchasable variant for this value given the rest of the selection?
-                    const possible = variants.some(
-                      (v) =>
-                        v.selectedOptions.find((o) => o.name === opt.name)?.value === val &&
-                        Object.entries(chosen).every(
-                          ([k, cv]) => k === opt.name || v.selectedOptions.find((o) => o.name === k)?.value === cv,
-                        ),
-                    );
-                    return (
-                      <button
-                        type="button"
-                        key={val}
-                        className={chosen[opt.name] === val ? "on" : ""}
-                        data-unavailable={!possible ? "1" : undefined}
-                        onClick={() => setChosen((c) => ({ ...c, [opt.name]: val }))}
-                      >
-                        {val}
-                      </button>
-                    );
-                  })}
+      {related.length > 0 ? (
+        <section className="v5wrap v5-section v5-stack-40">
+          <div className="v5-rowhead">
+            <div className="v5-stack-18">
+              <span className="v5-eyebrow v5-muted">You may also like</span>
+              <h2 className="v5-h2-sm">Pieces like this one.</h2>
+            </div>
+            <Link href={crumbHref} className="v5ul v5-textlink v5-inline-icon">
+              Shop all {crumbLabel.toLowerCase()} <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
+            </Link>
+          </div>
+          <div className="v5-products">
+            {related.map((p) => (
+              <div key={p.slug} className="v5-product">
+                <Link href={`/product/${p.slug}`} className="v5-tile v5-product-pic">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="v5-lift" src={p.images[0]} alt={p.name} loading="lazy" />
+                </Link>
+                <div className="v5-product-meta">
+                  <div>
+                    <span className="v5-product-kicker">{p.category === "medical" ? "Medical" : "Fashion"}</span>
+                    <Link href={`/product/${p.slug}`} className="v5-product-name">{p.name}</Link>
+                    {p.length ? <span className="v5-product-sub">{p.length}</span> : null}
+                  </div>
+                  <span className="v5-product-price v5tnum">{formatPrice(p.price, p.currency)}</span>
                 </div>
-                {opt.name.toLowerCase().includes("cap") ? (
-                  <Link href="/size-guide" className="pdx-fit-link">
-                    <HugeiconsIcon icon={RulerIcon} size={14} strokeWidth={1.7} />
-                    Not sure? Find my fit
-                  </Link>
-                ) : null}
               </div>
             ))}
-
-            {isMedical ? (
-              <div className={`pdx-gate${gate.ready ? " ready" : ""}`}>
-                <HugeiconsIcon icon={gate.ready ? CheckmarkCircle02Icon : InformationCircleIcon} size={18} strokeWidth={1.7} />
-                {gate.ready ? (
-                  <span>Your intake and consent are in — we can prepare this piece with you at your consultation.</span>
-                ) : (
-                  <span>
-                    Before we make a medical piece, please complete your{" "}
-                    {!gate.f1 ? <Link href="/intake">intake</Link> : null}
-                    {!gate.f1 && !gate.f2 ? " and " : null}
-                    {!gate.f2 ? <Link href="/consent">consultation consent</Link> : null} — it only takes a few
-                    minutes, and health questions stay optional.
-                  </span>
-                )}
-              </div>
-            ) : null}
-
-            <div className="pdx-actions">
-              {outOfStock ? (
-                <button type="button" className="atc full pdx-atc" disabled>
-                  Sold out
-                </button>
-              ) : (
-                <AddToCart item={cartItem} variant="full" className="pdx-atc" />
-              )}
-              <SaveButton slug={product.slug} variant="full" className="pdx-save" />
-              <Link className="pdx-secondary" href={`/booking?product=${encodeURIComponent(product.slug)}`}>
-                Book a fitting
-              </Link>
-            </div>
-
-            <p className="pdx-help">
-              Not sure if this is the right wig or topper for you? We&apos;re happy to help!{" "}
-              <Link href="/consult">Contact us</Link> for personalized shopping assistance. 💕
-            </p>
-
-            <div className="pdx-assure">
-              <span>
-                <HugeiconsIcon icon={ShieldIcon} size={17} strokeWidth={1.6} />
-                Expert fit &amp; colour help
-              </span>
-              <span>
-                <HugeiconsIcon icon={TruckDeliveryIcon} size={17} strokeWidth={1.6} />
-                Worldwide shipping
-              </span>
-            </div>
-
-            {isMedical && product.match ? (
-              <div className="pdx-rec">
-                <b>{product.conf === "Medium" ? `Possible match: ${product.match}` : product.match}</b>
-                <span>{product.why}</span>
-              </div>
-            ) : null}
           </div>
-        </div>
-      </div>
+        </section>
+      ) : null}
+
+      <Footer />
     </section>
   );
 }

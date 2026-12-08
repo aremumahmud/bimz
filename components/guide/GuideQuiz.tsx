@@ -23,7 +23,7 @@ import {
 
 /* Find My Hair — v5 canvas design. Same question tree as before; results now
    deep-link into the shop's URL filters (e.g. /fashion?length=Short,
-   /fashion?type=Toppers) so an answer lands on a matching view. */
+   /toppers) so an answer lands on a matching view. */
 
 type IconType = typeof FavouriteIcon;
 /** `filter` = query params this answer adds to a shop result link. */
@@ -39,7 +39,7 @@ const QUESTIONS: Record<string, Question> = {
     choices: [
       { label: "Hair loss support", sub: "Medical, alopecia, chemo or thinning", icon: HeartCheckIcon, next: "med_stage" },
       { label: "Everyday beauty", sub: "Wigs and styles for daily wear or occasions", icon: SparklesIcon, next: "fash_need" },
-      { label: "A little extra volume", sub: "Toppers and partial coverage", icon: Layers01Icon, next: "result:fashion", filter: { type: "Toppers" } },
+      { label: "A little extra volume", sub: "Toppers and partial coverage", icon: Layers01Icon, next: "result:toppers", filter: { type: "Toppers" } },
       { label: "I'm not sure yet", sub: "I'd like to talk it through with someone", icon: BubbleChatIcon, next: "result:consult" },
     ],
   },
@@ -72,7 +72,7 @@ const QUESTIONS: Record<string, Question> = {
     choices: [
       { label: "Ready-to-wear wigs", sub: "Shop by length, colour and texture", icon: ShoppingBag02Icon, next: "fash_len", filter: { type: "Wigs" } },
       { label: "Build my own wig", sub: "Choose every detail, then request a quote", icon: Scissor01Icon, next: "result:builder" },
-      { label: "Toppers & volume", sub: "Added fullness, natural results", icon: Layers01Icon, next: "result:fashion", filter: { type: "Toppers" } },
+      { label: "Toppers & volume", sub: "Added fullness, natural results", icon: Layers01Icon, next: "result:toppers", filter: { type: "Toppers" } },
       { label: "Rent for an occasion", sub: "A wedding, a shoot, a try-before-you-buy", icon: CalendarCheckIn01Icon, next: "result:rental" },
       { label: "Help me choose", sub: "A quick consultation with our team", icon: CustomerSupportIcon, next: "result:consult" },
     ],
@@ -93,6 +93,7 @@ const QUESTIONS: Record<string, Question> = {
 const RESULTS: Record<string, Result> = {
   consult: { key: "consult", eyebrow: "Let's talk it through", title: "A free consultation is the easiest next step.", body: "In our Frisco studio or online — whichever feels most comfortable. No pressure, and no wrong questions.", cta: "Book a free consultation", href: "/booking" },
   medical: { key: "medical", eyebrow: "You're in good hands", title: "We'd suggest starting with Medical Support.", body: "Private, judgment-free guidance, comfortable caps, and help with insurance and FSA/HSA. Take your time — nothing here is rushed.", cta: "Enter Medical Support", href: "/medical" },
+  toppers: { key: "toppers", eyebrow: "Added volume", title: "Toppers are made for exactly this.", body: "Human-hair toppers for lift, volume and crown coverage, in Small, Medium and Large bases. A private fitting helps match the base and colour.", cta: "See toppers", href: "/toppers" },
   fashion: { key: "fashion", eyebrow: "Let's find your look", title: "Fashion & Everyday Hair is where you'll want to be.", body: "100% human hair, ready to wear — we've opened the collection filtered to what you told us. Change anything once you're in.", cta: "See my matches", href: "/fashion", filterable: true },
   builder: { key: "builder", eyebrow: "Make it yours", title: "Build your own wig, exactly to your details.", body: "Choose fit, texture, length, colour and more, review it, then request an estimate. No payment until you've agreed a quote.", cta: "Start building", href: "/builder" },
   rental: { key: "rental", eyebrow: "For the moment", title: "Wig rental might be perfect for you.", body: "Premium hair, fitted and styled for your occasion — then simply returned. A lovely way to try before you commit, too.", cta: "Explore wig rental", href: "/rental" },

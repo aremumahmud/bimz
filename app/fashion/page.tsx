@@ -17,8 +17,7 @@ export default async function Page() {
         crumb="Fashion"
         eyebrow="The Shop · Fashion & everyday hair"
         title="The fashion collection."
-        lede="100% human-hair wigs, toppers and finishing touches — ready to wear, or fitted and finished to you in a private consultation."
-        count={products.length}
+        lede="100% human-hair fashion wigs — ready to wear, or fitted and finished to you in a private consultation."
       />
       <ShopView products={products} category="fashion" anchor="fash-shop" />
       <BuilderBand />

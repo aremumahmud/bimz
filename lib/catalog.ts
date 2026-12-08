@@ -83,6 +83,19 @@ async function fetchCollectionProducts(handle: string): Promise<ShopifyProduct[]
   return out;
 }
 
+/** Toppers and accessories (wig caps, grips…) are part of the Medical shop,
+ *  wherever they sit in Shopify — identified by tag or product type. */
+function isMedicalOnlyType(p: ShopifyProduct): boolean {
+  const tags = p.tags.map((t) => t.toLowerCase());
+  const type = (p.productType || "").toLowerCase();
+  return tags.includes("toppers") || tags.includes("accessories") || type.startsWith("topper") || type.startsWith("accessor");
+}
+
+/** Medical = in the Shopify "medical" collection, or a topper / accessory. */
+function categoryOf(p: ShopifyProduct, medical: Set<string>): "medical" | "fashion" {
+  return medical.has(p.handle) || isMedicalOnlyType(p) ? "medical" : "fashion";
+}
+
 /** Handles that belong to the medical collection (empty set if it doesn't exist). */
 async function medicalHandleSet(): Promise<Set<string>> {
   try {
@@ -95,7 +108,7 @@ async function medicalHandleSet(): Promise<Set<string>> {
 
 export async function getAllProducts(): Promise<CatalogProduct[]> {
   const [all, medical] = await Promise.all([fetchAllShopifyProducts(), medicalHandleSet()]);
-  return all.map((p) => toCatalogProduct(p, medical.has(p.handle) ? "medical" : "fashion"));
+  return all.map((p) => toCatalogProduct(p, categoryOf(p, medical)));
 }
 
 export async function getProduct(handle: string): Promise<CatalogProduct | undefined> {
@@ -104,22 +117,20 @@ export async function getProduct(handle: string): Promise<CatalogProduct | undef
     medicalHandleSet(),
   ]);
   if (!data.product) return undefined;
-  return toCatalogProduct(data.product, medical.has(data.product.handle) ? "medical" : "fashion");
+  return toCatalogProduct(data.product, categoryOf(data.product, medical));
 }
 
 export async function getProductsByCategory(category: "medical" | "fashion"): Promise<CatalogProduct[]> {
-  if (category === "medical") {
-    const meds = await fetchCollectionProducts(MEDICAL_COLLECTION);
-    return meds.map((p) => toCatalogProduct(p, "medical"));
-  }
+  // One pass over the whole catalogue so toppers/accessories land in Medical
+  // even when they aren't in the Shopify "medical" collection.
   const [all, medical] = await Promise.all([fetchAllShopifyProducts(), medicalHandleSet()]);
-  return all.filter((p) => !medical.has(p.handle)).map((p) => toCatalogProduct(p, "fashion"));
+  return all.filter((p) => categoryOf(p, medical) === category).map((p) => toCatalogProduct(p, category));
 }
 
 /** Products in a specific Shopify collection (for collection-driven nav sections). */
 export async function getCollection(handle: string): Promise<CatalogProduct[]> {
   const [items, medical] = await Promise.all([fetchCollectionProducts(handle), medicalHandleSet()]);
-  return items.map((p) => toCatalogProduct(p, medical.has(p.handle) ? "medical" : "fashion"));
+  return items.map((p) => toCatalogProduct(p, categoryOf(p, medical)));
 }
 
 export async function getAllSlugs(): Promise<string[]> {

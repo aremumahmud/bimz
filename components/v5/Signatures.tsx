@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { getAllProducts, formatPrice, type CatalogProduct } from "@/lib/catalog";
+import { deriveAttrs } from "@/lib/shopSearch";
 
 /* "The signatures." — canvas product row, filled with real Shopify products.
    Picks up to four pieces that have a photo, alternating medical / fashion so
@@ -9,7 +10,8 @@ import { getAllProducts, formatPrice, type CatalogProduct } from "@/lib/catalog"
    the section is omitted rather than showing placeholder products. */
 
 function pickFour(all: CatalogProduct[]): CatalogProduct[] {
-  const withImg = all.filter((p) => p.images?.length && p.availableForSale !== false);
+  // Wigs only: the medical category also holds toppers and accessories.
+  const withImg = all.filter((p) => p.images?.length && p.availableForSale !== false && deriveAttrs(p).kind === "Wigs");
   const med = withImg.filter((p) => p.category === "medical");
   const fash = withImg.filter((p) => p.category === "fashion");
   const out: CatalogProduct[] = [];

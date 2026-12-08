@@ -19,7 +19,8 @@ const SECTIONS = [
     links: [
       { label: "Fashion & Everyday Hair", href: "/fashion" },
       { label: "Wigs by length", href: "/fashion#fash-shop" },
-      { label: "Hair Toppers", href: "/fashion?c=Toppers#fash-shop" },
+      { label: "Hair Toppers", href: "/toppers" },
+      { label: "Accessories", href: "/accessories" },
       { label: "Build Your Own Wig", href: "/builder" },
       { label: "Rent a Wig", href: "/rental" },
       { label: "Medical Wigs", href: "/medical" },

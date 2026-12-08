@@ -4,34 +4,37 @@ import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import Masthead from "@/components/v5/Masthead";
 
 /* Shop masthead from the canvas "Shop" frame: plum ground, shared header,
-   then the editorial title band with the live piece count. */
+   then the editorial title band. */
 
 type Props = {
   eyebrow: string;
   title: string;
   lede: string;
-  count: number;
   crumb: string;
+  /** optional middle breadcrumb, e.g. Medical for Toppers */
+  parent?: { label: string; href: string };
 };
 
-export default function ShopHero({ eyebrow, title, lede, count, crumb }: Props) {
+export default function ShopHero({ eyebrow, title, lede, crumb, parent }: Props) {
   return (
-    <section className="v5hero v5hero-solid">
+    <section className="v5hero v5hero-solid v5-shopbanner">
       <Masthead />
       <div className="v5wrap v5-shophero">
         <div className="v5-shophero-copy">
           <nav aria-label="Breadcrumb" className="v5-crumb">
             <Link className="v5ul" href="/">Home</Link>
             <span aria-hidden="true">/</span>
+            {parent ? (
+              <>
+                <Link className="v5ul" href={parent.href}>{parent.label}</Link>
+                <span aria-hidden="true">/</span>
+              </>
+            ) : null}
             <span aria-current="page">{crumb}</span>
           </nav>
           <span className="v5eyebrow">{eyebrow}</span>
           <h1 className="v5h1 v5-shophero-title">{title}</h1>
           <p className="v5lede">{lede}</p>
-        </div>
-        <div className="v5-shophero-count">
-          <span className="v5tnum">{String(count).padStart(2, "0")}</span>
-          <span>pieces in the collection</span>
         </div>
       </div>
     </section>

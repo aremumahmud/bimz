@@ -54,7 +54,7 @@ const EXPECT = [
 
 const ONLINE = [
   { label: "Book a virtual consultation", href: "/booking?type=virtual" },
-  { label: "Shop wigs and toppers", href: "/fashion#fash-shop" },
+  { label: "Shop wigs and toppers", href: "/medical#med-shop" },
   { label: "Email us for help", href: "mailto:hello@bimzhair.com" },
 ];
 

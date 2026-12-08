@@ -16,7 +16,7 @@ import {
 } from "@hugeicons/core-free-icons";
 
 /* Home sections ported from the "v5" frame of the Bimz design canvas
-   (colours + collection under the hero, ticker, Chapters I–III, guide and medical bands). Static,
+   (colours + collection under the hero, ticker, promise, fitting, cap lab, guide and medical bands). Static,
    server-rendered; real routes and /public images replace canvas placeholders. */
 
 const Arrow = () => <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />;
@@ -46,7 +46,7 @@ export function Ticker() {
   );
 }
 
-/* ---------------- Chapter I — The Promise ---------------- */
+/* ---------------- The Promise ---------------- */
 const PROMISES = [
   { icon: FavouriteIcon, t: "Every texture, matched", b: "Straight, wave, curl and coil in 100% human hair, matched to how your own hair moves." },
   { icon: Layers01Icon, t: "Every base, comfort-first", b: "Lace fronts, full lace, mono tops and sensitive-scalp caps — chosen for how it feels, then how it looks." },
@@ -57,8 +57,7 @@ export function PromiseChapter() {
   return (
     <section id="promise" className="v5wrap v5-section v5-promise">
       <div className="v5-chapter">
-        <span className="v5-eyebrow v5-muted">Chapter I</span>
-        <span className="v5-chapter-name">The Promise</span>
+        <span className="v5-eyebrow v5-muted">The Promise</span>
       </div>
       <div className="v5-promise-body">
         <p className="v5-promise-lede">
@@ -83,7 +82,7 @@ export function PromiseChapter() {
   );
 }
 
-/* ---------------- Chapter II — The Fitting (dark) ---------------- */
+/* ---------------- The Fitting (dark) ---------------- */
 const MOMENTS = [
   { n: "01", icon: Mail01Icon, t: "The consult", b: "We listen first — your hair story, your routine, what you want to feel when you look up. In person or by video.", href: "/booking", cta: "Book a consult" },
   { n: "02", icon: Search01Icon, t: "The match", b: "We narrow it down together — medical or fashion, cap style, length and texture that suit your face and your days.", href: "/guide", cta: "Find my hair" },
@@ -98,7 +97,7 @@ export function Fitting() {
       <div className="v5wrap v5-section v5-stack-56">
         <div className="v5-rowhead">
           <div className="v5-stack-18" style={{ maxWidth: 760 }}>
-            <span className="v5-eyebrow v5-accent">Chapter II — The Fitting</span>
+            <span className="v5-eyebrow v5-accent">The Fitting</span>
             <h2 className="v5-h2">Your first piece, in five moments.</h2>
           </div>
           <p className="v5-rowhead-note v5-on2">
@@ -311,7 +310,7 @@ export function MedicalSupport() {
   );
 }
 
-/* ---------------- Chapter III — The Cap Lab ---------------- */
+/* ---------------- The Cap Lab ---------------- */
 const CAPS = [
   { icon: Shield01Icon, base: "Lace front", looks: "A seamless, natural hairline", best: "Everyday wear, off-the-face styles", care: "Gentle wash; condition mid-lengths to ends" },
   { icon: ViewIcon, base: "Full lace", looks: "Parts and lifts anywhere, like scalp", best: "Updos, ponytails, total versatility", care: "Handle the lace with care; store on a form" },
@@ -323,7 +322,7 @@ export function CapLab() {
   return (
     <section className="v5wrap v5-section v5-caplab">
       <div className="v5-caplab-copy">
-        <span className="v5-eyebrow v5-muted">Chapter III — The Cap Lab</span>
+        <span className="v5-eyebrow v5-muted">The Cap Lab</span>
         <h2 className="v5-h2-md">Know what you&apos;re wearing.</h2>
         <p className="v5-muted">
           The cap decides everything — how it sits, how it breathes, how invisible the hairline looks.

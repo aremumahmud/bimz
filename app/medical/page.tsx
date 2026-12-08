@@ -10,6 +10,7 @@ import {
 } from "@/components/v5/MedicalStory";
 import { Footer } from "@/components/v5/HomeClose";
 import { getProductsByCategory } from "@/lib/catalog";
+import { deriveAttrs } from "@/lib/shopSearch";
 
 export const revalidate = 300;
 
@@ -17,14 +18,15 @@ export const revalidate = 300;
    filter bar, product grid, then the medical guidance sections, closing with
    the consult band. AppChrome skips its shared header/footer here. */
 export default async function Page() {
-  const products = await getProductsByCategory("medical");
+  // Medical wigs only — toppers and accessories have their own pages (/toppers, /accessories).
+  const products = (await getProductsByCategory("medical")).filter((p) => deriveAttrs(p).kind === "Wigs");
   return (
     <section className="view v5page">
       <ShopHero
         crumb="Medical"
         eyebrow="The Shop · Medical & hair-loss support"
         title="The medical collection."
-        lede="Comfort-first human-hair wigs, toppers and accessories for alopecia, chemotherapy and thinning — fitted privately in the Frisco studio or on a video call."
+        lede="Comfort-first human-hair wigs for alopecia, chemotherapy and thinning — each one fitted privately in the Frisco studio or on a video call."
       />
       <ShopView products={products} category="medical" anchor="med-shop" />
       <HowWeHelp />

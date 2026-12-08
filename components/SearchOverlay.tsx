@@ -42,7 +42,7 @@ const toCatalog = (p: SearchProduct): CatalogProduct => ({
 
 const PAGES = [
   { title: "Fashion & Everyday Hair", sub: "Shop fashion wigs", href: "/fashion", kw: "fashion everyday shop wigs" },
-  { title: "Medical & Hair-Loss Support", sub: "Medical wigs, toppers & accessories", href: "/medical", kw: "medical alopecia chemo hair loss wigs cranial toppers topper accessories wig cap grip" },
+  { title: "Medical & Hair-Loss Support", sub: "Medical wigs & guidance", href: "/medical", kw: "medical alopecia chemo hair loss wigs cranial" },
   { title: "Hair Toppers", sub: "Lift, volume & crown coverage", href: "/toppers", kw: "toppers topper volume crown thinning coverage base" },
   { title: "Accessories", sub: "Wig caps, grips & care", href: "/accessories", kw: "accessories wig cap grip band care" },
   { title: "Find My Hair", sub: "One-minute guide", href: "/guide", kw: "guide quiz find help recommend" },

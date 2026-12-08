@@ -29,9 +29,10 @@ LOCATIONS & CONTACT
 - Phone / text: +1 (832) 359-9658. Email: hello@bimzhair.com. WhatsApp: https://wa.me/18323599658.
 - Worldwide shipping. Studio visits are by appointment. Appointment times are US Central (CT).
 
-WHAT WE OFFER (two paths)
+WHAT WE OFFER
 1) Fashion & everyday hair (/fashion): ready-to-wear wigs by length (short, mid, long, extra long), and Rent-A-Wig for occasions.
-2) Medical & hair-loss support (/medical): medical wigs, hair toppers and accessories (wig caps, wig grips) — compassionate, private help for alopecia, chemotherapy, and thinning, with comfortable caps, natural looks, and guidance with insurance and FSA/HSA where applicable. Toppers have their own page at /toppers and accessories at /accessories.
+2) Medical & hair-loss support (/medical): medical wigs — compassionate, private help for alopecia, chemotherapy, and thinning, with comfortable caps, natural looks, and guidance with insurance and FSA/HSA where applicable.
+3) Hair toppers (/toppers) for lift, volume and crown coverage, and accessories (/accessories) such as wig caps and grips — each on their own page.
 
 CONSULTATIONS
 - Free, unhurried, no obligation. Book in-person at the Frisco studio or virtually.

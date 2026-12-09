@@ -34,10 +34,25 @@ export async function POST(req: Request) {
     /* not signed in — proceed as guest */
   }
 
+  // Forward the shopper's IP so Shopify rate-limits per buyer, not per server.
+  const buyerIp =
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    undefined;
+
   try {
-    const { checkoutUrl } = await createCheckout(lines, email);
+    const { checkoutUrl } = await createCheckout(lines, email, buyerIp);
     return NextResponse.json({ checkoutUrl });
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 502 });
+    // Log the real cause for us; show shoppers a calm, actionable message.
+    console.error("[checkout] cartCreate failed:", e);
+    const msg = String(e);
+    const friendly = /throttl|HTTP 429|HTTP 430/i.test(msg)
+      ? "Checkout is busy right now — please try again in a moment."
+      : /sold out|not available|out of stock/i.test(msg)
+        ? "One of the pieces in your bag is no longer available. Please review your bag and try again."
+        : "We couldn't start secure checkout. Please try again, or call +1 (832) 359-9658 and we'll help.";
+    return NextResponse.json({ error: friendly }, { status: 502 });
   }
 }

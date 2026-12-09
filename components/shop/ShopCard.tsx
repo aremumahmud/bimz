@@ -14,6 +14,7 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import type { CatalogProduct } from "@/lib/catalog";
 import type { Attrs } from "@/lib/shopSearch";
+import SaveButton from "@/components/SaveButton";
 
 /* Product card from the canvas Shop frame: 4:5 photo (second photo on hover),
    tag pills, kicker / name / detail line / price, and a quick action that does
@@ -97,6 +98,7 @@ export default function ShopCard({ p, a }: { p: CatalogProduct; a: Attrs }) {
           <span className="v5-card-tags"><span className="v5-tag v5-tag-ink">Sold out</span></span>
         ) : null}
         {action}
+        <SaveButton slug={p.slug} variant="card" className="v5-card-save" />
       </div>
       <div className="v5-card-body">
         <Link href={href} className="v5-card-name">{p.name}</Link>

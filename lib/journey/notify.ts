@@ -11,17 +11,29 @@ export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "https://bimzhair.com").replace(/\/$/, "");
 }
 
-const BTN = "display:inline-block;background:#7a55d6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold";
+const BTN = "display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold";
 
-/** Look up the customer's email + first name for a journey. */
+/** Look up the customer's email + first name: their account, else (guests) the
+ *  email and name on the consultation booking linked to the order journey. */
 export async function customerContact(
   db: SupabaseClient,
   userId: string | null | undefined,
+  orderJourneyId?: string | null,
 ): Promise<{ email: string; firstName: string } | null> {
-  if (!userId) return null;
-  const { data } = await db.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
-  if (!data?.email) return null;
-  return { email: data.email as string, firstName: ((data.full_name as string) || "").split(" ")[0] || "there" };
+  const first = (n?: string | null) => (n || "").trim().split(" ")[0] || "there";
+  if (userId) {
+    const { data } = await db.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
+    if (data?.email) return { email: data.email as string, firstName: first(data.full_name as string) };
+  }
+  if (orderJourneyId) {
+    const { data: j } = await db.from("order_journeys").select("consultation_id").eq("id", orderJourneyId).maybeSingle();
+    if (j?.consultation_id) {
+      const { data: bk } = await db.from("bookings").select("details").eq("id", j.consultation_id).maybeSingle();
+      const d = (bk?.details ?? {}) as { email?: string; fullName?: string };
+      if (d.email) return { email: d.email, firstName: first(d.fullName) };
+    }
+  }
+  return null;
 }
 
 export async function sendOrderConfirmation(db: SupabaseClient, userId: string | null, orderName?: string) {
@@ -60,23 +72,36 @@ export async function sendDispatchEmail(
 
 /** Create a review token for the journey and email the customer a request. */
 export async function sendReviewRequest(db: SupabaseClient, userId: string | null, orderJourneyId: string | null) {
-  const c = await customerContact(db, userId);
+  // Account holders and guests alike (guests via their consultation booking).
+  const c = await customerContact(db, userId, orderJourneyId);
   if (!c) return;
   const { data: review } = await db
     .from("reviews")
     .insert({ order_journey_id: orderJourneyId, user_id: userId, name: c.firstName, status: "requested" })
     .select("token")
     .maybeSingle();
-  if (!review?.token) return;
-  const link = `${siteUrl()}/review/${review.token}`;
+  const { data: oj } = orderJourneyId ? await db.from("order_journeys").select("shopify_order_name").eq("id", orderJourneyId).maybeSingle() : { data: null };
+  const order = oj?.shopify_order_name ? ` ${oj.shopify_order_name}` : "";
+  const site = siteUrl();
+  const reviewLink = review?.token ? `${site}/review/${review.token}` : null;
   await sendEmail({
     to: c.email,
-    subject: "How's your Bimz Hair piece?",
+    kind: "shipping_delivered",
+    ref: { orderJourneyId },
+    subject: `Your Bimz order${order} has arrived`,
     html: emailShell(
-      `We'd love your thoughts, ${c.firstName}.`,
-      `<p>We hope you're loving your new piece. Your experience helps other clients — and us. Would you share a quick review?</p>
-       <p><a href="${link}" style="${BTN}">Leave a review</a></p>
-       <p style="font-size:13px;color:#9a93a3">Takes less than a minute.</p>`,
+      `It's arrived, ${c.firstName}!`,
+      `<p>Your order${order} has been delivered. We hope you love it.</p>
+       <p style="margin:16px 0 6px"><b>A few things to know</b></p>
+       <ul style="margin:0 0 14px;padding-left:18px">
+         <li>Store your piece on a stand and keep it out of direct heat.</li>
+         <li>Wash every 8–10 wears, and use a heat protectant when styling.</li>
+         <li>Fit adjustments are always free — if anything feels off, book an aftercare visit and we'll put it right.</li>
+       </ul>
+       <p><a href="${site}/booking?purpose=aftercare" style="color:#4A1F30;font-weight:bold">Book an aftercare visit</a></p>
+       <p style="font-size:13px;color:#7A7066">We'll check in with you in about five days to make sure everything feels right.</p>
+       ${reviewLink ? `<p style="margin-top:20px">Once you've worn it, we'd love to hear what you think — it helps other clients choose with confidence.</p><p><a href="${reviewLink}" style="${BTN}">Leave a review</a></p>` : ""}
+       <p style="font-size:13px;color:#9a93a3;margin-top:18px">Questions? Reply to this email or call +1 (832) 359-9658.</p>`,
     ),
   });
 }

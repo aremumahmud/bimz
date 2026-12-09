@@ -10,6 +10,7 @@ import {
   HealthIcon,
   ArrowUpRight01Icon,
 } from "@hugeicons/core-free-icons";
+import V5Frame from "@/components/v5/V5Frame";
 
 export const metadata = { title: "Documents & policies — Bimz Hair" };
 
@@ -44,18 +45,10 @@ function Row({ icon, title, desc, href, tag }: { icon: typeof ShieldIcon; title:
 
 export default function Page() {
   return (
-    <section className="view">
+    <V5Frame image="/images/banners/policies.webp" imageRight title="Documents & policies." lede="Everything you may see when arranging a medical wig, in plain language. You only enter your details once; we carry them across every form for you.">
       <div className="wrap docx">
         <div className="crumb">
           <Link href="/">Home</Link> &nbsp;/&nbsp; Documents &amp; policies
-        </div>
-        <div className="docx-head">
-          <div className="eyebrow">Medical &amp; hair-loss support</div>
-          <h1>Your documents, in plain language.</h1>
-          <p>
-            Everything you may see when arranging a medical wig — forms to complete and statements to
-            read. You only enter your details once; we carry them across every form for you.
-          </p>
         </div>
 
         <h2 className="docx-group">Forms</h2>
@@ -78,6 +71,6 @@ export default function Page() {
           medical records.
         </p>
       </div>
-    </section>
+    </V5Frame>
   );
 }

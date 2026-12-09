@@ -9,19 +9,58 @@ import { useAuth } from "@/context/AuthContext";
 import { readBuild } from "@/lib/wigBuilder";
 import { isMedicalPath, hasHealthAnswers } from "@/lib/formStatus";
 import { Field, TextInput, TextArea, RadioRow, CheckRow, Consent, Carried } from "@/components/forms/Fields";
+import V5Frame from "@/components/v5/V5Frame";
 
 export default function IntakeView() {
   const { user } = useAuth();
   const { profile, patch, markDone, ready } = useClient();
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendErr, setSendErr] = useState<string | null>(null);
+
+  // Send the intake to Bimz (staff-only record + inbox notice) before showing "done".
+  const submitIntake = async () => {
+    if (sending) return;
+    setSending(true);
+    setSendErr(null);
+    try {
+      const res = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile,
+          acks: {
+            privacy: !!profile.ackPrivacy,
+            privacyAt: profile.ackPrivacyAt,
+            healthUse: hasHealthAnswers(profile) ? !!profile.ackHealthUse : null,
+            accuracy: !!profile.ackAccuracy,
+          },
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSendErr(d.error || "We couldn't send your answers just now. Please try again.");
+        setSending(false);
+        return;
+      }
+    } catch {
+      setSendErr("We couldn't reach the server. Please check your connection and try again.");
+      setSending(false);
+      return;
+    }
+    setSending(false);
+    markDone("intake");
+    setDone(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Seed style from a saved wig build if we don't have it yet (no double entry).
   useEffect(() => {
     if (!ready || profile.styleTexture || profile.styleLength) return;
     const b = readBuild();
     if (!b) return;
-    const tex = /wave/i.test(b.texture) ? "Wavy" : /curl/i.test(b.texture) ? "Curly" : "Straight";
+    const tex = /wave/i.test(b.style) ? "Wavy" : /curl|bounce/i.test(b.style) ? "Curly" : "Straight";
     const len = b.lengthInches <= 10 ? "Short" : b.lengthInches <= 16 ? "Chin to shoulder" : b.lengthInches <= 22 ? "Past the shoulder" : "Long";
     patch({ styleTexture: tex, styleLength: len });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -44,6 +83,16 @@ export default function IntakeView() {
   }, [medical]);
   const current = steps[Math.min(step, steps.length - 1)].key;
 
+  // Deep link to a section, e.g. /intake?step=style (My Bimz → "Update measurements").
+  const [jumped, setJumped] = useState(false);
+  useEffect(() => {
+    if (jumped || !ready) return;
+    setJumped(true);
+    const want = new URLSearchParams(window.location.search).get("step");
+    const i = want ? steps.findIndex((s) => s.key === want) : -1;
+    if (i > 0) setStep(i);
+  }, [ready, steps, jumped]);
+
   const next = () => { setStep((s) => Math.min(steps.length - 1, s + 1)); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const back = () => setStep((s) => Math.max(0, s - 1));
 
@@ -62,7 +111,7 @@ export default function IntakeView() {
 
   if (done) {
     return (
-      <section className="view">
+      <V5Frame>
         <div className="wrap itx">
           <div className="bkx-done">
             <span className="bkx-done-ic" aria-hidden="true"><HugeiconsIcon icon={CheckmarkCircle02Icon} size={40} strokeWidth={1.5} /></span>
@@ -70,16 +119,16 @@ export default function IntakeView() {
             <p>Your answers are saved to your Bimz account and shared only with your consultant. You can edit them any time before your appointment, and we&apos;ll never ask you to enter them again.</p>
             <div className="bkx-done-cta">
               <Link className="pdx-atc atc full" href="/consent">Next: sign your consent</Link>
-              <Link className="pdx-secondary" href="/profile">My Bimz</Link>
+              {user ? <Link className="pdx-secondary" href="/profile?tab=consultations">Back to My Bimz</Link> : <Link className="pdx-secondary" href="/">Back home</Link>}
             </div>
           </div>
         </div>
-      </section>
+      </V5Frame>
     );
   }
 
   return (
-    <section className="view">
+    <V5Frame>
       <div className="wrap itx">
         <div className="crumb"><Link href="/booking"><HugeiconsIcon icon={ArrowLeft01Icon} size={13} strokeWidth={2} /> Back to booking</Link></div>
         <div className="itx-head">
@@ -255,7 +304,27 @@ export default function IntakeView() {
 
           {current === "send" ? (
             <div className="itx-fields">
-              <Consent checked={profile.ackPrivacy} onChange={set("ackPrivacy")}>I have received the Bimz Hair <Link href="/policies/privacy">Notice of Privacy Practices</Link>. <em className="ff-req">required</em></Consent>
+              {/* The notice is given here, in full summary, before the acknowledgment — not just linked. */}
+              <section className="itx-notice" aria-labelledby="itx-notice-title">
+                <h3 id="itx-notice-title">Notice of Privacy Practices</h3>
+                <p>How your information is used and shared, and your rights. In short:</p>
+                <ul>
+                  <li><b>What we keep:</b> your contact and appointment details, style preferences, fitting measurements, and any health details you choose to share (always optional).</li>
+                  <li><b>How we use it:</b> to fit and prepare your piece, to bill your plan or Medicaid if you ask us to, and to run our studio, including your five-day check-in.</li>
+                  <li><b>We need your written permission</b> to use your photos or story publicly, for marketing, or to share it for any other purpose. We never sell your information.</li>
+                  <li><b>Your rights:</b> see or copy your records, ask for corrections, limit what we share, choose how we contact you, and get a paper copy of this notice.</li>
+                  <li><b>How long:</b> we keep your client record for seven years after your last visit or order.</li>
+                </ul>
+                <a className="itx-notice-link" href="/policies/privacy" target="_blank" rel="noopener noreferrer">
+                  Read the full notice (opens in a new tab)
+                </a>
+              </section>
+              <Consent
+                checked={profile.ackPrivacy}
+                onChange={(v) => patch({ ackPrivacy: v, ackPrivacyAt: v ? new Date().toISOString() : undefined })}
+              >
+                I&apos;ve been given the Bimz Hair Notice of Privacy Practices shown above, and I know I can read the full notice or ask for a paper copy at any time. <em className="ff-req">required</em>
+              </Consent>
               {hasHealthAnswers(profile) ? (
                 <Consent checked={profile.ackHealthUse} onChange={set("ackHealthUse")}>I agree Bimz Hair may use the hair, scalp and treatment-timing answers I&apos;ve chosen to share to prepare for and carry out my consultation and fitting. <em className="ff-req">required</em></Consent>
               ) : null}
@@ -265,6 +334,7 @@ export default function IntakeView() {
             </div>
           ) : null}
 
+          {sendErr ? <p className="itx-send-err" role="alert">{sendErr}</p> : null}
           <div className="itx-nav">
             {step > 0 ? (
               <button type="button" className="bkx-back" onClick={back}><HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={2} /> Back</button>
@@ -274,13 +344,13 @@ export default function IntakeView() {
             {step < steps.length - 1 ? (
               <button type="button" className="bkx-next" disabled={current === "about" && !aboutValid} onClick={next}>Continue <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} /></button>
             ) : (
-              <button type="button" className="bkx-next" disabled={!canSubmit} onClick={() => { markDone("intake"); setDone(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                Submit my intake <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
+              <button type="button" className="bkx-next" disabled={!canSubmit || sending} onClick={submitIntake}>
+                {sending ? "Sending…" : "Submit my intake"} <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
               </button>
             )}
           </div>
         </div>
       </div>
-    </section>
+    </V5Frame>
   );
 }

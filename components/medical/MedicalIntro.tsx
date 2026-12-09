@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CustomerSupportIcon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { titleCase } from "@/lib/titleCase";
 
 export default function MedicalIntro() {
   return (
@@ -12,7 +13,7 @@ export default function MedicalIntro() {
         <div className="mx-intro-head">
           <div>
             <div className="eyebrow rose">Medical wig collection</div>
-            <h1>Beautiful hair, and someone in your corner.</h1>
+            <h1>{titleCase("Beautiful hair, and someone in your corner.")}</h1>
             <p>
               Comfort-first pieces photographed on mannequins — colour, texture and length exactly as
               the piece is. Every one can be fitted privately in the Frisco studio or on a video call.

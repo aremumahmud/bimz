@@ -7,6 +7,7 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useClient } from "@/context/ClientContext";
 import { Field, TextInput, Consent } from "@/components/forms/Fields";
 import { FormDone } from "@/components/forms/FormShell";
+import V5Frame from "@/components/v5/V5Frame";
 
 const INCLUDES = [
   "A conversation about what you're looking for, your lifestyle and what matters most.",
@@ -31,7 +32,7 @@ export default function Page() {
   const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
   return (
-    <section className="view">
+    <V5Frame>
       <div className="wrap frm">
         <div className="crumb"><Link href="/policies">Documents</Link> &nbsp;/&nbsp; Consultation &amp; Fitting Consent</div>
         <div className="docx-head">
@@ -73,6 +74,7 @@ export default function Page() {
                 body: JSON.stringify({
                   type: "consult_fitting",
                   signedName: profile.fullName,
+                  email: profile.email,
                   onBehalf: profile.completedBy === "helper" || profile.isMinor === "Yes" ? profile.helperName : undefined,
                   payload: { repAuthority: profile.repAuthority ?? null, isMinor: profile.isMinor ?? null },
                 }),
@@ -85,6 +87,6 @@ export default function Page() {
           </button>
         </div>
       </div>
-    </section>
+    </V5Frame>
   );
 }

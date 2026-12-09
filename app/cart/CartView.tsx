@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   MinusSignIcon,
+  Delete02Icon,
   PlusSignIcon,
   ShoppingBag02Icon,
   ArrowRight02Icon,
@@ -16,6 +17,7 @@ import { useCart, lineKey } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import Masthead from "@/components/v5/Masthead";
 import { Footer } from "@/components/v5/HomeClose";
+import { titleCase } from "@/lib/titleCase";
 
 /* Cart — v5 canvas "Your bag" design. Cart logic is unchanged (CartContext);
    ready-to-ship pieces continue to Shopify checkout, consultation-priced
@@ -32,15 +34,23 @@ export default function CartView() {
     <section className="view v5page">
       <section className="v5hero v5hero-solid">
         <Masthead />
+        <div className="v5-bannerband">
+        <picture>
+          <source media="(max-width: 760px)" srcSet="/images/banners/cart-mobile.webp" type="image/webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="v5-banner-img" src="/images/banners/cart.webp" alt="" aria-hidden="true" fetchPriority="high" />
+        </picture>
         <div className="v5wrap v5-shophero">
           <div className="v5-shophero-copy">
+            {/* Breadcrumb + eyebrow removed from the banner (kept for easy restore)
             <nav aria-label="Breadcrumb" className="v5-crumb">
               <Link className="v5ul" href="/">Home</Link>
               <span aria-hidden="true">/</span>
               <span aria-current="page">Bag</span>
             </nav>
             <span className="v5eyebrow">The Bag</span>
-            <h1 className="v5h1 v5-shophero-title">Your bag.</h1>
+            */}
+            <h1 className="v5h1 v5-shophero-title">{titleCase("Your bag.")}</h1>
           </div>
           {ready && !empty ? (
             <div className="v5-shophero-count">
@@ -48,6 +58,7 @@ export default function CartView() {
               <span>{count === 1 ? "piece" : "pieces"}</span>
             </div>
           ) : null}
+        </div>
         </div>
       </section>
 
@@ -66,7 +77,7 @@ export default function CartView() {
               guide you.
             </p>
             <div className="v5-actions">
-              <Link className="v5btn v5btn-ink" href="/fashion">Shop the collection <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} /></Link>
+              <Link className="v5btn v5btn-ink" href="/shop">Shop the collection <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} /></Link>
               <Link className="v5ul v5-textlink" href="/guide">Find my hair</Link>
             </div>
           </div>
@@ -116,18 +127,40 @@ export default function CartView() {
                       {it.price != null && it.qty > 1 ? (
                         <span className="v5-bag-each v5tnum">{formatPrice(it.price, it.currency)} each</span>
                       ) : null}
-                      <button type="button" className="v5-bag-remove" onClick={() => remove(key)} aria-label={`Remove ${it.name}`}>
-                        Remove
+                      <button type="button" className="v5-bag-remove" onClick={() => remove(key)} aria-label={`Remove ${it.name} from your bag`} title="Remove">
+                        <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={1.6} />
                       </button>
                     </div>
                   </div>
                 </article>
               );
             })}
-            <ul className="v5-bag-trust">
-              <li><HugeiconsIcon icon={ShieldIcon} size={18} strokeWidth={1.6} />Secure checkout by Shopify</li>
-              <li><HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.6} />Free consultations — Frisco or by video</li>
-              <li><HugeiconsIcon icon={CustomerSupportIcon} size={18} strokeWidth={1.6} />Questions? +1 (832) 359-9658</li>
+            <ul className="v5-bag-trust" aria-label="Shopping with Bimz">
+              <li>
+                <span className="v5-bag-trust-ic"><HugeiconsIcon icon={ShieldIcon} size={18} strokeWidth={1.6} /></span>
+                <span>
+                  <b>Secure checkout</b>
+                  <small>Payment is handled safely by Shopify</small>
+                </span>
+              </li>
+              <li>
+                <Link href="/consult">
+                  <span className="v5-bag-trust-ic"><HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.6} /></span>
+                  <span>
+                    <b>Free consultation</b>
+                    <small>In Frisco or by video</small>
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <a href="tel:+18323599658">
+                  <span className="v5-bag-trust-ic"><HugeiconsIcon icon={CustomerSupportIcon} size={18} strokeWidth={1.6} /></span>
+                  <span>
+                    <b>Questions?</b>
+                    <small className="v5tnum">Call or text +1 (832) 359-9658</small>
+                  </span>
+                </a>
+              </li>
             </ul>
           </div>
 

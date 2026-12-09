@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import Masthead from "@/components/v5/Masthead";
+import { titleCase } from "@/lib/titleCase";
 
 /* Shop masthead from the canvas "Shop" frame: plum ground, shared header,
    then the editorial title band. */
@@ -13,14 +14,29 @@ type Props = {
   crumb: string;
   /** optional middle breadcrumb, e.g. Medical for Toppers */
   parent?: { label: string; href: string };
+  /** approved banner photo (subject on the right; left side fades to burgundy) */
+  image?: string;
+  imagePos?: string;
+  /** push the photo to the right with a soft left fade (subjects near the centre, e.g. the consultation photo) */
+  imageRight?: boolean;
 };
 
-export default function ShopHero({ eyebrow, title, lede, crumb, parent }: Props) {
+export default function ShopHero({ title, lede, image, imagePos, imageRight }: Props) {
   return (
     <section className="v5hero v5hero-solid v5-shopbanner">
       <Masthead />
+      <div className={image ? "v5-bannerband" : undefined}>
+      {image ? (
+        <picture>
+          {/* phones get the portrait version (header sits over its plain top) */}
+          <source media="(max-width: 760px)" srcSet={image.replace(/\.webp$/, "-mobile.webp")} type="image/webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={`v5-banner-img${imageRight ? " v5-banner-img--right" : ""}`} src={image} alt="" aria-hidden="true" fetchPriority="high" style={imagePos ? { objectPosition: imagePos } : undefined} />
+        </picture>
+      ) : null}
       <div className="v5wrap v5-shophero">
         <div className="v5-shophero-copy">
+          {/* Breadcrumb + eyebrow removed from the banner (kept for easy restore)
           <nav aria-label="Breadcrumb" className="v5-crumb">
             <Link className="v5ul" href="/">Home</Link>
             <span aria-hidden="true">/</span>
@@ -33,9 +49,11 @@ export default function ShopHero({ eyebrow, title, lede, crumb, parent }: Props)
             <span aria-current="page">{crumb}</span>
           </nav>
           <span className="v5eyebrow">{eyebrow}</span>
-          <h1 className="v5h1 v5-shophero-title">{title}</h1>
+          */}
+          <h1 className="v5h1 v5-shophero-title">{titleCase(title)}</h1>
           <p className="v5lede">{lede}</p>
         </div>
+      </div>
       </div>
     </section>
   );

@@ -22,6 +22,11 @@ import {
   CallIcon,
   WhatsappIcon,
   Camera01Icon,
+  Search01Icon,
+  PaintBrush01Icon,
+  ShoppingBag02Icon,
+  InvoiceIcon,
+  HealthIcon,
 } from "@hugeicons/core-free-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useSaved } from "@/context/SavedContext";
@@ -29,9 +34,15 @@ import { useClient } from "@/context/ClientContext";
 import { readiness } from "@/lib/formStatus";
 import { formatPrice } from "@/lib/format";
 import { useProductIndex } from "@/lib/useProductIndex";
+import { createClient } from "@/lib/supabase/client";
 import { useAccountData, type Booking, type CustomBuild, type Journey } from "@/lib/useAccountData";
 import Masthead from "@/components/v5/Masthead";
 import { Footer } from "@/components/v5/HomeClose";
+import { inferFocus, FOCUS_LABEL, type Focus } from "@/lib/myBimzFocus";
+import { INTAKE_GROUPS, showValue } from "@/lib/intakeFields";
+import { REQUEST_STAGES, stageInfo, nameLine } from "@/lib/buildRequestStatus";
+import type { ClientProfile } from "@/context/ClientContext";
+import { titleCase } from "@/lib/titleCase";
 
 /* My Bimz dashboard — v5 canvas design. Data sources are unchanged
    (Supabase bookings / custom_builds / order_journeys via useAccountData,
@@ -57,15 +68,13 @@ const JOURNEY = ["Consultation", "Specification", "Payment", "In production", "Q
 
 // Map real data → the furthest reached step index (customer-facing, spec §25).
 function journeyProgress(opts: { hasBooking: boolean; specReady: boolean; fulfilment?: string; delivered: boolean }): number {
-  const order = ["confirmed", "supplier_pending", "supplier_confirmed", "received", "quality_check", "approved", "ready_for_dispatch", "dispatched", "in_transit", "delivered"];
   if (opts.delivered) return 7; // aftercare
   const f = opts.fulfilment;
   if (f) {
-    const i = order.indexOf(f);
-    if (i >= order.indexOf("dispatched")) return 5;
-    if (i >= order.indexOf("approved")) return 4;
-    if (i >= order.indexOf("received")) return 3;
-    if (i >= order.indexOf("confirmed")) return 2; // payment done → in production
+    if (["dispatched", "in_transit", "out_for_delivery", "delivered"].includes(f)) return 5;
+    if (["approved", "ready_for_dispatch", "quality_check"].includes(f)) return 4;
+    if (["paid", "in_production", "supplier_pending", "supplier_confirmed", "received"].includes(f)) return 3;
+    return 2; // invoiced, waiting for payment
   }
   if (opts.specReady) return 1;
   if (opts.hasBooking) return 0;
@@ -129,15 +138,56 @@ function JourneyCard({ acct }: { acct: Account }) {
       </ol>
       <div className="v5-actions">
         {!r.f1 ? <Link className="v5btn v5btn-accent v5-dbtn" href="/intake">Finish my intake <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link> : null}
-        <Link className="v5ul v5-textlink v5-on2" href="/booking">{acct.bookings.length ? "Reschedule" : "Book"} a consultation</Link>
+        <Link className="v5ul v5-textlink v5-on2" href={changeHref(latestConsultation(acct.bookings)) ?? "/booking"}>{changeHref(latestConsultation(acct.bookings)) ? "Reschedule my consultation" : "Book a consultation"}</Link>
       </div>
+    </Card>
+  );
+}
+
+const isAftercareBk = (b: Booking) => b.details?.purpose === "aftercare";
+const isOpenBk = (b: Booking) => !["completed", "cancelled", "no_show"].includes(String(b.status));
+/** Latest consultation (not aftercare), preferring one that's still open. */
+function latestConsultation(list: Booking[]): Booking | undefined {
+  const c = list.filter((b) => !isAftercareBk(b));
+  return c.find(isOpenBk) ?? c[0];
+}
+
+/** /booking in change mode for an open booking, else null (completed/cancelled can't be moved). */
+function changeHref(bk: Booking | undefined): string | null {
+  if (!bk || !isOpenBk(bk)) return null;
+  const type = /virtual|online|video/i.test(bk.appointment_type || "") ? "virtual" : "studio";
+  const q = new URLSearchParams({ change: String(bk.id), type });
+  if (isAftercareBk(bk)) q.set("purpose", "aftercare");
+  if (bk.appointment_when) q.set("was", bk.appointment_when);
+  return `/booking?${q.toString()}`;
+}
+
+function AppointmentsCard({ acct }: { acct: Account }) {
+  if (!acct.ready) return null;
+  const open = acct.bookings.filter(isOpenBk);
+  if (open.length < 2) return null; // a single appointment is already shown above
+  return (
+    <Card eyebrow="All appointments" title="Coming up" wide>
+      <ul className="v5-dvisits-list">
+        {open.map((b) => (
+          <li key={b.id}>
+            <span className={`v5-dtag${isAftercareBk(b) ? " care" : ""}`}>{isAftercareBk(b) ? "Aftercare" : "Consultation"}</span>
+            <span>
+              <b>{b.appointment_when || "Time to be confirmed"}</b>
+              <small>{(b.appointment_type || "").replace(/^Aftercare visit · /, "") || "To confirm"}</small>
+            </span>
+            <span className={`v5-dpill${b.status === "confirmed" ? " ok" : ""}`}>{b.status}</span>
+            {changeHref(b) ? <Link className="v5ul v5-dvisit-change" href={changeHref(b)!}>Change time</Link> : null}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
 
 function UpcomingCard({ acct }: { acct: Account }) {
   if (!acct.ready) return <Card eyebrow="Consultation"><Loading /></Card>;
-  const next = acct.bookings[0];
+  const next = latestConsultation(acct.bookings);
   if (!next) {
     return (
       <Card eyebrow="Consultation" title="No consultation booked yet">
@@ -154,46 +204,159 @@ function UpcomingCard({ acct }: { acct: Account }) {
       </dl>
       <div className="v5-actions">
         <Link className="v5btn v5btn-ink v5-dbtn" href="/intake">Help us prepare <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
-        <Link className="v5ul v5-textlink" href="/booking">Change</Link>
+        {changeHref(next) ? <Link className="v5ul v5-textlink" href={changeHref(next)!}>Change time</Link> : <Link className="v5ul v5-textlink" href="/booking">Book again</Link>}
       </div>
     </Card>
   );
 }
 
-function FormsCard() {
+/* Read-only "what I sent" summaries, shown when a completed form row is opened. */
+const fmtWhen = (iso?: string) =>
+  iso ? new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "";
+function KV({ rows }: { rows: [string, string | undefined | null][] }) {
+  const shown = rows.filter((r): r is [string, string] => !!r[1]);
+  if (!shown.length) return <p className="v5-dform-none">Nothing recorded yet.</p>;
+  return (
+    <dl className="v5-dform-kv">
+      {shown.map(([k, v]) => (
+        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
+  );
+}
+function FormSummary({ id, profile }: { id: string; profile: ClientProfile }) {
+  const pr = profile as unknown as Record<string, string | string[] | boolean | undefined>;
+  if (id === "intake") {
+    return (
+      <>
+        <KV rows={[["Privacy notice", profile.ackPrivacy ? `Acknowledged${profile.ackPrivacyAt ? ` · ${fmtWhen(profile.ackPrivacyAt)}` : ""}` : "Not acknowledged"]]} />
+        {INTAKE_GROUPS.map((g) => {
+          const rows = g.fields
+            .filter(([k]) => pr[k] !== undefined && pr[k] !== "" && !(Array.isArray(pr[k]) && !(pr[k] as string[]).length))
+            .map(([k, label]) => [label, showValue(pr[k] as string | string[] | boolean)] as [string, string]);
+          if (!rows.length) return null;
+          return (
+            <div key={g.title} className="v5-dform-group">
+              <h4>{g.title}</h4>
+              <KV rows={rows} />
+            </div>
+          );
+        })}
+      </>
+    );
+  }
+  if (id === "consent") {
+    return <KV rows={[["Consent", profile.signedConsultConsent ? "Signed" : "Not signed"], ["Signed on behalf of someone", profile.repAuthority ? "Yes" : undefined]]} />;
+  }
+  if (id === "cranial") {
+    return <KV rows={[["Consent", profile.completed?.cranial ? "Signed" : "Not signed"]]} />;
+  }
+  if (id === "disclosure") {
+    const d = profile.disclosure;
+    return (
+      <KV
+        rows={[
+          ["Information we may share", d?.may?.join(", ")],
+          ["Shared with", d?.who],
+          ["Purpose", d?.purpose],
+          ["Sent by", d?.how],
+          ["Signed", d?.signedAt ? fmtWhen(d.signedAt) : profile.completed?.disclosure ? "Yes" : undefined],
+          ["Expires", d?.signedAt ? "12 months after signing (unless you set another date)" : undefined],
+        ]}
+      />
+    );
+  }
+  if (id === "photo") {
+    return (
+      <KV
+        rows={[
+          ["Private fitting photos", profile.photoA ? (profile.photoA === "Yes" ? "Allowed" : "Not allowed") : undefined],
+          ["Sharing publicly", profile.photoBShare ? (profile.photoBShare === "Yes" ? "Allowed" : "Not allowed") : "Not allowed (unless you say yes)"],
+        ]}
+      />
+    );
+  }
+  if (id === "billing") {
+    const mid = profile.memberId ? `•••• ${profile.memberId.slice(-4)}` : undefined;
+    return (
+      <KV
+        rows={[
+          ["Type of plan", profile.planType],
+          ["Plan name", profile.planName],
+          ["Member ID", mid],
+          ["Group number", profile.groupNo],
+          ["Billing authorization", profile.signedBilling ? "Signed" : "Not signed"],
+        ]}
+      />
+    );
+  }
+  return null;
+}
+
+function FormsCard({ focus = "medical" }: { focus?: Focus }) {
   const { profile } = useClient();
   const r = readiness(profile);
-  const rows: { label: string; status: string; ok: boolean; href: string }[] = [
-    { label: "Pre-Consultation Intake (F1)", status: profile.completed?.intake ? "Submitted" : "Not sent", ok: !!profile.completed?.intake, href: "/intake" },
-    { label: "Consultation & Fitting Consent (F2)", status: profile.signedConsultConsent ? "Signed" : "Not signed", ok: !!profile.signedConsultConsent, href: "/consent" },
-    { label: "Photo Authorization", status: profile.photoA ? (profile.photoA === "Yes" ? "Yes" : "No") : "Not asked", ok: !!profile.completed?.photo, href: "/photo-authorization" },
-    ...(profile.payment?.some((p) => ["My health insurance", "Medicaid"].includes(p))
-      ? [{ label: "Insurance Billing (F7)", status: profile.signedBilling ? "Signed" : "Details requested", ok: !!profile.signedBilling, href: "/insurance-billing" }]
+  // Hair-loss care shows every medical form (each marked required / optional); personal style the short list.
+  const billsPlan = !!profile.payment?.some((p) => ["My health insurance", "Medicaid"].includes(p));
+  const medicalView = focus === "medical";
+  const billingDone = !!profile.signedBilling && !!profile.completed?.billing;
+  const rows: { id: string; label: string; need: string; status: string; ok: boolean; href: string }[] = [
+    { id: "intake", label: "Pre-Consultation Intake (F1)", need: "Required", status: profile.completed?.intake ? "Submitted" : "Not sent", ok: !!profile.completed?.intake, href: "/intake" },
+    { id: "consent", label: "Consultation & Fitting Consent (F2)", need: "Required", status: profile.signedConsultConsent ? "Signed" : "Not signed", ok: !!profile.signedConsultConsent, href: "/consent" },
+    ...(medicalView
+      ? [{ id: "cranial", label: "Cranial Prosthesis Service Consent", need: "Required for a medical piece", status: profile.completed?.cranial ? "Signed" : "Not signed", ok: !!profile.completed?.cranial, href: "/consent/cranial" }]
+      : []),
+    { id: "photo", label: "Photo Authorization", need: "Optional", status: profile.photoA ? (profile.photoA === "Yes" ? "Yes" : "No") : "Not asked", ok: !!profile.completed?.photo, href: "/photo-authorization" },
+    ...(medicalView || billsPlan
+      ? [{ id: "billing", label: "Insurance Billing & Financial Responsibility (F7)", need: billsPlan ? "Required — you're paying with insurance or Medicaid" : "Only if we bill your insurance or Medicaid", status: billingDone ? "Signed" : billsPlan ? "Details requested" : "Not needed yet", ok: billingDone, href: "/insurance-billing" }]
+      : []),
+    ...(medicalView
+      ? [{ id: "disclosure", label: "Health Information Disclosure Authorization", need: "Optional — only if you'd like us to share with someone", status: profile.completed?.disclosure ? "Signed" : "Not signed", ok: !!profile.completed?.disclosure, href: "/authorization" }]
       : []),
   ];
   return (
     <Card
       eyebrow="Consultation & forms"
-      title={r.ready ? "You're all set for a medical order." : "A couple of forms to complete."}
+      title={focus === "medical" ? (r.ready ? "You're all set for a medical order." : "A couple of forms to complete.") : "Before your consultation"}
       wide
     >
       <div className="v5-dforms-top">
         <span className={`v5-dpill${r.ready ? " ok" : " warn"}`}>
           {r.ready ? "Ready to order" : r.missing.length === 2 ? "Intake & consent needed" : r.missing[0] === "intake" ? "Intake needed" : "Consent needed"}
         </span>
-        <p>For a medical piece we ask that your intake is submitted and consent signed first. Health questions stay optional; nothing here blocks booking or attending a consultation.</p>
+        <p>{focus === "medical"
+          ? "For a medical piece we ask that your intake is submitted and consent signed first. Health questions stay optional; nothing here blocks booking or attending a consultation."
+          : "A short intake helps us prepare for your visit. Everything is optional and nothing here blocks booking or attending a consultation."}</p>
       </div>
       <ul className="v5-dforms">
-        {rows.map((row) => (
-          <li key={row.label}>
-            <Link href={row.href}>
-              <span className={`v5-ddot${row.ok ? " ok" : ""}`} aria-hidden="true">{row.ok ? <HugeiconsIcon icon={Tick02Icon} size={11} strokeWidth={2.8} /> : null}</span>
-              <b>{row.label}</b>
-              <span className={`v5-dform-status${row.ok ? " ok" : ""}`}>{row.status}</span>
-              <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
-            </Link>
-          </li>
-        ))}
+        {rows.map((row) =>
+          row.ok ? (
+            // Completed: open to read back what was sent, with an edit link.
+            <li key={row.id}>
+              <details className="v5-dform-open">
+                <summary>
+                  <span className="v5-ddot ok" aria-hidden="true"><HugeiconsIcon icon={Tick02Icon} size={11} strokeWidth={2.8} /></span>
+                  <b>{row.label}<small className="v5-dform-need">{row.need}</small></b>
+                  <span className="v5-dform-status ok">{row.status}</span>
+                  <span className="v5-dform-view">View</span>
+                </summary>
+                <div className="v5-dform-body">
+                  <FormSummary id={row.id} profile={profile} />
+                  <Link className="v5ul v5-dform-edit" href={row.href}>Edit my answers →</Link>
+                </div>
+              </details>
+            </li>
+          ) : (
+            <li key={row.id}>
+              <Link href={row.href}>
+                <span className="v5-ddot" aria-hidden="true" />
+                <b>{row.label}<small className="v5-dform-need">{row.need}</small></b>
+                <span className="v5-dform-status">{row.status}</span>
+                <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </Card>
   );
@@ -219,7 +382,7 @@ function FitCard({ acct }: { acct: Account }) {
         {latestCap ? <div><dt>Cap size (latest build)</dt><dd>{latestCap}</dd></div> : null}
       </dl>
       <div className="v5-actions">
-        <Link className="v5btn v5btn-ink v5-dbtn" href="/intake">Update measurements <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
+        <Link className="v5btn v5btn-ink v5-dbtn" href="/intake?step=style">Update measurements <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
         <Link className="v5ul v5-textlink" href="/size-guide">Size guide</Link>
       </div>
     </Card>
@@ -242,7 +405,7 @@ function BuildsCard({ acct, wide }: { acct: Account; wide?: boolean }) {
                   <span className="v5-drow-ic" aria-hidden="true"><HugeiconsIcon icon={Scissor01Icon} size={18} strokeWidth={1.6} /></span>
                   <span className="v5-drow-tx">
                     <b>{b.estimate?.summary || "Custom build"}</b>
-                    <span className="v5tnum">{[b.share_code, `${steps}/9 choices`, fmtDate(b.created_at)].filter(Boolean).join(" · ")}</span>
+                    <span className="v5tnum">{[b.share_code, `${steps}/5 steps`, fmtDate(b.created_at)].filter(Boolean).join(" · ")}</span>
                   </span>
                   {b.share_code ? (
                     <Link className="v5-drow-go" href={`/builder?code=${encodeURIComponent(b.share_code)}`}>Resume</Link>
@@ -356,6 +519,7 @@ function SavedCard({ wide }: { wide?: boolean }) {
 
 function AftercareCard({ acct }: { acct: Account }) {
   const delivered = acct.journeys.find((j) => j.delivered_at);
+  const visits = acct.bookings.filter((b) => isAftercareBk(b) && b.status !== "cancelled");
   return (
     <Card eyebrow="Aftercare" title={delivered ? "Looking after your piece" : "Care starts the day it arrives"} wide>
       {delivered ? (
@@ -366,13 +530,39 @@ function AftercareCard({ acct }: { acct: Account }) {
       ) : (
         <p className="v5-dlede">Once your piece is delivered, its care notes and reminders will appear here.</p>
       )}
+      {visits.length ? (
+        <div className="v5-dvisits">
+          <span className="v5-dvisits-title">Your aftercare visits</span>
+          <ul>
+            {visits.map((v) => (
+              <li key={v.id}>
+                <span>
+                  <b>{v.appointment_when || "Time to be confirmed"}</b>
+                  <small>
+                    {(v.appointment_type || "Aftercare visit").replace(/^Aftercare visit · /, "")}
+                    {v.details?.aftercare?.need ? ` · ${v.details.aftercare.need}` : ""}
+                    {v.details?.aftercare?.piece ? ` · order ${v.details.aftercare.piece}` : ""}
+                  </small>
+                </span>
+                <span className={`v5-dpill${v.status === "confirmed" ? " ok" : ""}`}>{v.status}</span>
+                {changeHref(v) ? <Link className="v5ul v5-dvisit-change" href={changeHref(v)!}>Change time</Link> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <ul className="v5-dcare">
         <li><b>Washing</b><span>Every 8–10 wears, with sulphate-free care.</span></li>
         <li><b>Storing</b><span>On a stand or form, away from heat and sun.</span></li>
         <li><b>Adjustments</b><span>Free fit adjustments, any time.</span></li>
       </ul>
       <div className="v5-actions">
-        <Link className="v5btn v5btn-ink v5-dbtn" href="/booking">Book maintenance <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
+        <Link
+          className="v5btn v5btn-ink v5-dbtn"
+          href={`/booking?purpose=aftercare${delivered?.shopify_order_name ? `&piece=${encodeURIComponent(delivered.shopify_order_name)}` : ""}`}
+        >
+          Book an aftercare visit <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
+        </Link>
         <Link className="v5ul v5-textlink" href="/resources">Care guide</Link>
       </div>
     </Card>
@@ -401,25 +591,235 @@ function ContactCard() {
 }
 
 function AccountCard({ name, email, onLogout }: { name: string; email: string; onLogout: () => void }) {
-  const { profile } = useClient();
+  const { profile, patch } = useClient();
+  const [editing, setEditing] = useState(false);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [f, setF] = useState({ name: "", mobile: "", contactMethod: "", joinInsider: false });
+  const begin = () => {
+    setF({
+      name: profile.fullName || name || "",
+      mobile: profile.mobile || "",
+      contactMethod: profile.contactMethod || "Email",
+      joinInsider: profile.joinInsider === true,
+    });
+    setState("idle");
+    setEditing(true);
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const fullName = f.name.replace(/\s+/g, " ").trim().slice(0, 120);
+    if (fullName.length < 2) return setState("error");
+    setState("saving");
+    // Profile (shared with every form) + the account's display name (header, greeting).
+    patch({
+      fullName,
+      mobile: f.mobile.trim().slice(0, 40) || undefined,
+      contactMethod: f.contactMethod as ClientProfile["contactMethod"],
+      joinInsider: f.joinInsider,
+    });
+    try {
+      const { error } = await createClient().auth.updateUser({ data: { full_name: fullName } });
+      if (error) throw error;
+      setState("saved");
+      setEditing(false);
+    } catch {
+      setState("error");
+    }
+  };
+
   const insider = profile.joinInsider === true ? "Subscribed" : profile.joinInsider === false ? "Not subscribed" : "Not set";
   return (
     <Card eyebrow="Account & privacy" title="Your details" wide>
-      <dl className="v5-dkv">
-        <div><dt>Name</dt><dd>{name || "—"}</dd></div>
-        <div><dt>Email</dt><dd>{email}</dd></div>
-        {profile.mobile ? <div><dt>Mobile</dt><dd>{profile.mobile}</dd></div> : null}
-        {profile.contactMethod ? <div><dt>Preferred contact</dt><dd>{profile.contactMethod}</dd></div> : null}
-        <div><dt>Bimz Insider emails</dt><dd>{insider}</dd></div>
-      </dl>
-      <div className="v5-actions">
-        <Link className="v5btn v5btn-ink v5-dbtn" href="/intake">Update my details <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
-        <Link className="v5ul v5-textlink" href="/policies/privacy">Privacy policy</Link>
-        <button type="button" className="v5-dsignout" onClick={onLogout}>
-          <HugeiconsIcon icon={Logout01Icon} size={16} strokeWidth={1.6} /> Sign out
-        </button>
-      </div>
+      {editing ? (
+        <form className="v5-dedit" onSubmit={save} noValidate>
+          <label>
+            <span>Full name</span>
+            <input value={f.name} maxLength={120} autoComplete="name" required onChange={(e) => setF({ ...f, name: e.target.value })} />
+          </label>
+          <label>
+            <span>Email</span>
+            <input value={email} disabled aria-describedby="dedit-email-note" />
+            <small id="dedit-email-note">This is your sign-in, so it can&apos;t be changed here. Contact us if you need to change it.</small>
+          </label>
+          <label>
+            <span>Mobile</span>
+            <input value={f.mobile} maxLength={40} type="tel" autoComplete="tel" placeholder="For reminders & updates" onChange={(e) => setF({ ...f, mobile: e.target.value })} />
+          </label>
+          <fieldset>
+            <legend>Preferred contact</legend>
+            <div className="v5-dedit-opts">
+              {["Email", "Text message", "Phone call"].map((m) => (
+                <button key={m} type="button" aria-pressed={f.contactMethod === m} className={f.contactMethod === m ? "on" : undefined} onClick={() => setF({ ...f, contactMethod: m })}>
+                  {m}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label className="v5-dedit-check">
+            <input type="checkbox" checked={f.joinInsider} onChange={(e) => setF({ ...f, joinInsider: e.target.checked })} />
+            <span>Send me Bimz Insider emails (news, new arrivals and private offers)</span>
+          </label>
+          {state === "error" ? <p className="v5-dedit-err" role="alert">Please add your name, then try again. If it keeps failing, please contact us.</p> : null}
+          <div className="v5-actions">
+            <button type="submit" className="v5btn v5btn-ink v5-dbtn" disabled={state === "saving"}>{state === "saving" ? "Saving…" : "Save changes"}</button>
+            <button type="button" className="v5-dedit-cancel" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <dl className="v5-dkv">
+            <div><dt>Name</dt><dd>{profile.fullName || name || "—"}</dd></div>
+            <div><dt>Email</dt><dd>{email}</dd></div>
+            <div><dt>Mobile</dt><dd>{profile.mobile || "—"}</dd></div>
+            <div><dt>Preferred contact</dt><dd>{profile.contactMethod || "Email"}</dd></div>
+            <div><dt>Bimz Insider emails</dt><dd>{insider}</dd></div>
+          </dl>
+          {state === "saved" ? <p className="v5-dedit-ok" role="status">Your details are saved.</p> : null}
+          <div className="v5-actions">
+            <button type="button" className="v5btn v5btn-ink v5-dbtn" onClick={begin}>Edit my details <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></button>
+            <Link className="v5ul v5-textlink" href="/policies/privacy">Privacy policy</Link>
+            <button type="button" className="v5-dsignout" onClick={onLogout}>
+              <HugeiconsIcon icon={Logout01Icon} size={16} strokeWidth={1.6} /> Sign out
+            </button>
+          </div>
+        </>
+      )}
     </Card>
+  );
+}
+
+/* ---------------- estimate requests (custom wig) ---------------- */
+type MyRequest = {
+  id: string; reference: string | null; submittedAt: string; summary: string | null; status: string;
+  proposedName: string | null; nameStatus: string | null; approvedName: string | null; clientNote: string | null;
+  quote?: { price: number; validUntil: string; response: string | null; link: string | null } | null;
+  shipping?: { label: string; trackUrl: string | null } | null;
+};
+
+function RequestsCard({ wide }: { wide?: boolean }) {
+  const [reqs, setReqs] = useState<MyRequest[] | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/builds/mine")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => alive && setReqs(Array.isArray(d.requests) ? d.requests : []))
+      .catch(() => alive && setErr(true));
+    return () => { alive = false; };
+  }, []);
+
+  if (err) return <Card eyebrow="Estimate requests" wide={wide}><p className="v5-dlede">We couldn&apos;t load your requests just now.</p></Card>;
+  if (!reqs) return <Card eyebrow="Estimate requests" wide={wide}><Loading /></Card>;
+  if (!reqs.length) {
+    return (
+      <Card eyebrow="Estimate requests" title="No estimate requests yet" wide={wide}>
+        <Empty text="Design a custom wig and tap “Request an estimate” — you can follow its progress here." href="/builder" cta="Design a custom wig" />
+      </Card>
+    );
+  }
+  return (
+    <Card eyebrow="Estimate requests" title="Your custom wig requests" wide={wide}>
+      <ul className="v5-dreqs">
+        {reqs.map((r) => {
+          const closed = r.status === "declined";
+          const at = REQUEST_STAGES.findIndex((x) => x.key === r.status);
+          const st = stageInfo(r.status);
+          const name = nameLine(r.proposedName, r.nameStatus, r.approvedName);
+          return (
+            <li key={r.id} className={closed ? "closed" : undefined}>
+              <div className="v5-dreq-top">
+                <b>{r.summary || "Custom wig"}</b>
+                <span className="v5tnum">{r.reference} · {fmtDate(r.submittedAt)}</span>
+              </div>
+              {closed ? (
+                <p className="v5-dreq-status">{st.client}</p>
+              ) : (
+                <>
+                  <ol className="v5-dreq-steps" aria-label={`Stage: ${st.label}`}>
+                    {REQUEST_STAGES.map((x, i) => (
+                      <li key={x.key} className={i < at ? "done" : i === at ? "now" : undefined} aria-current={i === at ? "step" : undefined}>
+                        <span aria-hidden="true">{i < at ? <HugeiconsIcon icon={Tick02Icon} size={10} strokeWidth={3} /> : null}</span>
+                        {x.label}
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="v5-dreq-status">{st.client}</p>
+                </>
+              )}
+              {r.quote?.link ? (
+                <div className="v5-dreq-quote">
+                  <p><span>Your quote</span><b>${r.quote.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b><small>Valid until {fmtDate(r.quote.validUntil)}</small></p>
+                  <a className="v5btn v5btn-ink v5-dbtn" href={r.quote.link}>View &amp; respond</a>
+                </div>
+              ) : null}
+              {r.shipping ? (
+                <div className="v5-dreq-quote">
+                  <p><span>Shipping</span><b>{r.shipping.label}</b></p>
+                  {r.shipping.trackUrl ? <a className="v5btn v5btn-ink v5-dbtn" href={r.shipping.trackUrl}>Track your order</a> : null}
+                </div>
+              ) : null}
+              {name ? <p className="v5-dreq-name"><span>Wig name</span>{name}</p> : null}
+              {r.clientNote ? <p className="v5-dreq-note"><span>From Bimz</span>{r.clientNote}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/* ---------------- focus: shortcuts + switch ---------------- */
+const SHORTCUTS: Record<Focus, { icon: typeof Search01Icon; label: string; sub: string; href: string }[]> = {
+  medical: [
+    { icon: HealthIcon, label: "Medical & hair loss support", sub: "Wig or topper, fitting and comfort", href: "/medical-support" },
+    { icon: InvoiceIcon, label: "Insurance & Medicaid", sub: "What's covered and what you'll need", href: "/policies/insurance-guide" },
+    { icon: RulerIcon, label: "Size & Fit", sub: "Measure, and compare comfortable caps", href: "/size-guide" },
+    { icon: ShoppingBag02Icon, label: "Medical wigs & toppers", sub: "Comfort-first pieces", href: "/medical" },
+  ],
+  fashion: [
+    { icon: Search01Icon, label: "Find My Hair", sub: "A one-minute guide to your next look", href: "/guide" },
+    { icon: PaintBrush01Icon, label: "Custom Wig", sub: "Design yours and request an estimate", href: "/builder" },
+    { icon: ShoppingBag02Icon, label: "Fashion wigs", sub: "Every length, texture and colour", href: "/fashion" },
+    { icon: Calendar03Icon, label: "Rent a wig", sub: "For an occasion or a first try", href: "/rental" },
+  ],
+};
+
+function ShortcutsCard({ focus }: { focus: Focus }) {
+  return (
+    <Card eyebrow={focus === "medical" ? "Helpful for you" : "For your next look"} title={focus === "medical" ? "Care, comfort and coverage" : "Find your next piece"} wide>
+      <ul className="v5-dshort">
+        {SHORTCUTS[focus].map((x) => (
+          <li key={x.href}>
+            <Link href={x.href}>
+              <span className="v5-dshort-ic" aria-hidden="true"><HugeiconsIcon icon={x.icon} size={20} strokeWidth={1.6} /></span>
+              <span><b>{x.label}</b><small>{x.sub}</small></span>
+              <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {focus === "medical" ? (
+        <p className="v5-dmedicaid">Bimz accepts Medicaid. Contact us to confirm your plan, what&apos;s covered, and what you&apos;ll need before you order.</p>
+      ) : null}
+    </Card>
+  );
+}
+
+function FocusSwitch({ focus, inferred, onChange }: { focus: Focus; inferred: boolean; onChange: (f: Focus) => void }) {
+  return (
+    <div className="v5-dfocus">
+      <span className="v5-dfocus-label" id="dfocus-label">My focus</span>
+      <div className="v5-dfocus-seg" role="radiogroup" aria-labelledby="dfocus-label">
+        {(["medical", "fashion"] as const).map((f) => (
+          <button key={f} type="button" role="radio" aria-checked={focus === f} className={focus === f ? "on" : undefined} onClick={() => onChange(f)}>
+            {FOCUS_LABEL[f]}
+          </button>
+        ))}
+      </div>
+      <span className="v5-dfocus-hint">
+        {inferred ? "Picked from your bookings and answers. Switch any time." : "Saved to your account. Switch any time."}
+      </span>
+    </div>
   );
 }
 
@@ -428,7 +828,17 @@ export default function ProfileView() {
   const { user, ready, logout } = useAuth();
   const acct = useAccountData(); // fetched once, shared by every card
   const { saved } = useSaved();
+  const { profile, patch } = useClient();
   const [active, setActive] = useState<SectionKey>("overview");
+  // Which view comes first: the client's saved choice, else inferred from what they've done.
+  const { focus, source } = inferFocus({
+    chosen: profile.focus,
+    bookings: acct.bookings,
+    lookingFor: profile.lookingFor,
+    builds: acct.builds,
+    payment: profile.payment,
+  });
+  const setFocus = (f: Focus) => patch({ focus: f });
 
   // Deep-linkable sections: /profile?tab=orders
   useEffect(() => {
@@ -445,7 +855,16 @@ export default function ProfileView() {
     <section className="view v5page">
       <section className="v5hero v5hero-solid">
         <Masthead />
-        {hero}
+        {hero ? (
+          <div className="v5-bannerband">
+            <picture>
+              <source media="(max-width: 760px)" srcSet="/images/banners/account-mobile.webp" type="image/webp" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="v5-banner-img v5-banner-img--low" src="/images/banners/account.webp" alt="" aria-hidden="true" fetchPriority="high" />
+            </picture>
+            {hero}
+          </div>
+        ) : null}
       </section>
       {body}
       <Footer />
@@ -469,8 +888,8 @@ export default function ProfileView() {
       </section>,
       <div className="v5wrap v5-shophero">
         <div className="v5-shophero-copy">
-          <span className="v5eyebrow">My Bimz</span>
-          <h1 className="v5h1 v5-shophero-title">Your hair journey.</h1>
+          {/* <span className="v5eyebrow">My Bimz</span> — eyebrow removed from banners */}
+          <h1 className="v5h1 v5-shophero-title">{titleCase("Your hair journey.")}</h1>
         </div>
       </div>,
     );
@@ -478,7 +897,7 @@ export default function ProfileView() {
 
   const firstName = (user.name || "").trim().split(" ")[0];
   const initial = (firstName || user.email || "?").charAt(0).toUpperCase();
-  const latest = acct.bookings[0];
+  const latest = latestConsultation(acct.bookings);
 
   const stats = [
     { k: latest?.appointment_when || (acct.ready ? "—" : "…"), v: "Latest consultation" },
@@ -489,9 +908,9 @@ export default function ProfileView() {
   const content = () => {
     switch (active) {
       case "consultations":
-        return (<><UpcomingCard acct={acct} /><FitCard acct={acct} /><FormsCard /><JourneyCard acct={acct} /></>);
+        return (<><UpcomingCard acct={acct} /><AppointmentsCard acct={acct} /><FitCard acct={acct} /><FormsCard focus={focus} /><JourneyCard acct={acct} /></>);
       case "builds":
-        return <BuildsCard acct={acct} wide />;
+        return (<><RequestsCard wide /><BuildsCard acct={acct} wide /></>);
       case "fit":
         return <FitCard acct={acct} />;
       case "orders":
@@ -505,15 +924,32 @@ export default function ProfileView() {
       case "account":
         return <AccountCard name={user.name} email={user.email} onLogout={logout} />;
       default:
-        return (
+        // Same cards in both views — the focus decides what comes first and what's highlighted.
+        return focus === "medical" ? (
           <>
-            <JourneyCard acct={acct} />
             <UpcomingCard acct={acct} />
             <FitCard acct={acct} />
-            <FormsCard />
+            <FormsCard focus="medical" />
+            <ShortcutsCard focus="medical" />
+            <JourneyCard acct={acct} />
+            <AftercareCard acct={acct} />
+            <OrdersCard wide />
+            <SavedCard />
             <BuildsCard acct={acct} />
+            <RequestsCard wide />
+          </>
+        ) : (
+          <>
+            <UpcomingCard acct={acct} />
+            {acct.bookings.some((b) => isAftercareBk(b) && isOpenBk(b)) ? <AftercareCard acct={acct} /> : null}
+            <BuildsCard acct={acct} />
+            <RequestsCard wide />
+            <ShortcutsCard focus="fashion" />
             <SavedCard />
             <OrdersCard wide />
+            <JourneyCard acct={acct} />
+            <FitCard acct={acct} />
+            <FormsCard focus="fashion" />
           </>
         );
     }
@@ -541,25 +977,35 @@ export default function ProfileView() {
           <HugeiconsIcon icon={Logout01Icon} size={16} strokeWidth={1.6} /> Sign out
         </button>
       </aside>
-      <div className="v5-dgrid" key={active}>{content()}</div>
+      <div className="v5-dmain">
+        <FocusSwitch focus={focus} inferred={source !== "chosen"} onChange={setFocus} />
+        <div className="v5-dgrid" key={`${active}-${focus}`}>{content()}</div>
+      </div>
     </section>,
     <div className="v5wrap v5-shophero">
       <div className="v5-shophero-copy">
+        {/* Breadcrumb + eyebrow removed from the banner (kept for easy restore)
         <nav aria-label="Breadcrumb" className="v5-crumb">
           <Link className="v5ul" href="/">Home</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page">My Bimz</span>
         </nav>
         <span className="v5eyebrow">My Bimz</span>
-        <h1 className="v5h1 v5-shophero-title">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h1>
-        <p className="v5lede">Your consultations, your builds, your fit and your orders — all in one calm place.</p>
+        */}
+        <h1 className="v5h1 v5-shophero-title">{firstName ? `${titleCase("Welcome back,")} ${firstName}.` : titleCase("Welcome back.")}</h1>
+        <p className="v5lede">
+          {focus === "medical"
+            ? "Your consultations, forms, fit and care: all in one calm, private place."
+            : "Your consultations, builds, saved looks and orders: all in one place."}
+        </p>
+        {/* figures + booking sit under the welcome, clear of the banner photo */}
+        <dl className="v5-dstats">
+          {stats.map((s) => (
+            <div key={s.v}><dt>{s.v}</dt><dd className="v5tnum">{s.k}</dd></div>
+          ))}
+          <Link className="v5btn v5btn-light v5-dbook" href="/booking">Book my next appointment <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
+        </dl>
       </div>
-      <dl className="v5-dstats">
-        {stats.map((s) => (
-          <div key={s.v}><dt>{s.v}</dt><dd className="v5tnum">{s.k}</dd></div>
-        ))}
-        <Link className="v5btn v5btn-light v5-dbook" href="/booking">Book my next appointment <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} /></Link>
-      </dl>
     </div>,
   );
 }

@@ -6,6 +6,7 @@ import Masthead from "@/components/v5/Masthead";
 import { Footer } from "@/components/v5/HomeClose";
 import { getProductsByCategory, formatPrice } from "@/lib/catalog";
 import { deriveAttrs } from "@/lib/shopSearch";
+import { titleCase } from "@/lib/titleCase";
 
 /* Find My Hair — v5 canvas design: masthead + title band, the quiz card with
    a "real conversation" aside, then real medical pieces from Shopify. */
@@ -26,20 +27,29 @@ export default async function GuideView() {
     <section className="view v5page">
       <section className="v5hero v5hero-solid">
         <Masthead />
+        <div className="v5-bannerband">
+        <picture>
+          <source media="(max-width: 760px)" srcSet="/images/banners/guide-mobile.webp" type="image/webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="v5-banner-img" src="/images/banners/guide.webp" alt="" aria-hidden="true" fetchPriority="high" />
+        </picture>
         <div className="v5wrap v5-shophero">
           <div className="v5-shophero-copy">
+            {/* Breadcrumb + eyebrow removed from the banner (kept for easy restore)
             <nav aria-label="Breadcrumb" className="v5-crumb">
               <Link className="v5ul" href="/">Home</Link>
               <span aria-hidden="true">/</span>
               <span aria-current="page">Find My Hair</span>
             </nav>
             <span className="v5eyebrow">Find My Hair · About a minute</span>
-            <h1 className="v5h1 v5-shophero-title v5-guide-title">A few gentle questions. A more confident you.</h1>
+            */}
+            <h1 className="v5h1 v5-shophero-title v5-guide-title">{titleCase("A few gentle questions. A more confident you.")}</h1>
             <p className="v5lede">
               Tell us a little about what you&apos;re looking for and we&apos;ll point you to the right
-              place — everyday luxury or hair-loss support, in about a minute.
+              place — personal style or hair-loss support, in about a minute.
             </p>
           </div>
+        </div>
         </div>
       </section>
 

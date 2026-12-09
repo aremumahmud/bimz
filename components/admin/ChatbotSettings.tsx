@@ -81,10 +81,10 @@ export default function ChatbotSettings({ config, defaults }: { config: Config; 
 
         <div className="adm-card">
           <div className="cbs-row">
-            <div><h2 style={{ margin: 0 }}>Knowledge base</h2><p className="adm-note" style={{ margin: "4px 0 0" }}>Everything the bot may answer from. Prefilled from your website.</p></div>
+            <div><h2 style={{ margin: 0 }}>Studio notes</h2><p className="adm-note" style={{ margin: "4px 0 0" }}>The bot already knows the whole site — services, booking, the builder and quotes, My Bimz, forms, insurance, shipping and returns — and stays up to date automatically. Add only what&apos;s current here: hours, closures, offers, news. These notes win if they disagree with the site.</p></div>
             <div className="cbs-head-actions">
               <span className="cbs-count">{knowledge.length.toLocaleString()} chars</span>
-              {knowledge !== defaults.knowledge ? <button type="button" className="cbs-reset" onClick={() => setKnowledge(defaults.knowledge)}>Reset to default</button> : null}
+              {knowledge !== defaults.knowledge ? <button type="button" className="cbs-reset" onClick={() => setKnowledge(defaults.knowledge)}>Clear to template</button> : null}
             </div>
           </div>
           <textarea className="cbs-textarea cbs-mono" rows={16} value={knowledge} onChange={(e) => setKnowledge(e.target.value)} />

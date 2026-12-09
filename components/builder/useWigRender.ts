@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Selections } from "@/lib/wigBuilder";
+import type { Selections } from "@/lib/wigBuilderLegacy";
 import { renderKey, specOf } from "@/lib/wigRenderPrompt";
 
 export interface RenderState {

@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import PrepForm from "@/components/PrepForm";
+import V5Frame from "@/components/v5/V5Frame";
 
 export const dynamic = "force-dynamic";
 
@@ -14,17 +15,17 @@ export default async function PreparePage({ params }: { params: Promise<{ token:
 
   if (!prep) {
     return (
-      <section className="view"><div className="wrap prep-wrap"><div className="prep-card"><h1>Link not found</h1><p>This preparation link isn&apos;t valid. Please contact us at hello@bimzhair.com.</p></div></div></section>
+      <V5Frame><div className="wrap prep-wrap"><div className="prep-card"><h1>Link not found</h1><p>This preparation link isn&apos;t valid. Please contact us at hello@bimzhair.com.</p></div></div></V5Frame>
     );
   }
   if (prep.status === "submitted") {
     return (
-      <section className="view"><div className="wrap prep-wrap"><div className="prep-card prep-done"><div className="prep-done-ic">✓</div><h1>Thank you.</h1><p>We&apos;ve received your details — see you at your consultation. If anything changes, email hello@bimzhair.com or call +1 (832) 359-9658.</p></div></div></section>
+      <V5Frame><div className="wrap prep-wrap"><div className="prep-card prep-done"><div className="prep-done-ic">✓</div><h1>Thank you.</h1><p>We&apos;ve received your details — see you at your consultation. If anything changes, email hello@bimzhair.com or call +1 (832) 359-9658.</p></div></div></V5Frame>
     );
   }
 
   return (
-    <section className="view">
+    <V5Frame>
       <div className="wrap prep-wrap">
         <div className="prep-intro">
           <div className="eyebrow">Before your consultation</div>
@@ -33,6 +34,6 @@ export default async function PreparePage({ params }: { params: Promise<{ token:
         </div>
         <PrepForm token={prep.token} name={prep.name ?? ""} email={prep.email ?? ""} />
       </div>
-    </section>
+    </V5Frame>
   );
 }

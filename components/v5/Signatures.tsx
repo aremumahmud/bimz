@@ -4,7 +4,7 @@ import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { getAllProducts, formatPrice, type CatalogProduct } from "@/lib/catalog";
 import { deriveAttrs } from "@/lib/shopSearch";
 
-/* "The signatures." — canvas product row, filled with real Shopify products.
+/* "Featured Wigs" — canvas product row, filled with real Shopify products.
    Picks up to four pieces that have a photo, alternating medical / fashion so
    both paths are represented. If the catalogue can't be reached (or is empty)
    the section is omitted rather than showing placeholder products. */
@@ -14,12 +14,12 @@ function pickFour(all: CatalogProduct[]): CatalogProduct[] {
   const withImg = all.filter((p) => p.images?.length && p.availableForSale !== false && deriveAttrs(p).kind === "Wigs");
   const med = withImg.filter((p) => p.category === "medical");
   const fash = withImg.filter((p) => p.category === "fashion");
-  const out: CatalogProduct[] = [];
-  for (let i = 0; out.length < 4 && (i < med.length || i < fash.length); i++) {
-    if (fash[i]) out.push(fash[i]);
-    if (out.length < 4 && med[i]) out.push(med[i]);
-  }
-  return out;
+  // Two medical first, then two fashion; top up from the other side if one is short.
+  const m = med.slice(0, 2);
+  const f = fash.slice(0, 2);
+  const extraM = med.slice(2, 2 + (2 - f.length));
+  const extraF = fash.slice(2, 2 + (2 - m.length));
+  return [...m, ...extraM, ...f, ...extraF].slice(0, 4);
 }
 
 export default async function Signatures() {
@@ -33,11 +33,11 @@ export default async function Signatures() {
 
   return (
     <section className="v5-band v5-band-paper2">
-      <div className="v5wrap v5-section v5-stack-40">
+      <div className="v5wrap v5wide v5-section v5-stack-40">
         <div className="v5-rowhead">
-          <h2 className="v5-h2-sm">The signatures.</h2>
-          <Link href="/fashion" className="v5ul v5-textlink v5-inline-icon">
-            Shop everything <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
+          <h2 className="v5-h2-sm">Featured Wigs</h2>
+          <Link href="/shop" className="v5ul v5-textlink v5-inline-icon">
+            Shop all collections <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
           </Link>
         </div>
         <div className="v5-products">

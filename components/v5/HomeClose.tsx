@@ -19,7 +19,7 @@ import {
 } from "@hugeicons/core-free-icons";
 
 /* Closing home sections ported from the "v5" canvas frame: origin,
-   the journal, consultations, contact and the giant-wordmark footer. Facts,
+   the journal, consultations, contact and the footer. Facts,
    links and contact details are the site's real ones. */
 
 /* ---------------- Origin ---------------- */
@@ -29,6 +29,7 @@ const BELIEFS = [
   "Guidance that continues long after you take it home.",
 ];
 
+/* Full story — lives on /our-story (The Bimz Experience). */
 export function Origin() {
   return (
     <section id="bimz-experience" className="v5-band v5-band-paper3">
@@ -39,8 +40,8 @@ export function Origin() {
           <span className="v5-origin-tag v5tnum">OAKVILLE → FRISCO, TX</span>
         </div>
         <div className="v5-split-copy v5-gap-28">
-          <span className="v5-eyebrow v5-muted">Origin</span>
-          <h2 className="v5-h2-md">Why we exist.</h2>
+          <span className="v5-eyebrow v5-muted">The Bimz Experience</span>
+          <h2 className="v5-h2-md">The Bimz Story</h2>
           <p className="v5-body-lg v5-muted2">
             Bimz Hair began with Bimpe and a simple frustration: buying a wig for hair loss
             shouldn&apos;t feel clinical, rushed, or like a guess. She started fitting women one at a
@@ -59,6 +60,33 @@ export function Origin() {
               </li>
             ))}
           </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Home-page teaser: one short paragraph + "Read Our Story". */
+export function BimzStory() {
+  return (
+    <section id="bimz-story" className="v5-band v5-band-paper3">
+      <div className="v5wrap v5-section v5-split v5-origin v5-story-short">
+        <div className="v5-figure v5-figure-portrait">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/bimpe-portrait.jpg" alt="Bimpe, founder of Bimz Hair" loading="lazy" />
+        </div>
+        <div className="v5-split-copy v5-gap-28">
+          <h2 className="v5-h2-md">The Bimz Story</h2>
+          <p className="v5-body-lg v5-muted2">
+            Bimz Hair began with Bimpe and a simple belief: finding a wig, especially for hair loss,
+            should never feel clinical, rushed or like a guess. From Oakville, Ontario to Frisco,
+            Texas, she still fits every client one-on-one, with patience and care.
+          </p>
+          <div className="v5-actions">
+            <Link className="v5btn v5btn-ink" href="/our-story">
+              Read Our Story <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
@@ -189,7 +217,7 @@ const COLUMNS = [
   {
     title: "Shop",
     links: [
-      { label: "All wigs", href: "/fashion" },
+      { label: "All collections", href: "/shop" },
       { label: "Medical wigs", href: "/medical" },
       { label: "Toppers", href: "/toppers" },
       { label: "Accessories", href: "/accessories" },
@@ -210,21 +238,25 @@ const COLUMNS = [
   {
     title: "Company",
     links: [
-      { label: "Our story", href: "/#bimz-experience" },
+      { label: "Our story", href: "/our-story" },
       { label: "Bimz on film", href: "/#film" },
       { label: "Consultations", href: "/consult" },
-      { label: "Hair quiz", href: "/guide" },
+      { label: "Medical support", href: "/medical-support" },
+      { label: "Insurance & Medicaid", href: "/policies/insurance-guide" },
+      { label: "Find My Hair", href: "/guide" },
       { label: "My Bimz", href: "/profile" },
     ],
   },
 ];
 
-const SOCIAL = [
-  { icon: InstagramIcon, label: "Instagram", href: "https://instagram.com" },
-  { icon: TiktokIcon, label: "TikTok", href: "https://tiktok.com" },
-  { icon: YoutubeIcon, label: "YouTube", href: "https://youtube.com" },
-  { icon: NewTwitterIcon, label: "X", href: "https://x.com" },
-];
+/* Social profiles: add the real Bimz handles here. Entries with an empty href are
+   hidden (the old links pointed at the platforms' home pages). */
+const SOCIAL: { icon: typeof InstagramIcon; label: string; href: string }[] = [
+  { icon: InstagramIcon, label: "Instagram", href: "" },
+  { icon: TiktokIcon, label: "TikTok", href: "" },
+  { icon: YoutubeIcon, label: "YouTube", href: "" },
+  { icon: NewTwitterIcon, label: "X", href: "" },
+].filter((s) => s.href);
 
 export function Footer() {
   return (
@@ -276,9 +308,6 @@ export function Footer() {
               </a>
             ))}
           </div>
-        </div>
-        <div className="v5-wordmark" aria-hidden="true">
-          Bimz Hair
         </div>
       </div>
     </footer>

@@ -13,7 +13,7 @@ const PAGE_SIZE = 25;
 // here via a compact status chip per order.
 const STAGE_FILTERS: Record<string, string[]> = {
   payment: ["confirmed"],
-  supplier: ["supplier_pending", "supplier_confirmed", "received"],
+  production: ["paid", "in_production", "supplier_pending", "supplier_confirmed", "received"],
   quality: ["quality_check", "approved"],
   dispatch: ["ready_for_dispatch", "dispatched"],
   shipping: ["in_transit"],
@@ -23,7 +23,7 @@ const STAGE_FILTERS: Record<string, string[]> = {
 const SUMMARY: { key: string; label: string }[] = [
   { key: "all", label: "All orders" },
   { key: "payment", label: "Payment" },
-  { key: "supplier", label: "Supplier" },
+  { key: "production", label: "In production" },
   { key: "quality", label: "Quality" },
   { key: "dispatch", label: "Dispatch" },
   { key: "shipping", label: "In transit" },

@@ -88,12 +88,12 @@ const MOMENTS = [
   { n: "02", icon: Search01Icon, t: "The match", b: "We narrow it down together — medical or fashion, cap style, length and texture that suit your face and your days.", href: "/guide", cta: "Find my hair" },
   { n: "03", icon: Scissor01Icon, t: "The fitting", b: "We fit the cap to your head, not the other way round — adjusting the hairline, density and comfort until it disappears.", href: "/builder", cta: "Custom builder", hi: true },
   { n: "04", icon: PaintBrush01Icon, t: "Colour & cut", b: "Toned, highlighted and cut to frame you — so it reads as yours and nobody else's from day one.", href: "/fashion", cta: "Explore styles" },
-  { n: "05", icon: SparklesIcon, t: "The mirror", b: "The moment you look up and it's just you — only more. That's the whole point of everything above.", href: "/#bimz-experience", cta: "Our story" },
+  { n: "05", icon: SparklesIcon, t: "The Reveal", b: "The moment you look up and it's just you — only more. That's the whole point of everything above.", href: "/our-story", cta: "Our story" },
 ];
 
 export function Fitting() {
   return (
-    <section id="fitting" className="v5-dark">
+    <section id="fitting" className="v5-dark" style={{ scrollMarginTop: 24 }}>
       <div className="v5wrap v5-section v5-stack-56">
         <div className="v5-rowhead">
           <div className="v5-stack-18" style={{ maxWidth: 760 }}>
@@ -102,14 +102,14 @@ export function Fitting() {
           </div>
           <p className="v5-rowhead-note v5-on2">
             No rush, no pressure, no clinical feeling. Here is exactly how it goes, from hello to the
-            mirror.
+            reveal.
           </p>
         </div>
         <ol className="v5-moments">
           {MOMENTS.map((m) => (
             <li key={m.n} className={m.hi ? "hi" : undefined}>
               <div className="v5-moment-top">
-                <span className="v5-moment-n">Nº {m.n}</span>
+                <span className="v5-moment-n">{m.n}</span>
                 <HugeiconsIcon icon={m.icon} size={24} strokeWidth={1.5} />
               </div>
               <b>{m.t}</b>
@@ -176,8 +176,8 @@ export function Colours() {
 
 /* ---------------- Collection ---------------- */
 const BIG = [
-  { href: "/medical", img: "/images/coll-medical-v5.jpg", alt: "A woman with a shoulder-length brown medical wig, smiling softly at home", name: "Medical", pos: "55% 28%", grow: 7 },
-  { href: "/fashion", img: "/images/fashion-burgundy.jpg", alt: "Burgundy body-wave fashion wig", name: "Fashion", pos: "50% 20%", grow: 5 },
+  { href: "/medical", img: "/images/coll-medical-v5.jpg", alt: "A woman with a shoulder-length brown medical wig, smiling softly at home", name: "Medical & Hair Loss Support", pos: "55% 28%", grow: 7 },
+  { href: "/fashion", img: "/images/fashion-burgundy.jpg", alt: "Burgundy body-wave fashion wig", name: "Fashion & Personal Style", pos: "50% 20%", grow: 5 },
 ];
 const SMALL = [
   { href: "/medical", img: "/images/path-medical.jpg", alt: "Medical wig fitting", name: "Medical wigs" },
@@ -190,14 +190,14 @@ const SMALL = [
 
 export function Collection() {
   return (
-    <section id="collection" className="v5wrap v5-collection" aria-labelledby="collection-title">
+    <section id="collection" className="v5wrap v5wide v5-collection" aria-labelledby="collection-title">
       <div className="v5-rowhead v5-coll-head">
         <div className="v5-stack-18" style={{ maxWidth: 760 }}>
-          <span className="v5-eyebrow v5-muted">The Collection</span>
-          <h2 id="collection-title" className="v5-h2">Shop by what brought you here.</h2>
+          <span className="v5-eyebrow v5-muted">Shop by what brought you here</span>
+          <h2 id="collection-title" className="v5-h2">Explore the Collections</h2>
         </div>
-        <Link href="/fashion" className="v5ul v5-textlink v5-inline-icon">
-          Shop all hair <Arrow />
+        <Link href="/shop" className="v5ul v5-textlink v5-inline-icon">
+          All collections <Arrow />
         </Link>
       </div>
       <div className="v5-coll-big">
@@ -208,7 +208,7 @@ export function Collection() {
             <span className="v5-coll-label">
               <span>
                 <span className="v5-coll-kicker">Collection</span>
-                <span className="v5-coll-name">{c.name}</span>
+                <span className="v5-coll-name v5-coll-name-long">{c.name}</span>
               </span>
               <span className="v5-arrowdot v5-arrowdot-lg">
                 <HugeiconsIcon icon={ArrowUpRight01Icon} size={22} strokeWidth={1.5} />
@@ -297,11 +297,11 @@ export function MedicalSupport() {
             ))}
           </ul>
           <div className="v5-actions">
-            <Link className="v5btn v5btn-ink" href="/medical">
+            <Link className="v5btn v5btn-ink" href="/medical-support">
               Explore medical support <Arrow />
             </Link>
             <Link className="v5ul v5-textlink" href="/policies/insurance-guide">
-              Insurance &amp; payment guide
+              Insurance &amp; Medicaid
             </Link>
           </div>
         </div>
@@ -312,7 +312,7 @@ export function MedicalSupport() {
 
 /* ---------------- The Cap Lab ---------------- */
 const CAPS = [
-  { icon: Shield01Icon, base: "Lace front", looks: "A seamless, natural hairline", best: "Everyday wear, off-the-face styles", care: "Gentle wash; condition mid-lengths to ends" },
+  { icon: Shield01Icon, base: "Lace front", looks: "A seamless, natural hairline", best: "Daily wear, off-the-face styles", care: "Gentle wash; condition mid-lengths to ends" },
   { icon: ViewIcon, base: "Full lace", looks: "Parts and lifts anywhere, like scalp", best: "Updos, ponytails, total versatility", care: "Handle the lace with care; store on a form" },
   { icon: FavouriteIcon, base: "Mono top", looks: "A soft, realistic crown & parting", best: "Sensitive scalps, medical hair loss", care: "Soft brush; avoid high direct heat" },
   { icon: SparklesIcon, base: "Classic / wefted", looks: "Full, bouncy volume", best: "First wigs, budget-friendly sets", care: "Easy care; wash and air-dry on a stand" },
@@ -320,7 +320,7 @@ const CAPS = [
 
 export function CapLab() {
   return (
-    <section className="v5wrap v5-section v5-caplab">
+    <section id="caps" className="v5wrap v5-section v5-caplab">
       <div className="v5-caplab-copy">
         <span className="v5-eyebrow v5-muted">The Cap Lab</span>
         <h2 className="v5-h2-md">Know what you&apos;re wearing.</h2>
@@ -328,8 +328,8 @@ export function CapLab() {
           The cap decides everything — how it sits, how it breathes, how invisible the hairline looks.
           Here&apos;s how the four bases compare, in plain terms.
         </p>
-        <Link className="v5ul v5-textlink" href="/size-guide">
-          Find your cap size →
+        <Link className="v5ul v5-textlink" href="/consult">
+          Not sure? We&apos;ll guide you at your consultation →
         </Link>
       </div>
       <div className="v5-table-wrap">
@@ -359,6 +359,44 @@ export function CapLab() {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+/* ---------------- Trust line (one slim line under the collections) ---------------- */
+export function TrustLine() {
+  return (
+    <section aria-label="Our promise" className="v5wrap v5wide v5-trustline">
+      <p>
+        <span>100% human hair</span>
+        <span aria-hidden="true" className="v5-dot" />
+        <span>Comfort-first fit</span>
+        <span aria-hidden="true" className="v5-dot" />
+        <span>One-on-one guidance</span>
+      </p>
+    </section>
+  );
+}
+
+/* ---------------- Fitting teaser (full journey lives on /consult) ---------------- */
+export function FittingTeaser() {
+  return (
+    <section className="v5wrap v5-section v5-teaser" aria-labelledby="teaser-title">
+      <div className="v5-stack-18">
+        <span className="v5-eyebrow v5-muted">Your first fitting</span>
+        <h2 id="teaser-title" className="v5-h2-sm">From hello to the reveal, in five unhurried steps.</h2>
+      </div>
+      <ol className="v5-teaser-steps">
+        {MOMENTS.map((m) => (
+          <li key={m.n}>
+            <span className="v5tnum">{m.n}</span>
+            {m.t}
+          </li>
+        ))}
+      </ol>
+      <Link className="v5ul v5-textlink v5-inline-icon" href="/consult#fitting">
+        See how a fitting works <Arrow />
+      </Link>
     </section>
   );
 }

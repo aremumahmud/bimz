@@ -21,5 +21,7 @@ export default async function ReviewsSection() {
   }
 
   if (items.length === 0) return null;
-  return <Reviews items={items} />;
+  const rated = items.filter((r) => typeof r.rating === "number" && r.rating > 0);
+  const average = rated.length ? rated.reduce((t, r) => t + (r.rating as number), 0) / rated.length : null;
+  return <Reviews items={items} average={average} count={items.length} />;
 }

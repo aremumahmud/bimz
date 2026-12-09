@@ -8,6 +8,15 @@ const KEY = process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY;
 const MODEL = process.env.QWEN_TEXT_MODEL || "qwen-plus";
 const BASE = (process.env.QWEN_TEXT_BASE || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1").replace(/\/$/, "");
 
+/** A message staff can act on, instead of the provider's raw error. */
+function friendlyError(status: number, raw: string): string {
+  if (/Arrearage|overdue-payment/i.test(raw)) return "The AI is unavailable: the Alibaba Cloud (Qwen) account has an unpaid balance. Top up the account in the Alibaba Cloud console, then try again.";
+  if (status === 401 || /InvalidApiKey|invalid.*api.?key/i.test(raw)) return "The AI is unavailable: the Qwen API key isn't valid. Check DASHSCOPE_API_KEY / QWEN_API_KEY.";
+  if (status === 429 || /Throttling|rate.?limit/i.test(raw)) return "The AI is busy right now. Please try again in a minute.";
+  if (status >= 500) return "The AI service is having trouble right now. Please try again shortly.";
+  return `The AI request failed (HTTP ${status}). Please try again.`;
+}
+
 export function textConfigured(): boolean {
   return Boolean(KEY);
 }
@@ -56,7 +65,11 @@ export async function chat(messages: ChatMessage[], opts: Opts = {}): Promise<Ch
     body: JSON.stringify(body),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Qwen text HTTP ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`);
+  if (!res.ok) {
+    const raw = await res.text().catch(() => "");
+    console.error(`[ai] Qwen text HTTP ${res.status}: ${raw.slice(0, 300)}`);
+    throw new Error(friendlyError(res.status, raw));
+  }
   const json = (await res.json()) as {
     choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] }; finish_reason?: string }[];
   };

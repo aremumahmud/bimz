@@ -5,6 +5,7 @@ export const CUSTOMER_STAGES = [
   "consultation",
   "specification",
   "payment",
+  "production",
   "supplier",
   "quality",
   "dispatch",
@@ -33,6 +34,9 @@ export function customerStageFor(fulfilment: string): CustomerStage {
   switch (fulfilment) {
     case "confirmed":
       return "payment";
+    case "paid":
+    case "in_production":
+      return "production";
     case "supplier_pending":
     case "supplier_confirmed":
     case "received":

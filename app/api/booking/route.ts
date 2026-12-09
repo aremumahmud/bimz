@@ -3,6 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emit } from "@/lib/journey/events";
 import { isSlotOffered } from "@/lib/availability";
+import { makeManageToken, manageTokenMatches, manageUrl } from "@/lib/bookingAccess";
+import { sendBookingEmails } from "@/lib/bookingEmails";
+import { siteUrl } from "@/lib/journey/notify";
 
 export const runtime = "nodejs";
 
@@ -20,6 +23,14 @@ export async function POST(req: Request) {
     isMedical?: boolean;
     buildShareCode?: string;
     prefs?: Record<string, unknown>;
+    /** reschedule: id of the client's existing booking to replace */
+    rescheduleOf?: string;
+    /** reschedule without an account: the private token from the confirmation email */
+    rescheduleToken?: string;
+    /** "aftercare" for a maintenance / fit-adjustment visit (from My Bimz) */
+    purpose?: string;
+    aftercareNeed?: string;
+    aftercarePiece?: string;
   };
 
   const details = b.details ?? {};
@@ -37,6 +48,39 @@ export async function POST(req: Request) {
   }
 
   const db = createAdminClient();
+
+  // Reschedule: allowed for the signed-in owner, or for anyone holding the
+  // booking's private change link (guests). The booking must still be open.
+  let rescheduleOf: string | null = null;
+  let carriedMedical: boolean | null = null;
+  let previousWhen: string | null = null;
+  if (b.rescheduleOf) {
+    const { data: old } = await db.from("bookings").select("id, user_id, status, appointment_when, details, is_medical").eq("id", b.rescheduleOf).maybeSingle();
+    const ownerOk = Boolean(old && userId && old.user_id === userId);
+    // Any change link we've sent for this booking works (the original + ones re-issued on confirmation).
+    const od = (old?.details ?? {}) as { manageTokenHash?: string; manageTokenHashes?: string[] };
+    const tokenOk = Boolean(old && [od.manageTokenHash, ...(od.manageTokenHashes ?? [])].some((h) => manageTokenMatches(b.rescheduleToken, h)));
+    if (!old || (!ownerOk && !tokenOk)) {
+      return NextResponse.json(
+        { error: userId || b.rescheduleToken ? "We couldn't find that consultation." : "Please sign in, or use the link in your confirmation email, to change your consultation." },
+        { status: userId || b.rescheduleToken ? 404 : 401 },
+      );
+    }
+    if (["completed", "cancelled", "no_show"].includes(String(old.status))) {
+      return NextResponse.json({ error: "That consultation can't be changed any more — please book a new one." }, { status: 409 });
+    }
+    rescheduleOf = old.id;
+    carriedMedical = typeof old.is_medical === "boolean" ? old.is_medical : null;
+    previousWhen = old.appointment_when ?? null;
+  }
+
+  const isAftercare = b.purpose === "aftercare";
+  const aftercare = isAftercare
+    ? { need: (b.aftercareNeed || "").slice(0, 60) || null, piece: (b.aftercarePiece || "").slice(0, 60) || null }
+    : null;
+
+  // Private "change your time" link for this booking (only its hash is stored).
+  const manage = makeManageToken();
 
   // Validate the chosen slot is genuinely one the availability engine offers (guards
   // against a stale slot booked after hours changed, or a hand-crafted time).
@@ -72,10 +116,10 @@ export async function POST(req: Request) {
       slot_start: slotIso,
       product_handle: b.productHandle ?? null,
       is_custom: !!b.isCustom,
-      is_medical: !!b.isMedical,
+      is_medical: carriedMedical ?? !!b.isMedical,
       status: "requested",
       notes: details.note ?? null,
-      details: { fullName: details.fullName, email: details.email, mobile: details.mobile, note: details.note, buildShareCode: b.buildShareCode ?? null },
+      details: { fullName: details.fullName, email: details.email, mobile: details.mobile, note: details.note, buildShareCode: b.buildShareCode ?? null, rescheduledFrom: rescheduleOf, manageTokenHash: manage.hash, purpose: isAftercare ? "aftercare" : "consultation", aftercare },
     })
     .select("id")
     .maybeSingle();
@@ -86,6 +130,34 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "That time was just taken — please choose another slot." }, { status: 409 });
     }
     return NextResponse.json({ error: error?.message || "Could not save the booking." }, { status: 502 });
+  }
+
+  // Reschedule: the new booking is saved, so now release the old one. Cancelling
+  // frees its slot (the unique slot index ignores cancelled bookings). If this
+  // fails, staff still see both; the new one carries rescheduledFrom.
+  if (rescheduleOf) {
+    await db.from("bookings").update({ status: "cancelled" }).eq("id", rescheduleOf);
+  }
+
+  // Confirmation to the client (with the private change link) + notice to Bimz.
+  try {
+    await sendBookingEmails({
+      kind: rescheduleOf ? "moved" : "booked",
+      bookingId: bk.id,
+      name: details.fullName!.trim(),
+      email: details.email!.trim(),
+      phone: details.mobile ?? null,
+      note: details.note ?? null,
+      appointmentType: b.appointmentType ?? null,
+      when: b.appointmentWhen ?? null,
+      previousWhen,
+      isMedical: !!b.isMedical,
+      isGuest: !userId,
+      aftercare,
+      manageLink: manageUrl(siteUrl(), { bookingId: bk.id, token: manage.token, appointmentType: b.appointmentType, when: b.appointmentWhen }),
+    });
+  } catch {
+    /* emails are best-effort and logged; the booking is saved */
   }
 
   // Kick off the journey: capture the configuration (from the build if present,

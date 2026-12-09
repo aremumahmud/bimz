@@ -34,7 +34,7 @@ export default function OrderActions({
     });
     const data = await res.json();
     setBusy(false);
-    if (data.invoiceUrl) setMsg(`Invoice ready: ${data.invoiceUrl}`);
+    if (data.invoiceUrl) setMsg(data.emailed ? `Invoice emailed to ${data.emailTo}. Link: ${data.invoiceUrl}` : `Invoice created, but it couldn't be emailed${data.emailTo ? "" : " (no email on file)"} — send the client this link: ${data.invoiceUrl}`);
     else if (!res.ok) setMsg(data.error || "Failed");
     router.refresh();
   };
@@ -43,7 +43,7 @@ export default function OrderActions({
     <div className="adm-actions">
       {hasSpec && !hasDraft && (fulfilment === "confirmed" || fulfilment === "specification") ? (
         <button className="adm-btn" disabled={busy} onClick={() => act({ action: "create_draft_order", price })}>
-          Create payment invoice
+          Create &amp; email payment invoice
         </button>
       ) : null}
       {(fulfilment === "supplier_pending" || fulfilment === "supplier_confirmed") ? (

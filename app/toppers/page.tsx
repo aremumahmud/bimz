@@ -17,6 +17,7 @@ export default async function Page() {
   return (
     <section className="view v5page">
       <ShopHero
+        image="/images/banners/toppers.webp"
         crumb="Toppers"
         parent={{ label: "Medical", href: "/medical" }}
         eyebrow="The Shop · Hair toppers"

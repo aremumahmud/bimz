@@ -5,6 +5,8 @@ import { updateProduct, getProductDetail } from "@/lib/shopify/adminProducts";
 import { createPercentageDiscount } from "@/lib/shopify/discounts";
 import { revalidateStorefront } from "@/lib/revalidateStorefront";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { movePipelineCard } from "@/lib/pipelineMove";
+import type { TrackKey } from "@/lib/pipeline";
 
 export const runtime = "nodejs";
 
@@ -47,6 +49,27 @@ export async function POST(req: Request) {
   };
 
   try {
+    if (type === "pipeline_move") {
+      const res = await movePipelineCard(staff, {
+        track: params.track as TrackKey,
+        id: params.id as string,
+        status: params.status as string,
+        notify: Boolean(params.notify),
+        carrier: (params.carrier as string) || undefined,
+        tracking: (params.tracking as string) || undefined,
+        eta: (params.eta as string) || undefined,
+      });
+      const out = (await res.json().catch(() => ({}))) as { error?: string; emailed?: boolean; emailError?: string | null };
+      if (!res.ok) {
+        await finish(false, { error: out.error });
+        return NextResponse.json({ error: out.error || "Couldn't move the card." }, { status: res.status });
+      }
+      const msg = `${params.name} moved${out.emailed ? " — client emailed" : out.emailError ? ` — email not sent (${out.emailError})` : ""}.`;
+      await db.from("events").insert({ type: "pipeline.moved", user_id: staff.id, payload: { ...params, by: staff.email, proposalId, via: "bimz_ai" } });
+      await finish(true, { message: msg });
+      return NextResponse.json({ ok: true, message: msg });
+    }
+
     if (type === "inventory_adjust") {
       const variantId = params.variantId as string;
       const delta = Number(params.delta);

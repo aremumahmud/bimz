@@ -16,6 +16,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import Masthead from "@/components/v5/Masthead";
 import { Footer } from "@/components/v5/HomeClose";
+import { Fitting } from "@/components/v5/HomeStory";
+import { titleCase } from "@/lib/titleCase";
 
 /* Consultations — v5 canvas design. Copy, booking deep links, the Oakville
    call-to-book line and contact routes are unchanged from the previous page. */
@@ -54,7 +56,7 @@ const EXPECT = [
 
 const ONLINE = [
   { label: "Book a virtual consultation", href: "/booking?type=virtual" },
-  { label: "Shop wigs and toppers", href: "/medical#med-shop" },
+  { label: "Shop all collections", href: "/shop" },
   { label: "Email us for help", href: "mailto:hello@bimzhair.com" },
 ];
 
@@ -70,15 +72,23 @@ export default function ConsultView() {
       {/* ---------- masthead + title band ---------- */}
       <section className="v5hero v5hero-solid">
         <Masthead />
+        <div className="v5-bannerband">
+        <picture>
+          <source media="(max-width: 760px)" srcSet="/images/banners/consult-mobile.webp" type="image/webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="v5-banner-img v5-banner-img--right" src="/images/banners/consult.webp" alt="" aria-hidden="true" fetchPriority="high" />
+        </picture>
         <div className="v5wrap v5-shophero">
           <div className="v5-shophero-copy">
+            {/* Breadcrumb + eyebrow removed from the banner (kept for easy restore)
             <nav aria-label="Breadcrumb" className="v5-crumb">
               <Link className="v5ul" href="/">Home</Link>
               <span aria-hidden="true">/</span>
               <span aria-current="page">Consultations</span>
             </nav>
             <span className="v5eyebrow">Personal guidance</span>
-            <h1 className="v5h1 v5-shophero-title">Book your personal consultation.</h1>
+            */}
+            <h1 className="v5h1 v5-shophero-title">{titleCase("Book your personal consultation.")}</h1>
             <p className="v5lede">
               One-on-one time with someone who listens first. Meet in person in Frisco, Texas, or
               Oakville, Ontario, or book a virtual consultation from home. Free, unhurried, and with no
@@ -89,6 +99,7 @@ export default function ConsultView() {
             <span>Free</span>
             <span>no obligation to buy</span>
           </div>
+        </div>
         </div>
       </section>
 
@@ -156,7 +167,7 @@ export default function ConsultView() {
             {EXPECT.map((e, i) => (
               <li key={e.title} className={i === 0 ? "hi" : undefined}>
                 <div className="v5-moment-top">
-                  <span className="v5-moment-n">Nº {String(i + 1).padStart(2, "0")}</span>
+                  <span className="v5-moment-n">{String(i + 1).padStart(2, "0")}</span>
                   <HugeiconsIcon icon={e.icon} size={24} strokeWidth={1.5} />
                 </div>
                 <b>{e.title}</b>
@@ -170,6 +181,9 @@ export default function ConsultView() {
           </p>
         </div>
       </section>
+
+      {/* ---------- the full five-step fitting journey (moved from the home page) ---------- */}
+      <Fitting />
 
       {/* ---------- shopping online ---------- */}
       <section className="v5-band v5-band-paper2" aria-labelledby="consult-online-shopping">

@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import AftercareForm from "@/components/AftercareForm";
+import V5Frame from "@/components/v5/V5Frame";
 
 export const dynamic = "force-dynamic";
 
@@ -10,17 +11,17 @@ export default async function AftercarePage({ params }: { params: Promise<{ toke
 
   if (!row) {
     return (
-      <section className="view"><div className="wrap prep-wrap"><div className="prep-card"><h1>Link not found</h1><p>This check-in link isn&apos;t valid. Questions? Email hello@bimzhair.com.</p></div></div></section>
+      <V5Frame><div className="wrap prep-wrap"><div className="prep-card"><h1>Link not found</h1><p>This check-in link isn&apos;t valid. Questions? Email hello@bimzhair.com.</p></div></div></V5Frame>
     );
   }
   if (row.responded_at) {
     return (
-      <section className="view"><div className="wrap prep-wrap"><div className="prep-card prep-done"><div className="prep-done-ic">✓</div><h1>Thank you.</h1><p>We&apos;ve got your note — thank you for letting us know.</p></div></div></section>
+      <V5Frame><div className="wrap prep-wrap"><div className="prep-card prep-done"><div className="prep-done-ic">✓</div><h1>Thank you.</h1><p>We&apos;ve got your note — thank you for letting us know.</p></div></div></V5Frame>
     );
   }
 
   return (
-    <section className="view">
+    <V5Frame>
       <div className="wrap prep-wrap">
         <div className="prep-intro">
           <div className="eyebrow">A quick check-in</div>
@@ -29,6 +30,6 @@ export default async function AftercarePage({ params }: { params: Promise<{ toke
         </div>
         <AftercareForm token={row.token} />
       </div>
-    </section>
+    </V5Frame>
   );
 }

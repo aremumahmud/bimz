@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight02Icon, Calendar03Icon, CallIcon, Mail01Icon } from "@hugeicons/core-free-icons";
+import V5Frame from "@/components/v5/V5Frame";
 
 export const metadata = { title: "FAQs — Bimz Hair" };
 
@@ -61,14 +64,9 @@ const GROUPS: Group[] = [
 
 export default function Page() {
   return (
-    <section className="view">
+    <V5Frame image="/images/banners/faq.webp" imageRight title="Frequently asked questions." lede="Not sure where to start with wigs or toppers? Here are the answers clients ask us most.">
       <div className="wrap faqx">
         <div className="crumb"><Link href="/">Home</Link> &nbsp;/&nbsp; FAQs</div>
-        <div className="faqx-head">
-          <div className="eyebrow">Here to help</div>
-          <h1>Frequently asked questions</h1>
-          <p>Not sure where to start with wigs or hair toppers? We&apos;re here to help. 💕</p>
-        </div>
 
         {GROUPS.map((g) => (
           <section className="faqx-group" key={g.title}>
@@ -84,17 +82,66 @@ export default function Page() {
           </section>
         ))}
 
-        <div className="faqx-cta">
-          <h2>Still have questions?</h2>
-          <p>Your hair journey is personal, and we are here to make it easier. 🤍 Whether you are experiencing hair loss, purchasing your very first wig or simply looking to elevate your everyday look, we are here to help you find the perfect fit.</p>
-          <div className="faqx-cta-btns">
-            <Link className="btn btn-purple" href="/consult">Explore consultations</Link>
-            <Link className="btn btn-line" href="/fashion">Shop the collection</Link>
-            <Link className="btn btn-line" href="mailto:hello@bimzhair.com">Email us for help</Link>
+        <section className="v5-faqhelp" aria-labelledby="faq-help">
+
+          <div className="v5-faqhelp-copy">
+
+            <span className="v5-faqhelp-eyebrow">Still have questions?</span>
+
+            <h2 id="faq-help">Talk it through with us.</h2>
+
+            <p>First wig, hair loss, or simply a fresh look: a real person will help you find the right fit, with no pressure.</p>
+
           </div>
-          <p className="faqx-sign">Beautiful hair. Renewed confidence. Your own kind of beauty.</p>
-        </div>
+
+          <ul className="v5-faqhelp-list">
+
+            <li>
+
+              <Link href="/consult" className="v5-faqhelp-row">
+
+                <span className="v5-faqhelp-ic" aria-hidden="true"><HugeiconsIcon icon={Calendar03Icon} size={20} strokeWidth={1.6} /></span>
+
+                <span><b>Book a consultation</b><small>Free and private, in Frisco or by video</small></span>
+
+                <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.7} />
+
+              </Link>
+
+            </li>
+
+            <li>
+
+              <a href="tel:+18323599658" className="v5-faqhelp-row">
+
+                <span className="v5-faqhelp-ic" aria-hidden="true"><HugeiconsIcon icon={CallIcon} size={20} strokeWidth={1.6} /></span>
+
+                <span><b>Call or text</b><small>+1 (832) 359-9658</small></span>
+
+                <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.7} />
+
+              </a>
+
+            </li>
+
+            <li>
+
+              <a href="mailto:hello@bimzhair.com" className="v5-faqhelp-row">
+
+                <span className="v5-faqhelp-ic" aria-hidden="true"><HugeiconsIcon icon={Mail01Icon} size={20} strokeWidth={1.6} /></span>
+
+                <span><b>Email us</b><small>hello@bimzhair.com · we reply within a day</small></span>
+
+                <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.7} />
+
+              </a>
+
+            </li>
+
+          </ul>
+
+        </section>
       </div>
-    </section>
+    </V5Frame>
   );
 }

@@ -1,5 +1,5 @@
 // Prompt builder for the wig image renders — ported from the Bimz prototype.
-import type { Colour, Highlights, Selections, SkinTone, Texture } from "@/lib/wigBuilder";
+import type { Colour, Highlights, Selections, SkinTone, Texture } from "@/lib/wigBuilderLegacy";
 
 export interface RenderSpec {
   skinTone: SkinTone;

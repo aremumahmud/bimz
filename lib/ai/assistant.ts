@@ -5,12 +5,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchOrders, summariseRevenue, orderSegment, daysAgoISO } from "@/lib/shopify/analytics";
 import { listInventory, summariseStock, resolveVariantInventory } from "@/lib/shopify/inventory";
 import { listProducts, getProductDetail } from "@/lib/shopify/adminProducts";
+import { getPipelineCards, getShippingCards } from "@/lib/admin/pipelineData";
+import { TRACKS, columnOf, type TrackKey } from "@/lib/pipeline";
+import { clientForms } from "@/lib/admin/consultationData";
+import { stageInfo } from "@/lib/buildRequestStatus";
+import { questionsOf, type HistoryItem } from "@/lib/buildQuote";
+import { stripTags } from "@/lib/text";
+import { STAFF_GUIDE } from "./bimzKnowledge";
 
 // BIMZ AI admin assistant (spec §14–16) — extended.
 // READ tools run immediately and their data is returned as structured `results`
 // the UI renders as clickable/actionable lists. PROPOSE tools never execute —
 // they produce a `proposedAction` the human confirms (Approve) in the UI, which
 // then calls /api/admin/ai/execute. Async ACTION tools go to the approvals queue.
+
+const fmtCT = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
 
 const RANGE_DAYS: Record<string, number> = { week: 7, month: 30, quarter: 90, "6months": 180, year: 365 };
 
@@ -19,11 +28,17 @@ export const READ_TOOLS: ToolDef[] = [
   { type: "function", function: { name: "getOrdersInProgress", description: "Active order journeys grouped by fulfilment stage.", parameters: { type: "object", properties: {} } } },
   { type: "function", function: { name: "getInventory", description: "Low-stock and out-of-stock items with variant ids (live Shopify vs thresholds).", parameters: { type: "object", properties: {} } } },
   { type: "function", function: { name: "findVariants", description: "Search products by name and return their variants with variantId and current available stock. Use this to find the variantId before proposing an inventory change for a named product.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } } },
-  { type: "function", function: { name: "getConsultations", description: "Upcoming/today's consultations.", parameters: { type: "object", properties: { when: { type: "string", enum: ["today", "upcoming"] } } } } },
+  { type: "function", function: { name: "getConsultations", description: "Consultations and/or aftercare visits that are requested or confirmed (today or upcoming), with time, type, medical flag and status.", parameters: { type: "object", properties: { when: { type: "string", enum: ["today", "upcoming"] }, kind: { type: "string", enum: ["consultation", "aftercare", "all"] } } } } },
+  { type: "function", function: { name: "getCustomBuilds", description: "Custom wig (builder) requests with stage, quote price and whether a client question is waiting. Optional stage filter, or 'open' for everything not finished/closed, or 'questions' for those with an unanswered client question.", parameters: { type: "object", properties: { stage: { type: "string", enum: ["open", "questions", "new", "reviewing", "quote_sent", "accepted", "invoiced", "paid", "in_production", "produced", "declined", "all"] } } } } },
+  { type: "function", function: { name: "getPipelineSummary", description: "How many cards sit in each column of the consultation, aftercare, custom-build and shipping pipelines.", parameters: { type: "object", properties: {} } } },
+  { type: "function", function: { name: "getShipping", description: "Orders on the Shipping board (quality approved through delivered in the last 30 days) with carrier and tracking.", parameters: { type: "object", properties: { status: { type: "string", enum: ["all", "approved", "ready_for_dispatch", "dispatched", "in_transit", "out_for_delivery", "delivered"] } } } } },
+  { type: "function", function: { name: "findClient", description: "Look up a client by name or email: their bookings, custom-build requests, intake and signed forms (and which required medical forms are missing). Use for 'what's going on with <name>'.", parameters: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } } },
+  { type: "function", function: { name: "getEmailProblems", description: "Client/staff emails that failed to send recently, with the reason.", parameters: { type: "object", properties: { days: { type: "number" } } } } },
   { type: "function", function: { name: "getTasks", description: "Follow-up tasks, optionally overdue/open.", parameters: { type: "object", properties: { filter: { type: "string", enum: ["all", "overdue", "open"] } } } } },
 ];
 
 export const PROPOSE_TOOLS: ToolDef[] = [
+  { type: "function", function: { name: "proposePipelineMove", description: "Propose moving a card on a pipeline board to another column (e.g. confirm a consultation, mark an aftercare visit completed, move a custom build to In production, mark a parcel In transit). Does NOT apply — the human approves in the UI, then it runs with the same rules and client emails as dragging the card. Identify the card by the client's name, email, build reference or order number (client). If several cards match you'll get a list back — ask which one. Ask whether to email the client if the user hasn't said (default: email them when the column sends one).", parameters: { type: "object", properties: { track: { type: "string", enum: ["consultation", "aftercare", "build", "shipping"], description: "Which board" }, client: { type: "string", description: "Client name, email, build reference (BIMZ-…) or order number (#1042)" }, toStatus: { type: "string", description: "Target column, by key or label — consultation/aftercare: requested, confirmed, completed, no_show, cancelled; build: new, reviewing, quote_sent, accepted, invoiced, paid, in_production, produced, declined; shipping: approved, ready_for_dispatch, dispatched, in_transit, out_for_delivery, delivered" }, notify: { type: "boolean", description: "Email the client about the move (only where that column sends one)" }, carrier: { type: "string", description: "Shipping only, when dispatching" }, tracking: { type: "string", description: "Shipping only, when dispatching" }, eta: { type: "string", description: "Shipping only, estimated delivery date (YYYY-MM-DD)" } }, required: ["track", "client", "toStatus"] } } },
   { type: "function", function: { name: "proposeInventoryAdjustment", description: "Propose changing a variant's available stock by a delta (positive to increase, negative to decrease). Does NOT apply — the human confirms. Only call with a specific variantId (from getInventory) and a numeric delta; ask the user to clarify if either is unknown.", parameters: { type: "object", properties: { variantId: { type: "string", description: "gid://shopify/ProductVariant/... from getInventory" }, delta: { type: "number" } }, required: ["variantId", "delta"] } } },
   { type: "function", function: { name: "proposeDescriptionChange", description: "Propose replacing a product's description with new HTML. Does NOT apply — the human approves in the UI. Pass the product by name (productQuery); it is resolved to a single product. newDescriptionHtml should be the full replacement description as simple HTML (<p>, <strong>, <ul><li> etc.). If the name matches more than one product, you will get a list back — ask the user which one.", parameters: { type: "object", properties: { productQuery: { type: "string", description: "Product name or part of it, e.g. 'Lulu 22'" }, newDescriptionHtml: { type: "string", description: "Full replacement description as HTML" } }, required: ["productQuery", "newDescriptionHtml"] } } },
   { type: "function", function: { name: "proposeNameChange", description: "Propose renaming a product (changing its title/name). Does NOT apply — the human approves in the UI. Identify the product to rename by its current name (productQuery) and give the full new name (newName). If productQuery matches more than one product, you will get a list back — ask the user which one before proposing.", parameters: { type: "object", properties: { productQuery: { type: "string", description: "Current product name or part of it, e.g. 'new lulu'" }, newName: { type: "string", description: "The new product name/title in full, e.g. 'Lulu 18\" Body Wave'" } }, required: ["productQuery", "newName"] } } },
@@ -91,8 +106,95 @@ export async function runReadTool(name: string, args: Record<string, unknown>): 
       return { variants: matches, note: matches.length === 0 ? "No products matched." : undefined };
     }
     case "getConsultations": {
-      const { data } = await db.from("bookings").select("id, appointment_type, appointment_when, is_medical, status, details").in("status", ["requested", "confirmed"]).order("created_at", { ascending: false }).limit(20);
-      return { consultations: (data ?? []).map((b) => ({ id: b.id, name: (b.details as { fullName?: string })?.fullName ?? "Customer", when: b.appointment_when, type: b.appointment_type, medical: b.is_medical, status: b.status })) };
+      const kind = (args.kind as string) || "all";
+      const { data } = await db.from("bookings").select("id, appointment_type, appointment_when, slot_start, is_medical, status, details").in("status", ["requested", "confirmed"]).order("slot_start", { ascending: true, nullsFirst: false }).limit(60);
+      const startToday = new Date(new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago" })).getTime();
+      const rows = (data ?? [])
+        .filter((b) => {
+          const aftercare = (b.details as { purpose?: string })?.purpose === "aftercare";
+          return kind === "all" || (kind === "aftercare") === aftercare;
+        })
+        .filter((b) => {
+          if (args.when !== "today" || !b.slot_start) return args.when !== "today";
+          const t = new Date(b.slot_start).getTime();
+          return t >= startToday && t < startToday + 864e5;
+        })
+        .slice(0, 25);
+      const items = rows.map((b) => {
+        const d = (b.details as { fullName?: string; purpose?: string }) ?? {};
+        return {
+          title: stripTags(d.fullName) || "Client",
+          sub: `${b.slot_start ? fmtCT(b.slot_start) : b.appointment_when || "Time TBC"} · ${b.appointment_type || "—"}${b.is_medical ? " · medical" : ""}${d.purpose === "aftercare" ? " · aftercare" : ""}`,
+          status: b.status,
+          href: `/admin/consultations/${b.id}`,
+        };
+      });
+      return { heading: kind === "aftercare" ? "Aftercare visits" : kind === "consultation" ? "Consultations" : "Consultations & aftercare", count: items.length, items };
+    }
+    case "getCustomBuilds": {
+      const stage = (args.stage as string) || "open";
+      const { data } = await db.from("form_submissions").select("id, created_at, client_name, data").eq("type", "builder_request").order("created_at", { ascending: false }).limit(200);
+      const rows = (data ?? []).map((r) => {
+        const d = (r.data ?? {}) as Record<string, unknown>;
+        const status = (d.status as string) || "new";
+        const waiting = questionsOf(d.history as HistoryItem[]).filter((q) => !q.answered).length;
+        return { r, d, status, waiting };
+      }).filter(({ status, waiting }) =>
+        stage === "all" ? true : stage === "open" ? !["produced", "declined"].includes(status) : stage === "questions" ? waiting > 0 : status === stage);
+      const items = rows.slice(0, 25).map(({ r, d, status, waiting }) => ({
+        title: stripTags((d.contact as { name?: string })?.name || r.client_name) || "Client",
+        sub: `${(d.summary as string) || "Custom wig"}${(d.quote as { price?: number })?.price ? ` · $${(d.quote as { price: number }).price}` : ""}${waiting ? ` · ${waiting} question${waiting > 1 ? "s" : ""} waiting` : ""}`,
+        status: stageInfo(status).label,
+        href: `/admin/builds/${r.id}`,
+      }));
+      const byStage: Record<string, number> = {};
+      for (const x of rows) byStage[stageInfo(x.status).label] = (byStage[stageInfo(x.status).label] ?? 0) + 1;
+      return { heading: "Custom builds", count: rows.length, byStage, questionsWaiting: rows.filter((x) => x.waiting).length, items };
+    }
+    case "getPipelineSummary": {
+      const cards = await getPipelineCards();
+      const out: Record<string, Record<string, number>> = {};
+      for (const c of cards) {
+        const t = TRACKS[c.track].label;
+        const col = TRACKS[c.track].columns.find((x) => x.key === c.status)?.label ?? c.status;
+        out[t] = out[t] ?? {};
+        out[t][col] = (out[t][col] ?? 0) + 1;
+      }
+      return { tracks: out, note: "Closed columns only include the last 30 days." };
+    }
+    case "getShipping": {
+      const want = (args.status as string) || "all";
+      const cards = (await getShippingCards()).filter((c) => want === "all" || c.status === want);
+      const label = (s: string) => TRACKS.shipping.columns.find((x) => x.key === s)?.label ?? s;
+      return { heading: "Shipping", count: cards.length, items: cards.slice(0, 25).map((c) => ({ title: `${c.name} — ${c.title}`, sub: c.sub, status: label(c.status), href: c.href })) };
+    }
+    case "findClient": {
+      const q = String(args.query || "").replace(/[,()"]/g, " ").trim();
+      if (q.length < 2) return { error: "Give at least two letters of a name or email." };
+      const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      const [bk, br] = await Promise.all([
+        db.from("bookings").select("id, status, slot_start, appointment_when, appointment_type, is_medical, user_id, details").or(`details->>fullName.ilike.${like},details->>email.ilike.${like}`).order("created_at", { ascending: false }).limit(10),
+        db.from("form_submissions").select("id, client_name, data").eq("type", "builder_request").or(`client_name.ilike.${like},data->contact->>email.ilike.${like}`).order("created_at", { ascending: false }).limit(10),
+      ]);
+      const first = (bk.data ?? [])[0];
+      const email = (first?.details as { email?: string } | undefined)?.email ?? ((br.data ?? [])[0]?.data as { contact?: { email?: string } } | undefined)?.contact?.email ?? (q.includes("@") ? q : null);
+      const forms = first ? await clientForms({ bookingId: first.id, userId: first.user_id, email: email ?? null }) : email ? await clientForms({ bookingId: "", userId: null, email }) : { intake: null, consents: [] };
+      const signed = [...new Set(forms.consents.map((c) => c.type))];
+      const medical = (bk.data ?? []).some((b) => b.is_medical) || (br.data ?? []).some((r) => (r.data as { category?: string })?.category === "medical");
+      const missing = medical ? [!forms.intake && "intake", !signed.includes("consult_fitting") && "consultation consent", !signed.includes("cranial_prosthesis") && "cranial consent"].filter(Boolean) : [];
+      const items = [
+        ...(bk.data ?? []).map((b) => ({ title: `${(b.details as { purpose?: string })?.purpose === "aftercare" ? "Aftercare visit" : "Consultation"} · ${stripTags((b.details as { fullName?: string })?.fullName) || "Client"}`, sub: b.slot_start ? fmtCT(b.slot_start) : b.appointment_when || "Time TBC", status: b.status, href: `/admin/consultations/${b.id}` })),
+        ...(br.data ?? []).map((r) => ({ title: `Custom build · ${stripTags((r.data as { contact?: { name?: string } })?.contact?.name || r.client_name) || "Client"}`, sub: (r.data as { summary?: string })?.summary || "Custom wig", status: stageInfo(((r.data as { status?: string })?.status) || "new").label, href: `/admin/builds/${r.id}` })),
+      ];
+      if (!items.length) return { heading: `No client matching “${q}”`, count: 0, items: [] };
+      return { heading: `Client: ${q}`, count: items.length, email, medical, intakeReceived: Boolean(forms.intake), signedForms: signed, missingRequiredForms: missing, items };
+    }
+    case "getEmailProblems": {
+      const days = Math.min(30, Math.max(1, Number(args.days) || 7));
+      const { data } = await db.from("email_log").select("created_at, to_addr, subject, kind, error").eq("status", "failed").gte("created_at", new Date(Date.now() - days * 864e5).toISOString()).order("created_at", { ascending: false }).limit(25);
+      const reasons: Record<string, number> = {};
+      for (const e of data ?? []) reasons[e.error || "Unknown"] = (reasons[e.error || "Unknown"] ?? 0) + 1;
+      return { heading: `Failed emails · last ${days} days`, count: data?.length ?? 0, reasons, items: (data ?? []).map((e) => ({ title: e.subject, sub: `${e.to_addr} · ${fmtCT(e.created_at)}`, status: e.error || "failed", href: null })) };
     }
     case "getTasks": {
       const filter = (args.filter as string) || "open";
@@ -128,6 +230,37 @@ export async function buildProposal(
   fn: string,
   args: Record<string, unknown>,
 ): Promise<{ proposal?: ProposedAction; toolResult?: unknown }> {
+  if (fn === "proposePipelineMove") {
+    const track = args.track as TrackKey;
+    if (!track || !(track in TRACKS)) return { toolResult: { error: "Which board? consultation, aftercare, build or shipping." } };
+    const want = String(args.toStatus || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const col = TRACKS[track].columns.find((c) => c.key === want || c.label.toLowerCase().replace(/[\s-]+/g, "_") === want || c.label.toLowerCase().startsWith(String(args.toStatus || "").trim().toLowerCase()));
+    if (!col) return { toolResult: { error: `"${args.toStatus}" isn't a column on the ${TRACKS[track].label} board.`, columns: TRACKS[track].columns.map((c) => c.label) } };
+    const q = String(args.client || "").trim().toLowerCase();
+    if (q.length < 2) return { toolResult: { error: "Who is it for? Give a name, email, reference or order number." } };
+    const cards = (await getPipelineCards()).filter((c) => c.track === track);
+    const all = cards.filter((c) => [c.name, c.email ?? "", c.sub, c.title].some((v) => v.toLowerCase().includes(q.replace(/^#/, ""))));
+    // Prefer live cards over closed ones (cancelled, no-show, not going ahead).
+    const live = all.filter((c) => !columnOf(track, c.status)?.closed);
+    const hits = live.length ? live : all;
+    if (!hits.length) return { toolResult: { error: `No card on the ${TRACKS[track].label} board matches "${args.client}". Closed cards older than 30 days aren't on the board.` } };
+    if (hits.length > 1) return { toolResult: { note: "Several cards match — ask the user which one.", choices: hits.slice(0, 8).map((c) => `${c.name} — ${c.title} (${columnOf(track, c.status)?.label ?? c.status})`) } };
+    const card = hits[0];
+    const from = columnOf(track, card.status)?.label ?? card.status;
+    if (card.status === col.key) return { toolResult: { error: `${card.name} is already in ${col.label}.` } };
+    const notify = col.email && args.notify !== false;
+    const parcel = track === "shipping" ? { carrier: (args.carrier as string) || undefined, tracking: (args.tracking as string) || undefined, eta: (args.eta as string) || undefined } : {};
+    const extra = [parcel.carrier, parcel.tracking].filter(Boolean).join(" ");
+    return {
+      proposal: {
+        id: crypto.randomUUID(),
+        type: "pipeline_move",
+        summary: `Move ${card.name} (${TRACKS[track].label}: ${card.title}) from ${from} → ${col.label}${extra ? ` · ${extra}` : ""}${notify ? " and email the client" : col.email ? " — no email" : ""}${track === "build" && col.key === "paid" ? ". Only approve if the payment has really been received" : ""}`,
+        params: { track, id: card.id, status: col.key, notify, ...parcel, from: card.status, name: card.name, href: card.href },
+      },
+    };
+  }
+
   if (fn === "proposeInventoryAdjustment") {
     const inv = await resolveVariantInventory(args.variantId as string);
     const delta = Number(args.delta) || 0;
@@ -230,10 +363,21 @@ const SYSTEM = `You are BIMZ AI, the operational assistant for the Bimz Hair adm
 - For supplier/customer messaging, use the action tool — it only DRAFTS and queues a message for a human to review; nothing is ever sent by you.
 - Never finalize a wig specification, price, or quality decision yourself.
 
-EDITING SCOPE (this release) — describe it accurately if asked; do not claim a capability you lack, and do not deny one you have:
-- You CAN, each only after the human approves in the UI: (a) adjust a product's stock level, (b) edit a product's description, (c) create a discount/sale.
-- You CANNOT yet (planned for a later release): edit product titles, images, or other product metadata; and you cannot send any email yourself — supplier/customer messages are draft-only, queued for a person to send.
-- When asked "can you do X", say plainly whether it is enabled (with approval) or not yet available. Don't invent reasons for missing features.
+CLIENTS & WORKFLOWS — use the tools, then point to the right page:
+- "What's on today / this week", "who's coming in": getConsultations (kind consultation / aftercare / all).
+- Custom wigs, quotes, "any questions waiting?": getCustomBuilds (stage 'open', 'questions', or a specific stage).
+- "Where is everything / what's stuck": getPipelineSummary. Parcels and tracking: getShipping.
+- "What's going on with <name/email>", "has she signed her forms?": findClient — it lists their bookings, builds, intake and signed forms, and which required medical forms are missing.
+- "Are emails going out?": getEmailProblems.
+- These list tools render as clickable cards under your message, so summarise in one or two sentences instead of re-listing. To move a card between columns, use proposePipelineMove. For anything else on a booking, build or order (quotes, invoices, specs), tell the user which page/button to use.
+
+EDITING SCOPE — describe it accurately if asked; do not claim a capability you lack, and do not deny one you have:
+- You CAN, each only after the human approves in the UI: (a) adjust a product's stock level, (b) edit a product's description, (c) rename a product, (d) create a discount/sale, (e) move a card on a pipeline board with proposePipelineMove (consultations, aftercare, custom builds, shipping) — it runs with the same rules and client emails as dragging the card. You can also draft a supplier message into the approvals queue.
+- PIPELINE MOVES: confirm the card and target column in plain words; if the user didn't say whether to email the client, ask (columns that email: confirmed/completed/no-show/cancelled for bookings; most build stages; every shipping stage). When dispatching a parcel, ask for the carrier and tracking number if they weren't given. Writing a quote, creating an invoice and checking payment are NOT pipeline moves — send the user to the build request page for those.
+- You CANNOT: change product images or other product data; write quotes, create invoices or send any email yourself (except the client email a pipeline move triggers once approved); or decide a specification, price or quality outcome.
+- When asked "can you do X", say plainly whether it is enabled (with approval) or not available. Don't invent reasons for missing features.
+
+${STAFF_GUIDE}
 
 - Be concise and conversational.`;
 

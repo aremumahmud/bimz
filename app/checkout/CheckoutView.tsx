@@ -15,6 +15,7 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import Masthead from "@/components/v5/Masthead";
 import { Footer } from "@/components/v5/HomeClose";
+import { titleCase } from "@/lib/titleCase";
 
 /* Checkout review — v5 canvas design. Logic unchanged: only priced Shopify
    variants are sent to /api/checkout, which returns a Shopify hosted-checkout
@@ -60,24 +61,33 @@ export default function CheckoutView() {
     <section className="view v5page">
       <section className="v5hero v5hero-solid">
         <Masthead />
+        <div className="v5-bannerband">
+        <picture>
+          <source media="(max-width: 760px)" srcSet="/images/banners/checkout-mobile.webp" type="image/webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="v5-banner-img" src="/images/banners/checkout.webp" alt="" aria-hidden="true" fetchPriority="high" />
+        </picture>
         <div className="v5wrap v5-shophero">
           <div className="v5-shophero-copy">
+            {/* Breadcrumb + eyebrow removed from the banner (kept for easy restore)
             <nav aria-label="Breadcrumb" className="v5-crumb">
               <Link className="v5ul v5-inline-icon" href="/cart">
                 <HugeiconsIcon icon={ArrowLeft01Icon} size={13} strokeWidth={2} /> Back to bag
               </Link>
             </nav>
             <span className="v5eyebrow">Checkout · Secure by Shopify</span>
-            <h1 className="v5h1 v5-shophero-title">Almost yours.</h1>
+            */}
+            <h1 className="v5h1 v5-shophero-title">{titleCase("Almost yours.")}</h1>
+            <ol className="v5-ck-steps" aria-label="Checkout progress">
+              {STEPS.map((st, i) => (
+                <li key={st} className={i === 0 ? "is-done" : i === 1 ? "is-on" : undefined} aria-current={i === 1 ? "step" : undefined}>
+                  <span className="v5tnum">{i === 0 ? <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={2.6} /> : i + 1}</span>
+                  {st}
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="v5-ck-steps" aria-label="Checkout progress">
-            {STEPS.map((st, i) => (
-              <li key={st} className={i === 0 ? "is-done" : i === 1 ? "is-on" : undefined} aria-current={i === 1 ? "step" : undefined}>
-                <span className="v5tnum">{i === 0 ? <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={2.6} /> : i + 1}</span>
-                {st}
-              </li>
-            ))}
-          </ol>
+        </div>
         </div>
       </section>
 
@@ -91,7 +101,7 @@ export default function CheckoutView() {
           <div className="v5-empty">
             <h2 className="v5-h2-sm">Your bag is empty.</h2>
             <p className="v5-muted">Add a piece before checking out.</p>
-            <Link className="v5btn v5btn-ink" href="/fashion">Shop the collection <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} /></Link>
+            <Link className="v5btn v5btn-ink" href="/shop">Shop the collection <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} /></Link>
           </div>
         </section>
       ) : (

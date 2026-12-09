@@ -193,6 +193,12 @@ function ResultChip({ result }: { result: ResultItem }) {
   else if (result.tool === "getTasks") label = `${(d.tasks as unknown[])?.length ?? 0} tasks`;
   else if (result.tool === "getOrdersInProgress") label = `${d.total ?? 0} in progress`;
   else if (result.tool === "findVariants") label = `${(d.variants as unknown[])?.length ?? 0} products`;
+  else if (result.tool === "getPipelineSummary") return <a className="vc-chip" href="/admin/pipeline">Pipelines →</a>;
+  else if (Array.isArray(d.items)) {
+    const items = d.items as { title: string; href?: string | null }[];
+    label = `${String(d.heading ?? "Results")}: ${String(d.count ?? items.length)}`;
+    if (items.length === 1 && items[0].href) return <a className="vc-chip" href={items[0].href}>{label} →</a>;
+  }
   return <span className="vc-chip">{label}</span>;
 }
 

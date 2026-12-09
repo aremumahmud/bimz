@@ -8,6 +8,7 @@ import { useClient } from "@/context/ClientContext";
 import { Field, TextInput, CheckRow, Consent } from "@/components/forms/Fields";
 import SignaturePad from "@/components/forms/SignaturePad";
 import { FormDone } from "@/components/forms/FormShell";
+import V5Frame from "@/components/v5/V5Frame";
 
 export default function Page() {
   const { profile, patch, markDone } = useClient();
@@ -38,6 +39,7 @@ export default function Page() {
         body: JSON.stringify({
           type: "cranial_prosthesis",
           signedName: profile.fullName,
+                  email: profile.email,
           onBehalf: repRel || (profile.completedBy === "helper" || profile.isMinor === "Yes" ? profile.helperName : undefined),
           signature,
           payload: { discussed, consents, attachments, mayDecline, careAgree, representativeRelationship: repRel || null, isMinor: profile.isMinor ?? null },
@@ -50,7 +52,7 @@ export default function Page() {
   };
 
   return (
-    <section className="view">
+    <V5Frame>
       <div className="wrap frm">
         <div className="crumb"><Link href="/policies">Documents</Link> &nbsp;/&nbsp; Cranial Prosthesis Service Consent</div>
         <div className="docx-head">
@@ -112,6 +114,6 @@ export default function Page() {
           </button>
         </div>
       </div>
-    </section>
+    </V5Frame>
   );
 }

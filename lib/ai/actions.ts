@@ -14,12 +14,14 @@ export type ConsultationBrief = {
 export async function prepareConsultationBrief(input: {
   customerName?: string;
   journeyType?: string;
+  /** Saved builder design, if any. */
   preferences: Record<string, unknown>;
-  profile?: Record<string, unknown>;
+  /** Style answers only (intake, prep form, profile) — callers strip health and contact details. */
+  answers?: Record<string, unknown>;
 }): Promise<ConsultationBrief> {
   return chatJSON<ConsultationBrief>(
-    `You are BIMZ AI preparing a consultation brief for a wig consultant. You do NOT finalize the specification — you only summarize, flag missing information, and suggest questions. Return JSON: {summary, requested[], missingInfo[], questionsToConfirm[]}.`,
-    `Customer: ${input.customerName ?? "Unknown"}\nJourney: ${input.journeyType ?? "Unknown"}\nPreferences: ${JSON.stringify(input.preferences)}\nProfile: ${JSON.stringify(input.profile ?? {})}`,
+    `You are BIMZ AI preparing a consultation brief for a wig consultant. You do NOT finalize the specification — you only summarize, flag missing information, and suggest questions. Use only the information given; never invent details. "requested" lists what the client has asked for in short phrases (e.g. "Shoulder-length", "Natural black", "Glueless"). "missingInfo" lists what the consultant still needs to build the piece (cap size/measurement, texture, colour, length, density, construction/lace, attachment, budget, timing) that is NOT already answered. "questionsToConfirm" are gentle questions to ask at the visit. Return JSON: {summary, requested[], missingInfo[], questionsToConfirm[]}.`,
+    `Customer: ${input.customerName ?? "Unknown"}\nJourney: ${input.journeyType ?? "Unknown"}\nSaved design: ${JSON.stringify(input.preferences)}\nWhat they told us: ${JSON.stringify(input.answers ?? {})}`,
   );
 }
 

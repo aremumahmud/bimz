@@ -14,8 +14,9 @@ export default async function Page() {
   return (
     <section className="view v5page">
       <ShopHero
+        image="/images/banners/fashion.webp"
         crumb="Fashion"
-        eyebrow="The Shop · Fashion & everyday hair"
+        eyebrow="The Shop · Fashion & personal style"
         title="The fashion collection."
         lede="100% human-hair fashion wigs — ready to wear, or fitted and finished to you in a private consultation."
       />

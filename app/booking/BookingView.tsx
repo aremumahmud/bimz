@@ -19,6 +19,10 @@ import {
 import { useProduct } from "@/lib/useProductIndex";
 import { readBuild, readBuildCode, summaryLine } from "@/lib/wigBuilder";
 import { useClient } from "@/context/ClientContext";
+import { useAuth } from "@/context/AuthContext";
+import ShopHero from "@/components/shop/ShopHero";
+import Insider from "@/components/v5/Insider";
+import { Footer } from "@/components/v5/HomeClose";
 
 const TYPES = [
   { id: "studio", icon: Store01Icon, label: "Frisco Studio", sub: "A private, hands-on fitting in Frisco, Texas" },
@@ -38,9 +42,30 @@ type Avail = { timezone: string; slotMinutes: number; days: AvailDay[] };
 export default function BookingView() {
   const params = useSearchParams();
   const { profile, patch } = useClient();
+  const { user } = useAuth();
   const product = useProduct(params.get("product") ?? undefined);
   const isCustom = params.get("custom") === "1";
-  const isMedical = product?.category === "medical" || params.get("medical") === "1";
+  // Medical (hair-loss care) or fashion: chosen on step 1 and saved on the booking,
+  // so the admin knows which forms to expect. Pre-selected from the best signal.
+  const hinted: "medical" | "fashion" | null =
+    params.get("medical") === "1" || params.get("kind") === "medical" || product?.category === "medical" ? "medical"
+    : params.get("kind") === "fashion" || product?.category === "fashion" ? "fashion"
+    : null;
+  const [kind, setKind] = useState<"medical" | "fashion" | null>(hinted);
+  useEffect(() => {
+    if (kind) return;
+    const fromBuild = (readBuild()?.category as string | undefined) ?? null;
+    const lf = (profile.lookingFor || "").toLowerCase();
+    const guess =
+      fromBuild === "medical" || fromBuild === "fashion" ? fromBuild
+      : profile.focus === "medical" || profile.focus === "fashion" ? profile.focus
+      : /medical|hair-loss|hair loss/.test(lf) ? "medical"
+      : /fashion|style|everyday/.test(lf) ? "fashion"
+      : null;
+    if (guess) setKind(guess as "medical" | "fashion");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.focus, profile.lookingFor]);
+  const isMedical = kind === "medical";
   const [customBuild, setCustomBuild] = useState<{ summary: string } | null>(null);
   useEffect(() => {
     if (!isCustom) return;
@@ -49,12 +74,23 @@ export default function BookingView() {
     if (b) setCustomBuild({ summary: summaryLine(b) });
   }, [isCustom]);
   const initialType = (params.get("type") as TypeId) || null;
+  // Reschedule: /booking?change=<bookingId>&was=<old time>&type=… (from My Bimz → "Change").
+  const changeId = params.get("change");
+  const changeWas = params.get("was");
+  const changeToken = params.get("token");
+  // Aftercare visit: /booking?purpose=aftercare[&piece=<order>] (from My Bimz → Aftercare).
+  const isAftercare = params.get("purpose") === "aftercare";
+  const aftercarePiece = params.get("piece");
+  const AFTERCARE_NEEDS = ["Fit adjustment", "Wash & restyle", "Lace or cap care", "Something else"] as const;
+  const [aftercareNeed, setAftercareNeed] = useState<string | null>(null);
 
-  const [step, setStep] = useState<number>(initialType ? 2 : 1);
+  const [step, setStep] = useState<number>(initialType && (hinted || params.get("purpose") === "aftercare" || params.get("change")) ? 2 : 1);
   const [type, setType] = useState<TypeId | null>(initialType);
   const [avail, setAvail] = useState<Avail | null>(null);
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [dayIdx, setDayIdx] = useState<number | null>(null);
+  // Show the next 12 open days first (calmer), with "Show more dates" for the rest.
+  const [allDates, setAllDates] = useState(false);
   const [slotIso, setSlotIso] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -72,25 +108,35 @@ export default function BookingView() {
   }, []);
 
   const chosenDay = dayIdx != null && avail ? avail.days[dayIdx] : null;
-  const typeLabel = TYPES.find((t) => t.id === type)?.label;
+  const baseTypeLabel = TYPES.find((t) => t.id === type)?.label;
+  const typeLabel = baseTypeLabel && isAftercare ? `Aftercare visit · ${baseTypeLabel}` : baseTypeLabel;
   const dateLabel = chosenDay?.label ?? null;
   const time = slotIso && chosenDay ? (chosenDay.slots.find((s) => s.iso === slotIso)?.label ?? null) : null;
 
-  const canContinue = step === 1 ? !!type : step === 2 ? !!slotIso : true;
+  const needsKind = !isAftercare && !changeId;
+  const canContinue = step === 1 ? !!type && (!needsKind || !!kind) : step === 2 ? !!slotIso : true;
 
-  const STEPS = ["Consultation type", "Date & time", "Your details"];
+  const STEPS = [isAftercare ? "Visit type" : "Consultation type", "Date & time", "Your details"];
 
   if (done) {
     return (
-      <section className="view">
-        <div className="wrap bkx">
+      <section className="view v5page">
+        <ShopHero
+          image="/images/banners/consult.webp"
+        imageRight
+          crumb="Book"
+          eyebrow="Consultations"
+          title={changeId ? "All changed." : "Thank you."}
+          lede={changeId ? "Your new time is with the Bimz team. We'll be in touch shortly to confirm." : "Your request is with the Bimz team. We'll be in touch shortly to confirm."}
+        />
+        <div className="v5wrap v5-section bkx">
           <div className="bkx-done">
             <span className="bkx-done-ic" aria-hidden="true">
               <HugeiconsIcon icon={CheckmarkCircle02Icon} size={40} strokeWidth={1.5} />
             </span>
-            <h1>Your consultation is requested.</h1>
+            <h1>{changeId ? "Your consultation has been moved." : isAftercare ? "Your aftercare visit is requested." : "Your consultation is requested."}</h1>
             <p>
-              We&apos;ve reserved your {typeLabel?.toLowerCase()} session
+              We&apos;ve reserved your {isAftercare ? "aftercare visit" : baseTypeLabel && /virtual|online/i.test(baseTypeLabel) ? "virtual" : baseTypeLabel}{isAftercare && baseTypeLabel ? ` (${/virtual|online/i.test(baseTypeLabel) ? "by video" : baseTypeLabel})` : ""}
               {dateLabel ? ` on ${dateLabel} at ${time}` : ""} and will be in touch to confirm.
               If you need to change or cancel it, just let us know.
             </p>
@@ -107,32 +153,60 @@ export default function BookingView() {
             <div className="bkx-done-cta">
               {isMedical ? (
                 <>
-                  <Link className="pdx-atc atc full" href="/intake">
+                  <Link className="v5btn v5btn-ink" href="/intake">
                     Help us prepare for you
                     <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
                   </Link>
-                  <Link className="pdx-secondary" href="/">Back home</Link>
+                  {user ? <Link className="v5ul v5-textlink" href="/profile">Back to My Bimz</Link> : <Link className="v5ul v5-textlink" href="/">Back home</Link>}
                 </>
               ) : (
                 <>
-                  <Link className="pdx-atc atc full" href="/fashion">Browse the collection</Link>
-                  <Link className="pdx-secondary" href="/">Back home</Link>
+                  <Link className="v5btn v5btn-ink" href="/shop">Browse the collections</Link>
+                  {user ? <Link className="v5ul v5-textlink" href="/profile">Back to My Bimz</Link> : <Link className="v5ul v5-textlink" href="/">Back home</Link>}
                 </>
               )}
             </div>
           </div>
         </div>
+        <Insider />
+        <Footer />
       </section>
     );
   }
 
   return (
-    <section className="view">
-      <div className="wrap bkx">
-        <div className="crumb">
-          <Link href="/consult">Consultations</Link> &nbsp;/&nbsp; Book
-        </div>
-        <h1 className="bkx-title">Book a consultation</h1>
+    <section className="view v5page">
+      <ShopHero
+        image="/images/banners/consult.webp"
+        imageRight
+        crumb="Book"
+        eyebrow="Consultations"
+        title={changeId ? "Change your consultation." : isAftercare ? "Book an aftercare visit." : "Book your consultation."}
+        lede={
+          changeId
+            ? "Pick a new time that suits you. Your current appointment stays in place until the new one is saved."
+            : isAftercare
+              ? "Fit adjustments, a refresh or lace care for your piece. Adjustments are free, in the Frisco studio or by video."
+              : "Free, private and unhurried. Choose how you'd like to meet, pick a time, and we'll take care of the rest."
+        }
+      />
+      <div className="v5wrap v5-section bkx">
+        {isAftercare && !changeId ? (
+          <p className="bkx-change" role="status">
+            <HugeiconsIcon icon={ShieldIcon} size={18} strokeWidth={1.7} />
+            <span>
+              This is an <b>aftercare visit</b>{aftercarePiece ? <> for your piece from order <b>{aftercarePiece}</b></> : null}. Tell us what you need on the last step so we can prepare.
+            </span>
+          </p>
+        ) : null}
+        {changeId ? (
+          <p className="bkx-change" role="status">
+            <HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.7} />
+            <span>
+              You&apos;re moving your consultation{changeWas ? <> on <b>{changeWas}</b></> : null}. Choose a new time below.
+            </span>
+          </p>
+        ) : null}
 
         <div className="bkx-steps">
           {STEPS.map((s, i) => (
@@ -145,6 +219,23 @@ export default function BookingView() {
 
         <div className="bkx-grid">
           <div className="bkx-panel">
+            {step === 1 && needsKind ? (
+              <div className="bkx-block bkx-kind">
+                <h2>What&apos;s the consultation for?</h2>
+                <p className="bkx-hint">This helps us prepare the right things for you. You can change your mind at any time.</p>
+                <div className="bkx-types bkx-kinds" role="radiogroup" aria-label="Consultation for">
+                  <button type="button" role="radio" aria-checked={kind === "medical"} className={`bkx-type${kind === "medical" ? " on" : ""}`} onClick={() => setKind("medical")}>
+                    <b>Hair-loss care</b>
+                    <span>Medical wigs and toppers for alopecia, chemotherapy, thinning or other hair loss. Private and comfort-first.</span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={kind === "fashion"} className={`bkx-type${kind === "fashion" ? " on" : ""}`} onClick={() => setKind("fashion")}>
+                    <b>Personal style</b>
+                    <span>A new look, length or colour, a custom piece, or help choosing your first wig.</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             {step === 1 ? (
               <div className="bkx-block">
                 <h2>How would you like to meet?</h2>
@@ -184,9 +275,10 @@ export default function BookingView() {
                   <p className="bkx-hint">No consultation times are open right now. Please check back soon, or <Link href="/consult">contact us</Link> and we&apos;ll find a time together.</p>
                 ) : (
                   <>
-                    <p className="bkx-hint">Only open slots appear{avail.timezone ? `, shown in ${avail.timezone.replace(/_/g, " ")} time` : ""}.</p>
+                    <p className="bkx-hint">Only open slots appear{avail.timezone ? `, shown in ${avail.timezone === "America/Chicago" ? "US Central" : avail.timezone.replace(/_/g, " ")} time` : ""}.</p>
                     <div className="bkx-dates">
                       {avail.days.map((d, i) => {
+                        if (!allDates && i >= 12 && dayIdx !== i) return null;
                         const [, mo, da] = d.date.split("-");
                         return (
                           <button
@@ -202,6 +294,11 @@ export default function BookingView() {
                         );
                       })}
                     </div>
+                    {!allDates && avail.days.length > 12 ? (
+                      <button type="button" className="bkx-more" onClick={() => setAllDates(true)}>
+                        Show more dates ({avail.days.length - 12})
+                      </button>
+                    ) : null}
                     <div className="bkx-times-label">
                       <HugeiconsIcon icon={Clock01Icon} size={16} strokeWidth={1.7} /> Available times
                     </div>
@@ -260,6 +357,11 @@ export default function BookingView() {
                         isCustom,
                         isMedical,
                         buildShareCode: params.get("build") ?? readBuildCode() ?? undefined,
+                        rescheduleOf: changeId ?? undefined,
+                        rescheduleToken: changeToken ?? undefined,
+                        purpose: isAftercare ? "aftercare" : undefined,
+                        aftercareNeed: isAftercare ? aftercareNeed ?? undefined : undefined,
+                        aftercarePiece: isAftercare ? aftercarePiece ?? undefined : undefined,
                         prefs: {
                           journeyType: isMedical ? "medical" : "fashion",
                           length: profile.styleLength,
@@ -282,6 +384,18 @@ export default function BookingView() {
                 }}
               >
                 <h2>Your details</h2>
+                {isAftercare ? (
+                  <div className="ckx-field">
+                    <label id="ac-need">What would you like help with?</label>
+                    <div className="bkx-needs" role="radiogroup" aria-labelledby="ac-need">
+                      {AFTERCARE_NEEDS.map((n) => (
+                        <button key={n} type="button" role="radio" aria-checked={aftercareNeed === n} className={aftercareNeed === n ? "on" : undefined} onClick={() => setAftercareNeed(n)}>
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
                 <p className="bkx-hint">
                   So we can confirm and send a reminder. We&apos;ll reuse these across your intake and forms —
                   you won&apos;t enter them again.
@@ -306,7 +420,7 @@ export default function BookingView() {
                 </div>
                 <div className="ckx-field">
                   <label htmlFor="nt">Anything you&apos;d like us to know? (optional)</label>
-                  <textarea id="nt" rows={3} placeholder="Where you are in your journey, questions, hopes…" />
+                  <textarea id="nt" name="note" rows={3} placeholder="Where you are in your journey, questions, hopes…" />
                 </div>
                 <div className="bkx-safe">
                   <HugeiconsIcon icon={ShieldIcon} size={18} strokeWidth={1.6} />
@@ -333,8 +447,8 @@ export default function BookingView() {
                     <HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={2} /> Back
                   </button>
                 ) : (
-                  <Link className="bkx-back" href="/consult">
-                    <HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={2} /> Consultation options
+                  <Link className="bkx-back" href={isAftercare ? "/profile?tab=aftercare" : "/consult"}>
+                    <HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={2} /> {isAftercare ? "Back to My Bimz" : "Consultation options"}
                   </Link>
                 )}
                 <button
@@ -351,7 +465,7 @@ export default function BookingView() {
           </div>
 
           <aside className="bkx-summary">
-            <h3>Your consultation</h3>
+            <h3>{isAftercare ? "Your aftercare visit" : "Your consultation"}</h3>
             {product ? (
               <div className="bkx-piece">
                 <span className="bkx-piece-thumb">
@@ -396,10 +510,12 @@ export default function BookingView() {
               </dt>
               <dd>{type === "virtual" ? "Video call" : "Frisco, Texas"}</dd>
             </dl>
-            <p className="bkx-sum-note">Free · about 45 minutes · no obligation to decide that day.</p>
+            <p className="bkx-sum-note">{isAftercare ? "Fit adjustments are free. We'll confirm timing and anything else your piece needs before your visit." : "Free · about 45 minutes · no obligation to decide that day."}</p>
           </aside>
         </div>
       </div>
+      <Insider />
+      <Footer />
     </section>
   );
 }

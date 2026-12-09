@@ -27,12 +27,14 @@ export type CheckoutLine = { merchandiseId: string; quantity: number };
 export async function createCheckout(
   lines: CheckoutLine[],
   email?: string,
+  buyerIp?: string,
 ): Promise<{ checkoutUrl: string; cartId: string }> {
   if (!lines.length) throw new Error("No purchasable lines to check out.");
   const data = await shopifyFetch<CartCreateResponse>({
     query: CART_CREATE,
     variables: { lines, buyerIdentity: { countryCode: MARKET_COUNTRY, ...(email ? { email } : {}) } },
     revalidate: 0,
+    buyerIp,
   });
   const errs = data.cartCreate.userErrors;
   if (errs?.length) throw new Error(errs.map((e) => e.message).join("; "));

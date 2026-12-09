@@ -12,6 +12,7 @@ const TYPE_LABEL: Record<string, string> = {
   medical_assessment: "Medical History",
   wig_order: "Wig Order",
   builder_request: "Builder request (quote)",
+  intake: "Pre-consultation intake",
 };
 
 export default async function FormsPage() {
@@ -32,6 +33,16 @@ export default async function FormsPage() {
       </header>
 
       <section className="adm-forms-grid">
+        <Link href="/admin/forms/requests" className="adm-form-card">
+          <h2>Estimate requests</h2>
+          <p>Custom-wig designs from the builder. Move each one along and approve wig names — clients follow it in My Bimz.</p>
+          <span className="adm-form-start">View requests →</span>
+        </Link>
+        <Link href="/admin/forms/intakes" className="adm-form-card">
+          <h2>Pre-consultation intakes</h2>
+          <p>Answers clients send before their consultation, with their privacy-notice acknowledgment. Guests included.</p>
+          <span className="adm-form-start">View intakes →</span>
+        </Link>
         {FORMS.map((f) => (
           <Link key={f.href} href={f.href} className="adm-form-card">
             <h2>{f.title}</h2>

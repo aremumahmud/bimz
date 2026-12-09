@@ -35,6 +35,8 @@ export interface ClientProfile {
 
   // What you're looking for (§3) / style (§7)
   lookingFor?: string;
+  /** My Bimz view the client chose ("medical" = hair-loss care, "fashion" = personal style). */
+  focus?: "medical" | "fashion";
   hopes?: string;
   styleLook?: string;
   styleLength?: string;
@@ -94,6 +96,8 @@ export interface ClientProfile {
 
   // Consents / acknowledgements
   ackPrivacy?: boolean;
+  /** When the client acknowledged receiving the Notice of Privacy Practices (ISO time). */
+  ackPrivacyAt?: string;
   ackHealthUse?: boolean;
   ackAccuracy?: boolean;
   joinInsider?: boolean;
@@ -102,6 +106,8 @@ export interface ClientProfile {
   photoA?: "Yes" | "No";
   photoBShare?: "Yes" | "No";
   signedBilling?: boolean;
+  /** Health Information Disclosure Authorization (what may be shared, with whom, why, how). */
+  disclosure?: { may: string[]; who: string; purpose: string; how: string; signedAt: string };
 
   // completion flags per document
   completed?: Record<string, boolean>;

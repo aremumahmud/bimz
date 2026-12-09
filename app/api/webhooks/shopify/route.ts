@@ -1,3 +1,4 @@
+import { requestForJourney, setBuildStep } from "@/lib/buildProduction";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -98,7 +99,12 @@ export async function POST(req: Request) {
     // Only kick off supplier fulfilment once the order is actually PAID — never
     // start production on a pending/unpaid order. Guard against a second emit by
     // checking the journey isn't already past the payment stage.
-    if (paid && journeyId) {
+    // Custom builds go to production (Paid → In production → Made), not to a supplier.
+    const { data: jj } = journeyId ? await db.from("order_journeys").select("price_source").eq("id", journeyId).maybeSingle() : { data: null };
+    if (paid && journeyId && jj?.price_source === "custom_quote") {
+      const reqRow = await requestForJourney(db, journeyId);
+      if (reqRow) await setBuildStep(db, reqRow, "paid", { by: "Shopify", notify: true, orderId, orderName: name, userId });
+    } else if (paid && journeyId) {
       const { data: j } = await db.from("order_journeys").select("fulfilment_status").eq("id", journeyId).maybeSingle();
       if (j?.fulfilment_status === "confirmed") {
         await db.from("order_journeys").update({ stage: "supplier" }).eq("id", journeyId);

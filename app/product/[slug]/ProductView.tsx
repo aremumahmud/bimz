@@ -244,6 +244,7 @@ export default function ProductView({ product, related = [] }: { product: Catalo
           </Link>
 
           <ul className="v5-pd-assure">
+            <li><HugeiconsIcon icon={RulerIcon} size={17} strokeWidth={1.6} /><span><Link className="v5ul" href="/size-guide">Size &amp; Fit guide</Link> — cap sizes and cap types compared</span></li>
             <li><HugeiconsIcon icon={ShieldIcon} size={17} strokeWidth={1.6} />Expert fit &amp; colour help</li>
             <li><HugeiconsIcon icon={TruckDeliveryIcon} size={17} strokeWidth={1.6} />Worldwide shipping</li>
             <li><HugeiconsIcon icon={CustomerSupportIcon} size={17} strokeWidth={1.6} /><span>Questions? <Link className="v5ul" href="/consult">Personal shopping help</Link></span></li>

@@ -65,23 +65,19 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
     }
 
     case "order.created": {
-      // Kick off supplier fulfilment.
+      // Paid. Bimz makes consultation pieces in-house (Paid → In production →
+      // Made → Shipping); ready-made shop pieces ship from stock straight to
+      // the Shipping board. No outside supplier step.
       if (j) {
-        await db.from("order_journeys").update({ fulfilment_status: "supplier_pending", stage: "supplier" }).eq("id", j);
-        const { data: task } = await db
-          .from("supplier_tasks")
-          .insert({ order_journey_id: j, type: "confirm_order", status: "pending_supplier" })
-          .select("id")
-          .maybeSingle();
-        await db.from("tasks").insert({
-          order_journey_id: j,
-          type: "supplier_confirmation",
-          title: "Await supplier confirmation",
-          status: "waiting",
-          waiting_on: "supplier",
-          priority: "attention",
-          payload: { supplier_task_id: task?.id },
-        });
+        const { data: oj } = await db.from("order_journeys").select("specification_id, consultation_id, price_source").eq("id", j).maybeSingle();
+        const madeHere = Boolean(oj?.specification_id || oj?.consultation_id) || oj?.price_source === "consultant_adjusted";
+        if (madeHere) {
+          await db.from("order_journeys").update({ fulfilment_status: "paid", stage: "production" }).eq("id", j);
+          await db.from("tasks").insert({ order_journey_id: j, type: "start_production", title: "Start production", status: "open", waiting_on: "staff", priority: "attention" });
+        } else {
+          await db.from("order_journeys").update({ fulfilment_status: "approved", stage: "dispatch" }).eq("id", j);
+          await db.from("tasks").insert({ order_journey_id: j, type: "pack_and_ship", title: "Pack and ship", status: "open", waiting_on: "staff", priority: "attention" });
+        }
       }
       // Confirmation email to the customer.
       await sendOrderConfirmation(db, ctx.userId ?? null, (ctx.payload?.name as string) ?? undefined);
@@ -159,8 +155,8 @@ async function handleEvent(type: JourneyEventType, ctx: Ctx): Promise<void> {
           { order_journey_id: j, user_id: ctx.userId ?? null, type: "check_in", scheduled_for: day5, status: "scheduled" },
           { order_journey_id: j, user_id: ctx.userId ?? null, type: "reminder", scheduled_for: day7, status: "scheduled" },
         ]);
-        // Invite the customer to confirm receipt and review.
-        await sendReviewRequest(db, ctx.userId ?? null, j);
+        // "It's arrived" email (care, aftercare and a review invite) — unless staff chose not to email.
+        if (ctx.payload?.notify !== false) await sendReviewRequest(db, ctx.userId ?? null, j);
       }
       break;
     }

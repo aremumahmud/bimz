@@ -32,7 +32,7 @@ async function logEmail(entry: { to: string; subject: string; kind?: string; sta
   }
 }
 
-export async function sendEmail(opts: { to: string; subject: string; html: string; replyTo?: string; kind?: string; ref?: Record<string, unknown> }): Promise<SendResult> {
+export async function sendEmail(opts: { to: string; subject: string; html: string; text?: string; headers?: Record<string, string>; replyTo?: string; kind?: string; ref?: Record<string, unknown> }): Promise<SendResult> {
   if (!KEY) {
     await logEmail({ to: opts.to, subject: opts.subject, kind: opts.kind, status: "failed", error: "RESEND_API_KEY not set", ref: opts.ref });
     return { ok: false, skipped: true, error: "RESEND_API_KEY not set" };
@@ -46,6 +46,8 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
         to: [opts.to],
         subject: opts.subject,
         html: opts.html,
+        ...(opts.text ? { text: opts.text } : {}),
+        ...(opts.headers ? { headers: opts.headers } : {}),
         ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
       }),
     });
@@ -59,6 +61,46 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
   } catch (e) {
     await logEmail({ to: opts.to, subject: opts.subject, kind: opts.kind, status: "failed", error: String(e), ref: opts.ref });
     return { ok: false, error: String(e) };
+  }
+}
+
+export type BatchMessage = { to: string; subject: string; html: string; text?: string; headers?: Record<string, string>; replyTo?: string };
+
+/** Send up to 100 emails in one Resend call (newsletters). Logs each one. */
+export async function sendBatch(messages: BatchMessage[], meta: { kind?: string; ref?: Record<string, unknown> } = {}): Promise<{ sent: number; failed: number; error?: string }> {
+  if (!messages.length) return { sent: 0, failed: 0 };
+  if (!KEY) {
+    for (const m of messages) await logEmail({ to: m.to, subject: m.subject, kind: meta.kind, status: "failed", error: "RESEND_API_KEY not set", ref: meta.ref });
+    return { sent: 0, failed: messages.length, error: "RESEND_API_KEY not set" };
+  }
+  try {
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(
+        messages.map((m) => ({
+          from: FROM,
+          to: [m.to],
+          subject: m.subject,
+          html: m.html,
+          ...(m.text ? { text: m.text } : {}),
+          ...(m.headers ? { headers: m.headers } : {}),
+          ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+        })),
+      ),
+    });
+    const body = (await res.json().catch(() => ({}))) as { data?: { id: string }[]; message?: string };
+    if (!res.ok) {
+      const error = body.message || `Resend HTTP ${res.status}`;
+      for (const m of messages) await logEmail({ to: m.to, subject: m.subject, kind: meta.kind, status: "failed", error, ref: meta.ref });
+      return { sent: 0, failed: messages.length, error };
+    }
+    const ids = body.data ?? [];
+    await Promise.all(messages.map((m, i) => logEmail({ to: m.to, subject: m.subject, kind: meta.kind, status: "sent", ref: meta.ref, providerId: ids[i]?.id })));
+    return { sent: messages.length, failed: 0 };
+  } catch (e) {
+    for (const m of messages) await logEmail({ to: m.to, subject: m.subject, kind: meta.kind, status: "failed", error: String(e), ref: meta.ref });
+    return { sent: 0, failed: messages.length, error: String(e) };
   }
 }
 

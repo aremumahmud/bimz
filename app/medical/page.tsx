@@ -23,6 +23,7 @@ export default async function Page() {
   return (
     <section className="view v5page">
       <ShopHero
+        image="/images/banners/medical.webp"
         crumb="Medical"
         eyebrow="The Shop · Medical & hair-loss support"
         title="The medical collection."

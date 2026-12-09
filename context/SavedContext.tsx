@@ -10,7 +10,33 @@ type SavedCtx = {
   has: (slug: string) => boolean;
   toggle: (slug: string) => void;
   remove: (slug: string) => void;
+  /** Last save/remove that failed to reach the account (cleared on the next action). */
+  error: string | null;
 };
+
+/* A guest who taps the heart is asked to sign in; the piece is remembered
+   here and saved automatically once they're signed in (also across the
+   email-confirmation tab). Expires after a day. */
+const PENDING_KEY = "bimz-save-pending";
+export function rememberPendingSave(slug: string) {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ slug, at: Date.now() }));
+  } catch {
+    /* ignore */
+  }
+}
+function takePendingSave(): string | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    localStorage.removeItem(PENDING_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { slug?: string; at?: number };
+    if (!p.slug || !p.at || Date.now() - p.at > 24 * 60 * 60 * 1000) return null;
+    return p.slug;
+  } catch {
+    return null;
+  }
+}
 
 const Ctx = createContext<SavedCtx | null>(null);
 const GUEST_KEY = "bimz-saved-guest";
@@ -20,6 +46,7 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
   const [supabase] = useState(() => createClient());
   const [saved, setSaved] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Load on auth settle: from Supabase for accounts, localStorage for guests.
   useEffect(() => {
@@ -49,6 +76,12 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
           } catch {
             /* ignore */
           }
+        }
+        // A heart tapped before signing in: save it now.
+        const pending = takePendingSave();
+        if (pending && !handles.includes(pending)) {
+          const { error: e } = await supabase.from("saved_items").upsert({ user_id: user.id, handle: pending }, { onConflict: "user_id,handle" });
+          if (!e) handles = [pending, ...handles];
         }
         if (!active) return;
         setSaved(handles);
@@ -83,29 +116,43 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
 
   const has = useCallback((slug: string) => saved.includes(slug), [saved]);
 
+  // Optimistic, then confirmed: if the account save fails, the heart is undone and an error is shown.
   const toggle = useCallback(
     (slug: string) => {
-      setSaved((prev) => {
-        const on = prev.includes(slug);
-        if (user) {
-          if (on) void supabase.from("saved_items").delete().eq("user_id", user.id).eq("handle", slug);
-          else void supabase.from("saved_items").upsert({ user_id: user.id, handle: slug }, { onConflict: "user_id,handle" });
+      const on = saved.includes(slug);
+      setError(null);
+      setSaved((prev) => (on ? prev.filter((s) => s !== slug) : [slug, ...prev.filter((s) => s !== slug)]));
+      if (!user) return; // guests persist to localStorage (effect above)
+      void (async () => {
+        const { error: e } = on
+          ? await supabase.from("saved_items").delete().eq("user_id", user.id).eq("handle", slug)
+          : await supabase.from("saved_items").upsert({ user_id: user.id, handle: slug }, { onConflict: "user_id,handle" });
+        if (e) {
+          setSaved((prev) => (on ? [slug, ...prev.filter((s) => s !== slug)] : prev.filter((s) => s !== slug)));
+          setError(on ? "We couldn't remove that piece just now. Please try again." : "We couldn't save that piece just now. Please try again.");
         }
-        return on ? prev.filter((s) => s !== slug) : [slug, ...prev];
-      });
+      })();
     },
-    [user, supabase],
+    [saved, user, supabase],
   );
 
   const remove = useCallback(
     (slug: string) => {
+      setError(null);
       setSaved((prev) => prev.filter((s) => s !== slug));
-      if (user) void supabase.from("saved_items").delete().eq("user_id", user.id).eq("handle", slug);
+      if (!user) return;
+      void (async () => {
+        const { error: e } = await supabase.from("saved_items").delete().eq("user_id", user.id).eq("handle", slug);
+        if (e) {
+          setSaved((prev) => [slug, ...prev.filter((s) => s !== slug)]);
+          setError("We couldn't remove that piece just now. Please try again.");
+        }
+      })();
     },
     [user, supabase],
   );
 
-  const value = useMemo(() => ({ saved, ready, has, toggle, remove }), [saved, ready, has, toggle, remove]);
+  const value = useMemo(() => ({ saved, ready, has, toggle, remove, error }), [saved, ready, has, toggle, remove, error]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

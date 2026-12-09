@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import Pager from "@/components/admin/Pager";
+import SubscriberImport from "@/components/admin/SubscriberImport";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 30;
@@ -36,6 +37,8 @@ export default async function SubscribersPage({
         <h1>Subscribers</h1>
         <p>{count ?? 0}{q ? ` matching "${q}"` : ""} · the Bimz Insider list.</p>
       </header>
+
+      <div className="si-wrap"><SubscriberImport /></div>
 
       <div className="adm-prod-top">
         <form className="adm-search" action="/admin/newsletter/subscribers">

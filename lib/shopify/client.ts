@@ -21,36 +21,62 @@ export type ShopifyFetchOptions = {
   variables?: Record<string, unknown>;
   /** ISR revalidate window in seconds (default 300). Pass 0 to disable caching. */
   revalidate?: number;
+  /** End customer's IP for server-side calls (cart/checkout). Without it every
+   *  request looks like it comes from our one server IP and Shopify's bot
+   *  protection throttles real shoppers together ("Throttled"). */
+  buyerIp?: string;
 };
 
-export async function shopifyFetch<T>({ query, variables, revalidate = 300 }: ShopifyFetchOptions): Promise<T> {
+/** Optional private Storefront token (recommended by Shopify for server-side use). */
+const PRIVATE_TOKEN = process.env.SHOPIFY_STOREFRONT_PRIVATE_TOKEN;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type GqlError = { message: string; extensions?: { code?: string } };
+const isThrottle = (status: number, errors?: GqlError[]) =>
+  status === 429 || status === 430 || Boolean(errors?.some((e) => e.extensions?.code === "THROTTLED" || /throttl/i.test(e.message)));
+
+export async function shopifyFetch<T>({ query, variables, revalidate = 300, buyerIp }: ShopifyFetchOptions): Promise<T> {
   if (!DOMAIN || !TOKEN) {
     throw new Error("Shopify is not configured — set SHOPIFY_STORE_DOMAIN and SHOPIFY_STOREFRONT_API_TOKEN.");
   }
 
-  const res = await fetch(`https://${DOMAIN}/api/${VERSION}/graphql.json`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Shopify-Storefront-Access-Token": TOKEN,
-    },
-    body: JSON.stringify({ query, variables }),
-    // Keep the time-based window as a safety net, but also tag the entry so admin
-    // writes can refresh it on demand (new/edited products show up immediately).
-    // Tags only apply to cached fetches; a no-store fetch is already always fresh.
-    next: revalidate > 0 ? { revalidate, tags: [SHOPIFY_TAG] } : undefined,
-    cache: revalidate > 0 ? undefined : "no-store",
-  });
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (PRIVATE_TOKEN) headers["Shopify-Storefront-Private-Token"] = PRIVATE_TOKEN;
+  else headers["X-Shopify-Storefront-Access-Token"] = TOKEN;
+  if (buyerIp) headers["Shopify-Storefront-Buyer-IP"] = buyerIp;
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Shopify HTTP ${res.status}: ${text.slice(0, 300)}`);
-  }
+  // Retry throttled requests with backoff (0.5s, 1.2s, 2.5s) before giving up.
+  const delays = [500, 1200, 2500];
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`https://${DOMAIN}/api/${VERSION}/graphql.json`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ query, variables }),
+      // Keep the time-based window as a safety net, but also tag the entry so admin
+      // writes can refresh it on demand (new/edited products show up immediately).
+      // Tags only apply to cached fetches; a no-store fetch is already always fresh.
+      next: revalidate > 0 ? { revalidate, tags: [SHOPIFY_TAG] } : undefined,
+      cache: revalidate > 0 ? undefined : "no-store",
+    });
 
-  const json = (await res.json()) as { data?: T; errors?: { message: string }[] };
-  if (json.errors?.length) {
-    throw new Error(`Shopify GraphQL: ${json.errors.map((e) => e.message).join("; ")}`);
+    if (!res.ok) {
+      if (isThrottle(res.status) && attempt < delays.length) {
+        await sleep(delays[attempt]);
+        continue;
+      }
+      const text = await res.text().catch(() => "");
+      throw new Error(`Shopify HTTP ${res.status}: ${text.slice(0, 300)}`);
+    }
+
+    const json = (await res.json()) as { data?: T; errors?: GqlError[] };
+    if (json.errors?.length) {
+      if (isThrottle(res.status, json.errors) && attempt < delays.length) {
+        await sleep(delays[attempt]);
+        continue;
+      }
+      throw new Error(`Shopify GraphQL: ${json.errors.map((e) => e.message).join("; ")}`);
+    }
+    if (!json.data) throw new Error("Shopify returned no data");
+    return json.data;
   }
-  if (!json.data) throw new Error("Shopify returned no data");
-  return json.data;
 }

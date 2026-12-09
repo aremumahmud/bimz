@@ -201,6 +201,46 @@ function ResultCard({
     );
   }
 
+  // Lists from the newer skills (consultations, builds, shipping, clients, emails).
+  if (Array.isArray(result.data.items)) {
+    const items = result.data.items as { title: string; sub?: string; status?: string; href?: string | null }[];
+    const heading = (result.data.heading as string) || "Results";
+    const missing = (result.data.missingRequiredForms as string[] | undefined) ?? [];
+    if (!items.length) return <div className="aic-card"><p className="adm-empty">{heading}: nothing to show.</p></div>;
+    return (
+      <div className="aic-card">
+        <div className="aic-card-head">{heading} · {String(result.data.count ?? items.length)}</div>
+        {missing.length ? <p className="aic-warn">Missing medical forms: {missing.join(", ")}</p> : null}
+        <ul className="aic-links">
+          {items.map((it, i) => {
+            const body = (
+              <>
+                <span className="aic-links-main"><b>{it.title}</b>{it.sub ? <small>{it.sub}</small> : null}</span>
+                {it.status ? <span className="adm-pill">{it.status}</span> : null}
+              </>
+            );
+            return <li key={i}>{it.href ? <a href={it.href}>{body}</a> : <div>{body}</div>}</li>;
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  if (result.tool === "getPipelineSummary") {
+    const tracks = (result.data.tracks as Record<string, Record<string, number>>) ?? {};
+    return (
+      <div className="aic-card">
+        <div className="aic-card-head">Pipelines</div>
+        <ul className="aic-simple">
+          {Object.entries(tracks).map(([t, cols]) => (
+            <li key={t}><b>{t}:</b> {Object.entries(cols).map(([c, n]) => `${c} ${n}`).join(" · ")}</li>
+          ))}
+        </ul>
+        <a className="adm-muted" href="/admin/pipeline">Open the pipeline →</a>
+      </div>
+    );
+  }
+
   return null;
 }
 

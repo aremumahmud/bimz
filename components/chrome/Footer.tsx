@@ -122,9 +122,6 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="footer3-watermark" aria-hidden="true">
-        Bimz Hair
-      </div>
     </footer>
   );
 }

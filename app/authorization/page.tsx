@@ -7,6 +7,7 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useClient } from "@/context/ClientContext";
 import { Field, TextInput, CheckRow, RadioRow, Carried } from "@/components/forms/Fields";
 import { FormDone } from "@/components/forms/FormShell";
+import V5Frame from "@/components/v5/V5Frame";
 
 export default function Page() {
   const { profile, patch, markDone } = useClient();
@@ -15,13 +16,41 @@ export default function Page() {
   const [who, setWho] = useState("");
   const [purpose, setPurpose] = useState<string>();
   const [how, setHow] = useState<string>();
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  // Record the signed authorization with Bimz (append-only consent record), then confirm.
+  const sign = async () => {
+    if (sending || !purpose || !how) return;
+    setSending(true);
+    setErr(null);
+    const res = await fetch("/api/consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "disclosure",
+        signedName: profile.fullName,
+        email: profile.email,
+        payload: { may, who, purpose, how, expires: "12 months from signing unless another date is set" },
+      }),
+    }).catch(() => null);
+    setSending(false);
+    if (!res || !res.ok) {
+      setErr("We couldn't record your authorization just now. Please try again, or call +1 (832) 359-9658.");
+      return;
+    }
+    patch({ disclosure: { may, who, purpose, how, signedAt: new Date().toISOString() } });
+    markDone("disclosure");
+    setDone(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   if (done) return <FormDone title="Authorization recorded." body="Signing is voluntary — Bimz Hair won't refuse service, change prices or delay your order if you don't. You can cancel it in writing at any time; cancelling stops future sharing." />;
 
   const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
   return (
-    <section className="view">
+    <V5Frame>
       <div className="wrap frm">
         <div className="crumb"><Link href="/policies">Documents</Link> &nbsp;/&nbsp; Health Information Disclosure</div>
         <div className="docx-head">
@@ -41,11 +70,12 @@ export default function Page() {
             <Field label="Client signature (type your name)"><TextInput value={profile.fullName} onChange={(v) => patch({ fullName: v })} /></Field>
             <Field label="Date"><TextInput value={today} onChange={() => {}} /></Field>
           </div>
-          <button type="button" className="bkx-next" disabled={!may.length || !who || !purpose || !how || !profile.fullName} onClick={() => { markDone("disclosure"); setDone(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-            Sign authorization <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
+          {err ? <p className="itx-send-err" role="alert">{err}</p> : null}
+          <button type="button" className="bkx-next" disabled={sending || !may.length || !who || !purpose || !how || !profile.fullName} onClick={sign}>
+            {sending ? "Signing…" : "Sign authorization"} <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={2} />
           </button>
         </div>
       </div>
-    </section>
+    </V5Frame>
   );
 }

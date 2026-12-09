@@ -13,6 +13,8 @@ export type Booking = {
   is_medical: boolean;
   status: string;
   created_at: string;
+  /** booking details; purpose "aftercare" marks a maintenance / fit-adjustment visit */
+  details?: { purpose?: string; aftercare?: { need?: string | null; piece?: string | null } | null } | null;
 };
 
 export type CustomBuild = {
@@ -54,6 +56,16 @@ export function useAccountData() {
     let active = true;
     setReady(false);
     (async () => {
+      // Attach any guest consultations booked with this (confirmed) email, once per session.
+      try {
+        const k = `bimz-linked-${user.id}`;
+        if (!sessionStorage.getItem(k)) {
+          await fetch("/api/account/link-bookings", { method: "POST" });
+          sessionStorage.setItem(k, "1");
+        }
+      } catch {
+        /* linking is best-effort */
+      }
       const [b, c, j] = await Promise.all([
         supabase.from("bookings").select("*").order("created_at", { ascending: false }),
         supabase.from("custom_builds").select("*").order("created_at", { ascending: false }),

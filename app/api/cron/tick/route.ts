@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         `Hi ${fullName?.split(" ")[0] ?? "there"},`,
         `<p>${isReminder ? "We didn't hear back and wanted to gently check in — how are you getting on with your new wig?" : "We wanted to check in and see how you're getting on with your new wig."}</p>
          <p>It takes a few seconds to let us know:</p>
-         <p><a href="${link}" style="display:inline-block;background:#7a55d6;color:#fff;text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:bold">Share how it's going</a></p>
+         <p><a href="${link}" style="display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">Share how it's going</a></p>
          <p style="font-size:13px;color:#9a93a3">Or just reply to this email — we read every one.</p>`,
       ),
     });

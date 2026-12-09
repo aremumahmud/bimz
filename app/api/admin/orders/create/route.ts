@@ -74,8 +74,8 @@ export async function POST(req: Request) {
       html: emailShell(
         `Hi ${b.name?.split(" ")[0] ?? "there"},`,
         `<p>We've prepared your order. You can review and pay securely here:</p>
-         <p><a href="${draft.invoiceUrl}" style="display:inline-block;background:#7a55d6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold">Review &amp; pay</a></p>
-         ${inviteLink ? `<p style="margin-top:18px">While you're here, set up your Bimz account to track your order and consultations:</p><p><a href="${inviteLink}" style="color:#7a55d6">Create my account</a></p>` : ""}
+         <p><a href="${draft.invoiceUrl}" style="display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">Review &amp; pay</a></p>
+         ${inviteLink ? `<p style="margin-top:18px">While you're here, set up your Bimz account to track your order and consultations:</p><p><a href="${inviteLink}" style="color:#4A1F30">Create my account</a></p>` : ""}
          <p style="font-size:13px;color:#9a93a3">Questions? Just reply, or call +1 (832) 359-9658.</p>`,
       ),
     });

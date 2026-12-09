@@ -121,7 +121,7 @@ export function MedicalBuilderBand() {
             ))}
           </ol>
           <div className="v5-actions">
-            <Link className="v5btn v5btn-ink" href="/medical-builder">
+            <Link className="v5btn v5btn-ink" href="/builder">
               Start a Medical Custom Piece <Arrow />
             </Link>
           </div>

@@ -3,6 +3,8 @@ import { getDashboard } from "@/lib/admin/dashboard";
 import { formatPrice } from "@/lib/format";
 import RevenueChart from "@/components/admin/RevenueChart";
 import AssistantPanel from "@/components/admin/AssistantPanel";
+import { getPipelineCards } from "@/lib/admin/pipelineData";
+import { TRACKS, columnOf, type TrackKey } from "@/lib/pipeline";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,7 @@ function pct(n: number | null) {
 }
 
 export default async function AdminDashboard() {
-  const d = await getDashboard();
+  const [d, pipelineCards] = await Promise.all([getDashboard(), getPipelineCards().catch(() => [])]);
   const ip = d.ordersInProgress;
 
   return (
@@ -69,6 +71,22 @@ export default async function AdminDashboard() {
             {d.lowStock.anyTracked ? `${d.lowStock.low} low · ${d.lowStock.out} out` : "tracking off in Shopify"}
           </span>
         </Link>
+      </section>
+
+      {/* Pipeline summary — the board itself lives on /admin/pipeline */}
+      <section className="adm-pipe-summary" aria-label="Pipeline">
+        {(Object.keys(TRACKS) as TrackKey[]).map((k) => {
+          const open = pipelineCards.filter((c) => c.track === k && !columnOf(k, c.status)?.closed);
+          const first = TRACKS[k].columns[0];
+          const waiting = open.filter((c) => c.status === first.key).length;
+          return (
+            <Link key={k} href={`/admin/pipeline?track=${k}`} className="adm-kpi">
+              <span className="adm-kpi-label">{TRACKS[k].label}</span>
+              <b className="adm-kpi-val">{open.length}</b>
+              <span className="adm-kpi-sub">{waiting} {first.label.toLowerCase()} · open the pipeline →</span>
+            </Link>
+          );
+        })}
       </section>
 
       {/* Overview */}

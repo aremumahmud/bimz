@@ -1,6 +1,6 @@
 "use client";
 
-import { colourOf, skinSwatch, type Selections } from "@/lib/wigBuilder";
+import { colourOf, skinSwatch, type Selections } from "@/lib/wigBuilderLegacy";
 import type { RenderState } from "@/components/builder/useWigRender";
 
 const TEX = {

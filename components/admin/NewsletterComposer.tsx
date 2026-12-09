@@ -81,7 +81,7 @@ export default function NewsletterComposer({ audience, emailReady }: { audience:
     const d = await res.json();
     setSending(false);
     if (d.error) return setErr(d.error);
-    setMsg(`Sent to ${d.sent} of ${d.audience} subscribers.`);
+    setMsg(d.failed ? `Sent to ${d.sent} of ${d.audience} subscribers — ${d.failed} failed${d.error ? ` (${d.error})` : ""}.` : `Sent to ${d.sent} of ${d.audience} subscribers. Ask them to check Promotions or Spam the first time.`);
   };
 
   return (

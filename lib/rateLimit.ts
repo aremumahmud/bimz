@@ -1,10 +1,11 @@
 // Per-IP rate limiting for public API routes, used by middleware.
 //
-// On Cloudflare it uses the Workers Rate Limiting bindings declared in
-// wrangler.jsonc (RL_STRICT: 10/min, RL_GENERAL: 60/min), which count across the
-// whole edge location. Elsewhere (local dev, or if the binding is missing) it
-// always applies a small in-memory window per isolate as well, so bursts are
-// refused even where the binding is lenient (e.g. preview versions).
+// Primary: a shared counter in Supabase (public.hit_rate_limit, migration 0011),
+// because Cloudflare spreads one visitor's requests across many isolates and the
+// Workers Rate Limiting binding was seen not to refuse on preview versions.
+// Fallback when the database can't be reached in 1.5s: the RL_STRICT /
+// RL_GENERAL bindings (wrangler.jsonc) plus a small per-isolate window.
+// Limits: strict 10/min, general 60/min, per IP per route group.
 
 type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type Tier = "strict" | "general";
@@ -37,6 +38,27 @@ function binding(tier: Tier): Limiter | null {
   ];
   const b = ctx?.env?.[tier === "strict" ? "RL_STRICT" : "RL_GENERAL"] as Limiter | undefined;
   return b && typeof b.limit === "function" ? b : null;
+}
+
+/** Shared fixed-window counter in Supabase (hit_rate_limit). null = unavailable. */
+async function sharedAllow(key: string, limit: number): Promise<boolean | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !service) return null;
+  try {
+    const res = await fetch(`${url}/rest/v1/rpc/hit_rate_limit`, {
+      method: "POST",
+      headers: { "content-type": "application/json", apikey: service, authorization: `Bearer ${service}` },
+      body: JSON.stringify({ p_key: key, p_limit: limit, p_window_seconds: 60 }),
+      signal: AbortSignal.timeout(1500),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const v = await res.json();
+    return typeof v === "boolean" ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 function memoryAllow(key: string, tier: Tier): boolean {
@@ -72,14 +94,17 @@ export async function checkRequest(
   method: string,
   path: string,
   headers: Headers,
-): Promise<{ allowed: boolean; via: "none" | "binding" | "memory" }> {
+): Promise<{ allowed: boolean; via: "none" | "db" | "binding" | "memory" }> {
   const tier = rateLimitTier(method, path);
   if (!tier) return { allowed: true, via: "none" };
   const group = path.split("/").slice(0, 3).join("/");
   const key = `${group}:${clientIp(headers)}`;
-  // The per-isolate window always applies (deterministic for bursts). The
-  // Cloudflare binding adds a location-wide count on top; it is approximate and
-  // was seen not to refuse on preview versions, so it never replaces the window.
+  // 1) The shared Supabase counter is the source of truth (works the same on
+  //    staging, live and locally). 2) If it can't be reached, fall back to the
+  //    Cloudflare binding plus a per-isolate window, so the site never goes down
+  //    because of the limiter.
+  const shared = await sharedAllow(`${tier}:${key}`, FALLBACK_LIMIT[tier]);
+  if (shared !== null) return { allowed: shared, via: "db" };
   const local = memoryAllow(`${tier}:${key}`, tier);
   const b = binding(tier);
   if (b) {

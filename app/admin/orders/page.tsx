@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/format";
 import Pager from "@/components/admin/Pager";
 import TaskComplete from "@/components/admin/TaskComplete";
 import { customerStageFor } from "@/lib/journey/stages";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
@@ -39,6 +40,7 @@ function shipChip(fulfilment: string, ship: { delivery_status?: string | null; t
 }
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ filter?: string; page?: string }> }) {
+  await requireStaff();
   const db = createAdminClient();
   const { filter, page: rawPage } = await searchParams;
   const page = Math.max(1, Number(rawPage) || 1);

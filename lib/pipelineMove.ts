@@ -122,7 +122,13 @@ async function moveShipment(
 ) {
   const { data: j } = await db.from("order_journeys").select("id, user_id, shopify_order_name, fulfilment_status, consultation_id").eq("id", journeyId).maybeSingle();
   if (!j) return NextResponse.json({ error: "Order not found." }, { status: 404 });
-  const forward = stageIndex("shipping", to) > stageIndex("shipping", String(j.fulfilment_status));
+  const from = String(j.fulfilment_status);
+  if (stageIndex("shipping", from) < 0) {
+    return NextResponse.json({ error: "This order isn't ready to ship yet — it reaches the Shipping board once it's paid and made." }, { status: 409 });
+  }
+  if (from === "delivered") return NextResponse.json({ error: "This order is already delivered." }, { status: 409 });
+  if (from === to) return NextResponse.json({ ok: true, emailed: false });
+  const forward = stageIndex("shipping", to) > stageIndex("shipping", from);
   const clean = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   const nowIso = new Date().toISOString();
 
@@ -146,6 +152,11 @@ async function moveShipment(
     if (error) return NextResponse.json({ error: "Couldn't record the shipment." }, { status: 500 });
   }
 
+  // Claim the move from the status we read (a second, simultaneous move loses).
+  if (to === "delivered" && forward) {
+    const { data: claimed } = await db.from("order_journeys").update({ fulfilment_status: "delivered", stage: "delivery" }).eq("id", j.id).eq("fulfilment_status", from).select("id");
+    if (!claimed?.length) return NextResponse.json({ error: "This order just changed — refresh and try again." }, { status: 409 });
+  }
   if (to === "delivered" && forward) {
     // Marks delivered, schedules the day-5 aftercare check-in, and sends the arrival + review email.
     await db.from("shipments").update({ delivery_status: "delivered", delivered_at: nowIso }).eq("order_journey_id", j.id);

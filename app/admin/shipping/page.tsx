@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PipelineBoard from "@/components/admin/PipelineBoard";
 import { getShippingCards } from "@/lib/admin/pipelineData";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
    emails the client (dispatch asks for the carrier + tracking number), and each
    shipment gets a private tracking page for the client. */
 export default async function ShippingPage() {
+  await requireStaff();
   const cards = await getShippingCards().catch(() => []);
   const count = (s: string) => cards.filter((c) => c.status === s).length;
   return (

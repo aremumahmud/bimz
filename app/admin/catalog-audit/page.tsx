@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { listProducts, type AdminProductRow } from "@/lib/shopify/adminProducts";
 import AuditRow, { type AuditEntry, type LiveProduct } from "@/components/admin/AuditRow";
 import BulkRemoveButton from "@/components/admin/BulkRemoveButton";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ const STATUS_BLURB: Record<string, string> = {
 };
 
 export default async function CatalogAuditPage() {
+  await requireStaff();
   const db = createAdminClient();
   const { data } = await db.from("catalog_audit").select("*").order("id", { ascending: true });
   const entries = (data ?? []) as AuditEntry[];

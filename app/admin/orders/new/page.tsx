@@ -1,9 +1,11 @@
 import Link from "next/link";
 import CreateOrderForm from "@/components/admin/CreateOrderForm";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
-export default function NewOrderPage() {
+export default async function NewOrderPage() {
+  await requireStaff();
   return (
     <div className="adm-page">
       <div className="adm-tabs"><Link href="/admin/orders">← Orders</Link></div>

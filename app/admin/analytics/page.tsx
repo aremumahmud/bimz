@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/format";
 import AnalyticsCanvas from "@/components/admin/AnalyticsCanvas";
 import ChartRender, { type ChartSpec } from "@/components/admin/ChartRender";
 import * as A from "@/lib/admin/analytics";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ function panel(title: string, type: ChartType, avail: ChartType[], ds: A.Dataset
 }
 
 export default async function AnalyticsPage() {
+  await requireStaff();
   // KPI strip (last 30 days)
   let netSales = 0, orders = 0, aov = 0, currency = "CAD", gross = 0;
   try {

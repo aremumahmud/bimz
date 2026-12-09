@@ -3,10 +3,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { subscriberStats } from "@/lib/newsletter";
 import { emailConfigured } from "@/lib/email/resend";
 import NewsletterComposer from "@/components/admin/NewsletterComposer";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewsletterPage() {
+  await requireStaff();
   const stats = await subscriberStats();
   const emailReady = emailConfigured();
   const db = createAdminClient();

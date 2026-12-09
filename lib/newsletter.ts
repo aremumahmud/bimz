@@ -10,10 +10,12 @@ export async function subscribe(email: string, name?: string, source = "form"): 
   const clean = email.trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) return { ok: false, error: "Invalid email" };
   const db = createAdminClient();
+  const { data: existing } = await db.from("newsletter_subscribers").select("subscribed").eq("email", clean).maybeSingle();
+  if (existing) return { ok: true }; // already on the list (or opted out — never re-subscribed silently)
   const { error } = await db
     .from("newsletter_subscribers")
-    .upsert({ email: clean, name: name?.trim() || null, source, subscribed: true }, { onConflict: "email" });
-  return error ? { ok: false, error: error.message } : { ok: true };
+    .insert({ email: clean, name: name?.replace(/<[^>]*>?/g, "").trim().slice(0, 120) || null, source: ["form", "signup", "footer", "checkout"].includes(source) ? source : "form", subscribed: true });
+  return error && !/duplicate/i.test(error.message) ? { ok: false, error: "Couldn't subscribe right now." } : { ok: true };
 }
 
 export async function unsubscribe(token: string): Promise<boolean> {

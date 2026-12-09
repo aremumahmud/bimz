@@ -23,8 +23,11 @@ async function findUserIdByEmail(email?: string): Promise<string | null> {
   const norm = email?.trim().toLowerCase();
   if (!norm) return null;
   const db = createAdminClient();
-  const { data } = await db.from("profiles").select("id").ilike("email", norm).maybeSingle();
-  return data?.id ?? null;
+  // Exact match on the verified sign-in email (auth.users), not the editable profile copy.
+  const { data } = await db.rpc("user_id_by_email", { p_email: norm });
+  if (typeof data === "string") return data;
+  const { data: rows } = await db.from("profiles").select("id").eq("email", norm).limit(2);
+  return rows?.length === 1 ? rows[0].id : null;
 }
 
 // True if this exact Shopify delivery was already handled (replay/retry).

@@ -12,6 +12,7 @@ export function siteUrl(): string {
   return (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://bimzhair.com").replace(/\/$/, "");
 }
 
+const escN = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const BTN = "display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold";
 
 /** Look up the customer's email + first name: their account, else (guests) the
@@ -21,7 +22,7 @@ export async function customerContact(
   userId: string | null | undefined,
   orderJourneyId?: string | null,
 ): Promise<{ email: string; firstName: string } | null> {
-  const first = (n?: string | null) => (n || "").trim().split(" ")[0] || "there";
+  const first = (n?: string | null) => (n || "").replace(/<[^>]*>?/g, "").trim().split(" ")[0] || "there";
   if (userId) {
     const { data } = await db.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
     if (data?.email) return { email: data.email as string, firstName: first(data.full_name as string) };
@@ -44,8 +45,8 @@ export async function sendOrderConfirmation(db: SupabaseClient, userId: string |
     to: c.email,
     subject: `We've got your order${orderName ? ` ${orderName}` : ""}`,
     html: emailShell(
-      `Thank you, ${c.firstName}.`,
-      `<p>Your order${orderName ? ` <b>${orderName}</b>` : ""} is confirmed and we've started preparing it. We'll email you the moment it ships, with tracking.</p>
+      `Thank you, ${escN(c.firstName)}.`,
+      `<p>Your order${orderName ? ` <b>${escN(orderName)}</b>` : ""} is confirmed and we've started preparing it. We'll email you the moment it ships, with tracking.</p>
        <p>You can follow every stage from your account:</p>
        <p><a href="${siteUrl()}/profile" style="${BTN}">View my order</a></p>
        <p style="font-size:13px;color:#9a93a3">Questions? Reply here or call +1 (832) 359-9658.</p>`,
@@ -61,13 +62,13 @@ export async function sendDispatchEmail(
   const c = await customerContact(db, userId);
   if (!c) return;
   const trackBlock = opts.tracking
-    ? `<p>Carrier: <b>${opts.carrier || "Courier"}</b><br/>Tracking number: <b>${opts.tracking}</b></p>
-       <p><a href="https://www.google.com/search?q=${encodeURIComponent(`${opts.carrier || ""} tracking ${opts.tracking}`)}" style="${BTN}">Track my parcel</a></p>`
+    ? `<p>Carrier: <b>${escN(opts.carrier || "Courier")}</b><br/>Tracking number: <b>${escN(opts.tracking)}</b></p>
+       <p><a href="https://www.google.com/search?q=${encodeURIComponent(`${opts.carrier || ""} tracking ${opts.tracking ?? ""}`)}" style="${BTN}">Track my parcel</a></p>`
     : `<p>We'll share tracking details shortly.</p>`;
   await sendEmail({
     to: c.email,
     subject: "Your Bimz Hair order is on its way",
-    html: emailShell(`It's shipped, ${c.firstName}!`, `<p>Your order has left us and is heading your way.</p>${trackBlock}`),
+    html: emailShell(`It's shipped, ${escN(c.firstName)}!`, `<p>Your order has left us and is heading your way.</p>${trackBlock}`),
   });
 }
 
@@ -91,7 +92,7 @@ export async function sendReviewRequest(db: SupabaseClient, userId: string | nul
     ref: { orderJourneyId },
     subject: `Your Bimz order${order} has arrived`,
     html: emailShell(
-      `It's arrived, ${c.firstName}!`,
+      `It's arrived, ${escN(c.firstName)}!`,
       `<p>Your order${order} has been delivered. We hope you love it.</p>
        <p style="margin:16px 0 6px"><b>A few things to know</b></p>
        <ul style="margin:0 0 14px;padding-left:18px">

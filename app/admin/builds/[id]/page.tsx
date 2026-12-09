@@ -9,6 +9,7 @@ import { stripTags } from "@/lib/text";
 import BuildActions from "@/components/admin/BuildActions";
 import { previewKey, sanitizeSelections } from "@/lib/wigBuilder";
 import { lookupPreview } from "@/lib/wigPreviews";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ const when = (iso?: string | null) =>
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" });
 
 export default async function BuildRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff();
   const { id } = await params;
   const db = createAdminClient();
   const { data: row } = await db.from("form_submissions").select("id, type, created_at, client_name, client_user_id, data").eq("id", id).maybeSingle();

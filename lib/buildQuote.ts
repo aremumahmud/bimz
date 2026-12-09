@@ -33,7 +33,13 @@ export const quoteCode = (id: string, version: number) => `${id}.${version}.${si
 export const quoteUrl = (site: string, id: string, version: number) => `${site}/quote/${quoteCode(id, version)}`;
 
 export function verifyQuoteCode(code: string): { id: string; version: number } | null {
-  const [id, v, sig] = decodeURIComponent(code || "").split(".");
+  let decoded = "";
+  try {
+    decoded = decodeURIComponent(code || "");
+  } catch {
+    return null;
+  }
+  const [id, v, sig] = decoded.split(".");
   const version = Number(v);
   if (!id || !sig || !Number.isInteger(version) || version < 1 || !secret()) return null;
   const want = Buffer.from(sign(id, version));

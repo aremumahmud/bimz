@@ -33,10 +33,17 @@ export async function POST(req: Request) {
     aftercarePiece?: string;
   };
 
-  const details = b.details ?? {};
-  if (!details.fullName?.trim() || !details.email?.trim()) {
+  const raw = b.details ?? {};
+  const cap = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/<[^>]*>?/g, "").replace(/\s+/g, " ").trim().slice(0, n) : undefined);
+  const details = { ...raw, fullName: cap(raw.fullName, 120), email: cap(raw.email, 200)?.toLowerCase(), mobile: cap(raw.mobile, 40), note: typeof raw.note === "string" ? raw.note.trim().slice(0, 2000) : undefined };
+  if (!details.fullName || !details.email) {
     return NextResponse.json({ error: "Name and email are required." }, { status: 400 });
   }
+  if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(details.email)) {
+    return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+  }
+  b.appointmentType = cap(b.appointmentType, 80);
+  b.appointmentWhen = cap(b.appointmentWhen, 120);
 
   let userId: string | null = null;
   try {

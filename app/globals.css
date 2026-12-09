@@ -6449,3 +6449,29 @@ body:has(.v5-nf) :is(.topline,header.nav,.insider2-wrap,.wrap.reel,.marquee,.pre
 .si-result b{display:block;margin-bottom:6px}
 .adm-page .si-result ul{margin:0;padding-left:0;list-style:none;display:grid;gap:4px;font-size:14px}
 .si-result li span{display:inline-block;min-width:34px;font-weight:800;color:#2f7d52}
+
+/* MCP connect (OAuth consent) page */
+.mcpa{min-height:100vh;display:grid;place-items:center;padding:32px 16px;background:#F3F1EC;color:#1B0E17}
+.mcpa-card{width:100%;max-width:520px;background:#FBFAF7;border:1px solid #E3DDD3;border-radius:24px;padding:32px clamp(20px,5vw,36px);display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 50px rgba(27,14,23,.08)}
+.mcpa-brand{font-weight:800;letter-spacing:.04em;color:#4A1F30}
+.mcpa-card h1{margin:0;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.01em}
+.mcpa-card p{margin:0;font-size:15px;line-height:1.55;color:#463C40}
+.mcpa-lede b{color:#1B0E17}
+.mcpa-list{margin:0;padding:14px 16px 14px 34px;border-radius:16px;background:#F3E4E8;display:grid;gap:8px;font-size:14.5px;line-height:1.5;color:#2A1E25}
+.mcpa-small{font-size:13px!important;color:#7A7066!important}
+.mcpa-small code{font-size:12.5px;color:#1B0E17}
+.mcpa-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.mcpa-btn{height:48px;padding:0 24px;border-radius:999px;border:0;background:#1B0E17;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.mcpa-btn.ghost{background:transparent;color:#1B0E17;border:1px solid #1B0E17}
+/* admin: connect Claude / ChatGPT */
+.cn{display:flex;flex-direction:column;gap:10px}
+.cn h2{margin:0!important}
+.cn-url{display:block;padding:14px 16px;border-radius:12px;background:#2d1621;color:#F3E4E8;font-size:15px;word-break:break-all;user-select:all}
+.cn-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.cn-grid{grid-template-columns:1fr}}
+.adm-page .cn ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px;line-height:1.5}
+.cn p{margin:0;font-size:14.5px;line-height:1.55;color:#463C40}
+.adm-page .cn-tools{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.cn-tools li{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px}
+.cn-tools li.read{background:#EFEAE2;color:#5C5648}
+.cn-tools li.act{background:#F3E4E8;color:#4A1F30}

@@ -1,9 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import ReviewModeration from "@/components/admin/ReviewModeration";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReviewsAdminPage() {
+  await requireStaff();
   const db = createAdminClient();
   const { data } = await db
     .from("reviews")

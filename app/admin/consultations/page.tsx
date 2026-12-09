@@ -5,6 +5,7 @@ import { readinessFor, type Readiness } from "@/lib/admin/consultationData";
 import { stageInfo } from "@/lib/buildRequestStatus";
 import { stripTags } from "@/lib/text";
 import { questionsOf, type HistoryItem } from "@/lib/buildQuote";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 30;
@@ -65,6 +66,7 @@ const AFTERCARE = "details->>purpose";
 const notAftercare = (x: Q) => x.or(`${AFTERCARE}.is.null,${AFTERCARE}.neq.aftercare`);
 
 export default async function ConsultationsPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; focus?: string; q?: string; page?: string }> }) {
+  await requireStaff();
   const db = createAdminClient();
   const sp = await searchParams;
   const view: View = VIEWS.some((v) => v.key === sp.view) ? (sp.view as View) : "consultations";

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default async function FormsPage() {
+  await requireStaff();
   let recent: { id: string; type: string; client_name: string | null; created_at: string }[] = [];
   try {
     const db = createAdminClient();

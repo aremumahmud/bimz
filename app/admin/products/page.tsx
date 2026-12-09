@@ -3,11 +3,13 @@ import { listProducts } from "@/lib/shopify/adminProducts";
 import { categoryOf, isMedical } from "@/lib/shopify/taxonomy";
 import { formatPrice } from "@/lib/format";
 import Pager from "@/components/admin/Pager";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 20;
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+  await requireStaff();
   const { q: rawQ, page: rawPage } = await searchParams;
   const q = rawQ?.trim();
   const page = Math.max(1, Number(rawPage) || 1);

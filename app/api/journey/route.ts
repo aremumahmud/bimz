@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (body.bookingId && cfg?.id) {
-      await db.from("bookings").update({ configuration_id: cfg.id }).eq("id", body.bookingId);
+      await db.from("bookings").update({ configuration_id: cfg.id }).eq("id", body.bookingId).eq("user_id", user.id);
     }
     await emit("consultation.booked", {
       userId: user.id,

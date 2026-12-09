@@ -58,11 +58,11 @@ export async function GET() {
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  const email = auth.user?.email;
-  if (!email) return NextResponse.json({ orders: [] }, { status: 200 });
+  const email = auth.user?.email?.toLowerCase();
+  if (!email || !auth.user?.email_confirmed_at) return NextResponse.json({ orders: [] }, { status: 200 });
 
   try {
-    const data = await shopifyAdminFetch<OrdersResponse>(ORDERS_QUERY, { q: `email:${email}` });
+    const data = await shopifyAdminFetch<OrdersResponse>(ORDERS_QUERY, { q: `email:"${email.replace(/["\\]/g, "")}"` });
     const customer = data.customers.edges[0]?.node;
     const orders = (customer?.orders.edges ?? []).map((e) => {
       const o = e.node;

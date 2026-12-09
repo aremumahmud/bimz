@@ -211,7 +211,7 @@ export async function runReadTool(name: string, args: Record<string, unknown>): 
 
 // Resolve a product by fuzzy name. Returns {product} on a single match,
 // {choices} when ambiguous, or {} when nothing matched.
-async function resolveProduct(query: string): Promise<{ product?: AdminProductMatch; choices?: string[] }> {
+export async function resolveProduct(query: string): Promise<{ product?: AdminProductMatch; choices?: string[] }> {
   const q = (query || "").trim();
   if (!q) return {};
   const rows = await listProducts(q);

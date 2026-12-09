@@ -2,7 +2,12 @@
 // so the composer preview matches exactly what subscribers receive.
 
 /** Minimal branded HTML wrapper for consistency across emails. */
-export function emailShell(title: string, bodyHtml: string): string {
+const escTitle = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+/* Pre-escaped entities in titles (e.g. "&amp;") are kept. */
+const safeTitle = (t: string) => escTitle(t.replace(/&(amp|lt|gt|quot|#39);/g, (m) => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" })[m]!));
+
+export function emailShell(rawTitle: string, bodyHtml: string): string {
+  const title = safeTitle(rawTitle);
   return `<div style="background:#F3F1EC;padding:24px 12px">
   <div style="font-family:Helvetica,Arial,sans-serif;max-width:560px;margin:auto;background:#FBFAF7;border:1px solid #E3DDD3;border-radius:18px;overflow:hidden;color:#1B0E17">
     <div style="background:#2d1621;padding:18px 28px;font-size:18px;font-weight:bold;letter-spacing:.04em;color:#F3E4E8">Bimz Hair</div>

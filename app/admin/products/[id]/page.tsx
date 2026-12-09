@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { getProductDetail } from "@/lib/shopify/adminProducts";
 import { getStaffUser } from "@/lib/authz";
 import ProductEditor from "@/components/admin/ProductEditor";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProductEditPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff();
   const { id } = await params;
   const [product, staff] = await Promise.all([getProductDetail(id), getStaffUser()]);
   if (!product) notFound();

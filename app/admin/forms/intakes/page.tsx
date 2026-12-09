@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import IntakeAnswers, { type IntakeRecord } from "@/components/admin/IntakeAnswers";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 /* All pre-consultation intakes (guests included), newest first. Each opens to
    the full answers; intakes linked to a booking also show on that consultation. */
 export default async function IntakesPage() {
+  await requireStaff();
   let rows: IntakeRecord[] = [];
   try {
     const db = createAdminClient();

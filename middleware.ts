@@ -1,9 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { allowRequest } from "@/lib/rateLimit";
 
 // Refreshes the Supabase auth session on each request so Server Components and
 // route handlers see a current session (and expired tokens get rotated).
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/api/")) {
+    if (!(await allowRequest(request.method, path, request.headers))) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait a minute and try again." },
+        { status: 429, headers: { "retry-after": "60" } },
+      );
+    }
+    // API routes check their own auth; skip the session refresh for webhooks, cron and the MCP endpoint (bearer auth).
+    if (/^\/api\/(webhooks|cron)(\/|$)/.test(path) || path === "/api/mcp") return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -24,7 +37,13 @@ export async function middleware(request: NextRequest) {
   );
 
   // Touch the user to trigger a refresh if needed.
-  await supabase.auth.getUser();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user && request.nextUrl.pathname.startsWith("/admin")) {
+    const login = request.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
+    return NextResponse.redirect(login);
+  }
   return response;
 }
 

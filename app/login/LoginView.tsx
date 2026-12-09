@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { safeNextPath } from "@/lib/safeRedirect";
 import { useRouter, useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -36,8 +37,7 @@ type Mode = "signin" | "signup" | "reset" | "update";
 
 /** Only same-site paths may be used as a post-login redirect (no open redirects). */
 function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/profile";
-  return raw;
+  return safeNextPath(raw, typeof window !== "undefined" ? window.location.origin : "https://bimzhair.com");
 }
 
 export default function LoginView() {

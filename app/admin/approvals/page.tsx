@@ -1,9 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import ApprovalRow from "@/components/admin/ApprovalRow";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function ApprovalsPage() {
+  await requireStaff();
   const db = createAdminClient();
   const { data } = await db
     .from("approvals")

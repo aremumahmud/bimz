@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SparklesIcon, SentIcon, PackageIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { mdToHtml } from "@/lib/markdown";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 type ResultItem = { tool: string; data: Record<string, unknown> };
 type Proposal = { id: string; type: string; summary: string; params: Record<string, unknown> };
@@ -270,11 +271,11 @@ function ProposalCard({
           {before ? (
             <details>
               <summary>Current description</summary>
-              <div className="aic-diff-box old" dangerouslySetInnerHTML={{ __html: before }} />
+              <div className="aic-diff-box old" dangerouslySetInnerHTML={{ __html: sanitizeHtml(before) }} />
             </details>
           ) : null}
           <div className="aic-diff-label">Proposed</div>
-          <div className="aic-diff-box new" dangerouslySetInnerHTML={{ __html: after }} />
+          <div className="aic-diff-box new" dangerouslySetInnerHTML={{ __html: sanitizeHtml(after) }} />
         </div>
       ) : null}
       {proposal.type === "name_update" ? (

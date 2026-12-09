@@ -9,6 +9,7 @@ import IntakeAnswers from "@/components/admin/IntakeAnswers";
 import ConsentsPanel from "@/components/admin/ConsentsPanel";
 import KindSwitch from "@/components/admin/KindSwitch";
 import { clientForms } from "@/lib/admin/consultationData";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 const TZ = "America/Chicago";
@@ -19,6 +20,7 @@ type Details = {
 };
 
 export default async function ConsultationPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff();
   const { id } = await params;
   const db = createAdminClient();
   const { data: bk } = await db.from("bookings").select("*").eq("id", id).maybeSingle();

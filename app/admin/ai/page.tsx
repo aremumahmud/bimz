@@ -1,9 +1,11 @@
 import AiConsole from "@/components/admin/AiConsole";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function AiPage() {
+  await requireStaff();
   const db = createAdminClient();
   const [{ count: tasks }, { count: journeys }, { count: approvals }] = await Promise.all([
     db.from("tasks").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting"]),

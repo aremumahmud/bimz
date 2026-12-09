@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emit } from "@/lib/journey/events";
 import { sendEmail, emailShell } from "@/lib/email/resend";
@@ -10,7 +11,9 @@ export const runtime = "nodejs";
 // with header `x-cron-secret: $CRON_SECRET`. Idempotent per row (flags on send).
 export async function POST(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("x-cron-secret") !== secret) {
+  const given = Buffer.from(req.headers.get("x-cron-secret") || "");
+  const want = Buffer.from(secret || "");
+  if (!secret || given.length !== want.length || !timingSafeEqual(given, want)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const db = createAdminClient();
@@ -63,7 +66,7 @@ export async function POST(req: Request) {
       ref: { aftercareId: a.id, orderJourneyId: a.order_journey_id },
       subject: isReminder ? "Just checking in on your Bimz piece" : "How are you getting on with your Bimz piece?",
       html: emailShell(
-        `Hi ${fullName?.split(" ")[0] ?? "there"},`,
+        `Hi ${(fullName?.split(" ")[0] ?? "there").replace(/[^\p{L}\p{N} .'-]/gu, "")},`,
         `<p>${isReminder ? "We didn't hear back and wanted to gently check in — how are you getting on with your new wig?" : "We wanted to check in and see how you're getting on with your new wig."}</p>
          <p>It takes a few seconds to let us know:</p>
          <p><a href="${link}" style="display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">Share how it's going</a></p>

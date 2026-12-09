@@ -7,6 +7,7 @@ import { trackingUrl, carrierTrackingUrl } from "@/lib/shipmentTracking";
 import { siteUrl } from "@/lib/journey/notify";
 import { stripTags } from "@/lib/text";
 import OrderNextStep from "@/components/admin/OrderNextStep";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ const EVENT_LABEL: Record<string, string> = {
 type Step = { key: string; label: string };
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff();
   const { id } = await params;
   const db = createAdminClient();
   const { data: j } = await db.from("order_journeys").select("*").eq("id", id).maybeSingle();

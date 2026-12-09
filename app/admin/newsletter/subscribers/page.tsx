@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import Pager from "@/components/admin/Pager";
 import SubscriberImport from "@/components/admin/SubscriberImport";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 30;
@@ -12,6 +13,7 @@ export default async function SubscribersPage({
 }: {
   searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
+  await requireStaff();
   const { q: rawQ, status, page: rawPage } = await searchParams;
   const q = rawQ?.trim();
   const page = Math.max(1, Number(rawPage) || 1);

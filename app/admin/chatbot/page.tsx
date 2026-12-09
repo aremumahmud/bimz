@@ -1,10 +1,12 @@
 import { getChatbotConfig, DEFAULT_TONE, DEFAULT_GREETING, DEFAULT_KNOWLEDGE, DEFAULT_FAQS } from "@/lib/chatbot";
 import { textConfigured } from "@/lib/ai/textEngine";
 import ChatbotSettings from "@/components/admin/ChatbotSettings";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function ChatbotPage() {
+  await requireStaff();
   const config = await getChatbotConfig();
   return (
     <div className="adm-page adm-chatbot">

@@ -5,6 +5,7 @@ import RevenueChart from "@/components/admin/RevenueChart";
 import AssistantPanel from "@/components/admin/AssistantPanel";
 import { getPipelineCards } from "@/lib/admin/pipelineData";
 import { TRACKS, columnOf, type TrackKey } from "@/lib/pipeline";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ function pct(n: number | null) {
 }
 
 export default async function AdminDashboard() {
+  await requireStaff();
   const [d, pipelineCards] = await Promise.all([getDashboard(), getPipelineCards().catch(() => [])]);
   const ip = d.ordersInProgress;
 

@@ -106,5 +106,5 @@ export async function POST(req: Request) {
     ),
   }).catch(() => undefined);
 
-  return NextResponse.json({ ok: true, id: row.id, bookingId });
+  return NextResponse.json({ ok: true, id: row.id });
 }

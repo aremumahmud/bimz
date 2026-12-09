@@ -1,10 +1,12 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStaffUser } from "@/lib/authz";
 import SettingsForm from "@/components/admin/SettingsForm";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
+  await requireStaff();
   const staff = await getStaffUser();
   const db = createAdminClient();
   const { data: s } = await db.from("settings").select("data").eq("id", 1).maybeSingle();

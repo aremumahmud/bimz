@@ -1,9 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listInventory, summariseStock } from "@/lib/shopify/inventory";
+import { requireStaff } from "@/lib/requireStaff";
 
 export const dynamic = "force-dynamic";
 
 export default async function InventoryPage() {
+  await requireStaff();
   const db = createAdminClient();
   const { data: s } = await db.from("settings").select("data").eq("id", 1).maybeSingle();
   const inv = (s?.data as { inventory?: { defaultThreshold?: number; perSku?: Record<string, number> } })?.inventory ?? {};

@@ -19,7 +19,6 @@ import {
   CheckListIcon,
   ClipboardCheckIcon,
   Clock01Icon,
-  Mic01Icon,
   KanbanIcon,
 } from "@hugeicons/core-free-icons";
 
@@ -65,8 +64,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/admin/newsletter", label: "Newsletter", icon: Mail01Icon },
       { href: "/admin/chatbot", label: "Chatbot", icon: BubbleChatIcon },
-      { href: "/admin/ai", label: "BIMZ AI", icon: SparklesIcon },
-      { href: "/admin/voice", label: "Voice", icon: Mic01Icon },
+      { href: "/admin/connect", label: "Claude & ChatGPT", icon: SparklesIcon },
     ],
   },
   {

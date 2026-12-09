@@ -103,7 +103,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   // footer, so the shared topline/header and footer stack are skipped there.
   const V5_ROUTES = ["/", "/shop", "/booking", "/medical", "/fashion", "/builder", "/consult", "/cart", "/checkout", "/profile", "/guide", "/toppers", "/accessories", "/medical-support", "/our-story", "/size-guide"];
   // Pages wrapped in <V5Frame> (content pages, client forms, emailed links) render their own v5 masthead/footer too.
-  const V5_PREFIXES = ["/faq", "/policies", "/insurance-billing", "/intake", "/consent", "/photo-authorization", "/authorization", "/check-in", "/prepare/", "/aftercare/", "/review/", "/resources", "/rental", "/track/", "/quote/"];
+  const V5_PREFIXES = ["/faq", "/policies", "/insurance-billing", "/intake", "/consent", "/photo-authorization", "/authorization", "/check-in", "/prepare/", "/aftercare/", "/review/", "/resources", "/rental", "/track/", "/quote/", "/mcp/"];
   const home =
     V5_ROUTES.includes(pathname) ||
     pathname.startsWith("/product/") ||

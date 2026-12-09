@@ -8,7 +8,8 @@ import { emailShell } from "@/lib/email/template";
 // mails. All are best-effort — a missing email address just skips silently.
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://bimzhair.com").replace(/\/$/, "");
+  // SITE_URL is read at runtime (per environment, e.g. staging); NEXT_PUBLIC_SITE_URL may be fixed at build time.
+  return (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://bimzhair.com").replace(/\/$/, "");
 }
 
 const BTN = "display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold";

@@ -3,8 +3,8 @@
 // On Cloudflare it uses the Workers Rate Limiting bindings declared in
 // wrangler.jsonc (RL_STRICT: 10/min, RL_GENERAL: 60/min), which count across the
 // whole edge location. Elsewhere (local dev, or if the binding is missing) it
-// falls back to a small in-memory window per isolate, so it never fails open
-// silently and never blocks the site because of a config problem.
+// always applies a small in-memory window per isolate as well, so bursts are
+// refused even where the binding is lenient (e.g. preview versions).
 
 type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type Tier = "strict" | "general";
@@ -77,15 +77,20 @@ export async function checkRequest(
   if (!tier) return { allowed: true, via: "none" };
   const group = path.split("/").slice(0, 3).join("/");
   const key = `${group}:${clientIp(headers)}`;
+  // The per-isolate window always applies (deterministic for bursts). The
+  // Cloudflare binding adds a location-wide count on top; it is approximate and
+  // was seen not to refuse on preview versions, so it never replaces the window.
+  const local = memoryAllow(`${tier}:${key}`, tier);
   const b = binding(tier);
   if (b) {
     try {
-      return { allowed: (await b.limit({ key })).success, via: "binding" };
+      const edge = (await b.limit({ key })).success;
+      return { allowed: local && edge, via: "binding" };
     } catch {
-      // Binding hiccup: fall through to the in-memory window rather than failing open.
+      // Binding hiccup: the in-memory window still applies.
     }
   }
-  return { allowed: memoryAllow(`${tier}:${key}`, tier), via: "memory" };
+  return { allowed: local, via: "memory" };
 }
 
 export async function allowRequest(method: string, path: string, headers: Headers): Promise<boolean> {

@@ -5264,6 +5264,8 @@ header.nav .logo{padding-inline:8px}
 .v5d-pane{position:absolute;top:0;bottom:0;left:0;width:min(440px,calc(100vw - 44px));display:flex;flex-direction:column;background:var(--paper);
   transform:translateX(-102%);transition:transform .36s cubic-bezier(.2,.7,.2,1);box-shadow:30px 0 80px -30px rgba(27,14,23,.6)}
 .v5d.open .v5d-pane{transform:none}
+/* closed pane sits just off-screen; drop its shadow so it doesn't bleed onto the page edge */
+.v5d:not(.open) .v5d-pane{box-shadow:none}
 @media (prefers-reduced-motion:reduce){.v5d-pane,.v5d-veil{transition:none}}
 .v5d-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 14px 20px;background:var(--plum)}
 .v5d-logo img{height:40px;width:auto;display:block;filter:brightness(0) invert(1)}
@@ -6496,3 +6498,33 @@ body:has(.v5-nf) :is(.topline,header.nav,.insider2-wrap,.wrap.reel,.marquee,.pre
 .cn-tools li{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px}
 .cn-tools li.read{background:#EFEAE2;color:#5C5648}
 .cn-tools li.act{background:#F3E4E8;color:#4A1F30}
+
+/* =====================================================================
+   v5 guide pages (/resources/<slug>) — content in lib/resourceGuides.ts
+   ===================================================================== */
+.v5-gd{display:flex;flex-direction:column;gap:clamp(28px,3vw,40px)}
+.v5-gd-back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#5C5648!important;align-self:flex-start}
+.v5-gd-body{display:flex;flex-direction:column;gap:clamp(36px,4vw,52px);max-width:820px}
+.v5-gd-sec{display:flex;flex-direction:column;gap:14px}
+.v5-gd-sec h2{margin:0;font-size:clamp(24px,2.4vw,30px);font-weight:800;letter-spacing:-.025em;line-height:1.15;color:#1B0E17}
+.v5-gd-sec>p{margin:0;font-size:16px;line-height:1.65;color:#463C40;max-width:68ch}
+.v5page .v5-gd-list{margin:0;padding-left:22px;list-style:disc;display:grid;gap:8px;font-size:16px;line-height:1.6;color:#2A1E25}
+.v5-gd-list li::marker{color:#E3AAB8}
+.v5-gd-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.v5-gd-steps li{display:flex;gap:16px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:#FBFAF7;border:1px solid #E9E5DC}
+.v5-gd-steps .v5tnum{font-size:13px;font-weight:800;color:#4A1F30;background:#F3E4E8;border-radius:999px;min-width:34px;height:34px;display:grid;place-items:center;flex:none}
+.v5-gd-steps li>span:last-child{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.55;color:#463C40}
+.v5-gd-steps b{font-size:16px;color:#1B0E17}
+.v5-gd-swatches{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.v5-gd-swatches li{display:flex;flex-direction:column;gap:6px;padding:12px 12px 16px;border-radius:18px;background:#FBFAF7;border:1px solid #E9E5DC}
+.v5-gd-chip{display:block;aspect-ratio:4/3;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);background-image:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,0) 45%,rgba(0,0,0,.12))!important;background-blend-mode:normal}
+.v5-gd-swatches b{font-size:15px;color:#1B0E17}
+.v5-gd-swatches li>span:last-child{font-size:13.5px;line-height:1.5;color:#5C5648}
+.v5-gd-tip{margin:4px 0 0;display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#F3E4E8;color:#4A1F30;font-size:15px;line-height:1.55;max-width:68ch}
+.v5-gd-tip svg{flex:none;margin-top:2px}
+.v5-gd-related{display:flex;flex-direction:column;gap:12px;padding-top:8px;border-top:1px solid #E3DDD3}
+.v5-gd-related ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.v5-gd-related a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid #E3DDD3;background:#FBFAF7;font-size:14.5px;font-weight:700;color:#1B0E17!important;transition:border-color .2s}
+.v5-gd-related a:hover{border-color:#E3AAB8}
+@media (max-width:900px){.v5-gd-swatches{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.v5-gd-steps li{padding:14px}.v5-gd-related a{width:100%;justify-content:space-between}}

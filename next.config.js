@@ -23,7 +23,7 @@ const nextConfig = {
       // Sign-in, consent and admin screens must never be framed (clickjacking).
       { source: "/admin/:path*", headers: NO_FRAMES },
       { source: "/login", headers: NO_FRAMES },
-      { source: "/mcp/:path*", headers: [...NO_FRAMES, ...PRIVATE_LINKS] },
+      { source: "/mcp/:path*", headers: [...NO_FRAMES, { key: "Referrer-Policy", value: "same-origin" }, { key: "Cache-Control", value: "private, no-store" }] },
       // Secret-bearing links: no referrer leak, no caching.
       { source: "/quote/:path*", headers: PRIVATE_LINKS },
       { source: "/review/:path*", headers: PRIVATE_LINKS },

@@ -8,9 +8,15 @@ export const runtime = "nodejs";
    back to the MCP client with an authorization code (or access_denied). */
 export async function POST(req: Request) {
   // Same-site form posts only.
+  // Browsers send `Origin: null` under some referrer policies, so also accept
+  // their Sec-Fetch-Site signal. The signed CSRF token is still required below.
   const origin = req.headers.get("origin");
-  const self = new URL(req.url).origin;
-  if (!origin || origin !== self) return NextResponse.json({ error: "Bad origin" }, { status: 403 });
+  const fetchSite = req.headers.get("sec-fetch-site");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const selves = new Set([new URL(req.url).origin, host ? `https://${host}` : "", host ? `http://${host}` : ""]);
+  const sameSite = (origin && origin !== "null" && selves.has(origin)) || fetchSite === "same-origin";
+  const crossSite = (origin && origin !== "null" && !selves.has(origin)) || (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none");
+  if (!sameSite || crossSite) return NextResponse.json({ error: "Bad origin" }, { status: 403 });
   if (!mcpConfigured()) return NextResponse.json({ error: "Not configured" }, { status: 503 });
 
   const f = await req.formData();

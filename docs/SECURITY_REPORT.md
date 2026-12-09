@@ -66,7 +66,7 @@ Recommended soon:
 | Newsletter form could re-subscribe someone who unsubscribed | ✅ existing addresses are never flipped back on; name and source sanitised |
 | Booking form: no email validation, unlimited fields (spam relay) | ✅ valid email required; names and fields stripped of tags and length-capped |
 | `/api/consent` accepts consents for any name, email or booking | 📝 the admin shows guest consents by email match. Recommend requiring the booking's private link token for guests |
-| No rate limiting on public endpoints | ✅ Workers Rate Limiting in middleware: public forms, uploads and AI are limited to 10 POSTs/min per IP for each route; the MCP sign-in and endpoint to 60/min. Webhooks, cron and admin APIs are exempt. Returns 429. |
+| No rate limiting on public endpoints | ✅ Middleware limits per IP and route, using a shared counter in Supabase (`hit_rate_limit`, migration 0011, applied). Public forms, uploads and AI: 10 POSTs/min. MCP sign-in and endpoint: 60/min. Webhooks, cron and admin APIs are exempt. Returns 429. If the database is unreachable, it falls back to Cloudflare's rate-limit binding plus a per-isolate window. Verified on staging: of 15 simultaneous posts, 10 allowed and 5 refused. |
 | `/api/chat` and `/api/render` call paid AI with no limits | ✅ 10/min per IP (Bimz AI is being retired) |
 
 ### Low / info
@@ -116,7 +116,8 @@ Recommended soon:
 
   After the rollback, the live database was confirmed unchanged.
 - **Migration applied on 9 Dec** in one transaction, then re-checked live: a browser role update is refused, a normal profile save works, a booking update is refused, own bookings can still be read, and anonymous visitors see 0 review and 0 booking rows. The only non-customer role is the single admin.
-- **Rate limiting:** a unit test (10 allowed, then refused; other routes and IPs unaffected; exemptions honoured), a live dev-server check (the 11th POST returns 429), and a wrangler dry-run that confirms both bindings.
+- **Rate limiting:** a unit test, a local check (the 11th POST returns 429) and a staging burst (15 simultaneous posts: 10 allowed, 5 refused). Cloudflare's own binding never refused on the preview URL, which is why the shared counter is the main limiter.
+- **Consent "Bad origin" fix (09bcccf):** the `no-referrer` policy made browsers send `Origin: null`. The consent page now uses `same-origin`, and the check also accepts `Sec-Fetch-Site: same-origin`. The CSRF token is still required.
 - **MCP end-to-end test: 50 of 50 passed.** This covers:
   - discovery, registration, PKCE (a wrong verifier is rejected) and refresh
   - forged tokens and tokens for another site are rejected

@@ -6457,6 +6457,8 @@ body:has(.v5-nf) :is(.topline,header.nav,.insider2-wrap,.wrap.reel,.marquee,.pre
 .mcpa-pair-icon{width:64px;height:64px;border-radius:18px;box-shadow:0 0 0 1px rgba(227,170,184,.25),0 18px 40px -18px rgba(0,0,0,.6)}
 .mcpa-pair-link{width:36px;height:36px;border-radius:999px;display:grid;place-items:center;color:var(--v5-accent);border:1px dashed rgba(227,170,184,.45)}
 .mcpa-pair-app{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:#EDEAE3;color:#1B0E17;font-weight:900;font-size:28px;letter-spacing:-.02em}
+.mcpa-pair-app.logo{background:#fff}
+.mcpa-pair-app.logo img{width:58%;height:58%}
 .mcpa-card{gap:16px}
 .mcpa-eyebrow{color:var(--v5-accent-ink)}
 .mcpa-title{font-size:clamp(34px,3.6vw,48px);overflow-wrap:anywhere}

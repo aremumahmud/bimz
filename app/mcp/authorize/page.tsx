@@ -29,7 +29,15 @@ const PERKS = [
   { icon: Task01Icon, label: "Every action is logged under your name" },
 ];
 
-function Shell({ app, children }: { app?: string; children: React.ReactNode }) {
+/** Which assistant is connecting, judged by where the sign-in goes back to (not the self-declared name). */
+function brandFor(host: string): { logo: string; label: string } | null {
+  if (/(^|\.)(claude\.ai|claude\.com|anthropic\.com)$/.test(host)) return { logo: "/brands/claude.svg", label: "Claude" };
+  if (/(^|\.)(chatgpt\.com|openai\.com)$/.test(host)) return { logo: "/brands/chatgpt.svg", label: "ChatGPT" };
+  return null;
+}
+
+function Shell({ app, host, children }: { app?: string; host?: string; children: React.ReactNode }) {
+  const brand = host ? brandFor(host) : null;
   return (
     <section className="view v5page v5-auth mcpa">
       <aside className="v5-auth-brand mcpa-brand">
@@ -39,7 +47,14 @@ function Shell({ app, children }: { app?: string; children: React.ReactNode }) {
           {app && (
             <>
               <span className="mcpa-pair-link"><HugeiconsIcon icon={ArrowDataTransferHorizontalIcon} size={18} strokeWidth={1.8} /></span>
-              <span className="mcpa-pair-app">{app.trim().charAt(0).toUpperCase() || "A"}</span>
+              {brand ? (
+                <span className="mcpa-pair-app logo">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={brand.logo} alt="" />
+                </span>
+              ) : (
+                <span className="mcpa-pair-app">{app.trim().charAt(0).toUpperCase() || "A"}</span>
+              )}
             </>
           )}
         </div>
@@ -106,10 +121,10 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
 
   const hidden = { client_id: clientId, redirect_uri: redirectUri, state: sp.state ?? "", code_challenge: sp.code_challenge!, scope: sp.scope || SCOPE, csrf: csrfToken(staff.id, clientId, sp.code_challenge!) };
   const { host, known } = redirectTrust(redirectUri);
-  const app = client!.name || "An app";
+  const app = brandFor(host)?.label ?? (client!.name || "An app");
 
   return (
-    <Shell app={app}>
+    <Shell app={app} host={host}>
       <span className="v5eyebrow mcpa-eyebrow">Connection request</span>
       <h1 className="v5-auth-title mcpa-title">Connect {app}?</h1>
       <p className="v5-auth-sub">{app} would like to help you run the Bimz back office, signed in as you.</p>

@@ -65,7 +65,7 @@ const fromRes = async (res: NextResponse, success: (d: Record<string, unknown>) 
   return r.ok ? ok(success(r.data), r.data) : err(String(r.data.error || `Failed (${r.status}).`), r.data);
 };
 const preview = (what: string, details: Record<string, unknown> = {}) =>
-  ok(`PREVIEW — nothing has been done yet.\n${what}\nIf the user agrees, call this tool again with the same arguments plus "confirm": true and the confirm_token below.`, { preview: true, ...details });
+  ok(`PREVIEW: nothing has been done yet.\n${what}\nExplain this to the user gently in plain words and ask if they would like you to go ahead. Only if they say yes, call this tool again with the same arguments plus "confirm": true and the confirm_token below.`, { preview: true, ...details });
 
 async function bookingContact(db: Ctx["db"], id: string) {
   const { data } = await db.from("bookings").select("id, details, slot_start, appointment_when, appointment_type, status, is_medical, user_id").eq("id", id).maybeSingle();

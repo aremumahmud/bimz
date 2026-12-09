@@ -30,10 +30,10 @@ You can also find it in **Admin → Claude & ChatGPT**, which shows the right ad
 
 1. Open **claude.ai → Settings → Connectors**.
 2. Click **Add custom connector**.
-3. **Name:** `Bimz admin`. **URL:** your connector address from above. Leave the advanced OAuth fields empty, because the server registers Claude by itself.
+3. **Name:** `BIMZ aremumahmud2003`. **URL:** your connector address from above. Leave the advanced OAuth fields empty, because the server registers Claude by itself. The plum "B" icon comes from the site automatically.
 4. Click **Add**, then **Connect**.
 5. A Bimz page opens. **Sign in with your staff account** and press **Allow**.
-6. In any chat, open the **tools menu** (the sliders icon) and switch **Bimz admin** on.
+6. In any chat, open the **tools menu** (the sliders icon) and switch **BIMZ aremumahmud2003** on.
 
 On Team or Enterprise plans, an owner may need to add the connector first under **Organization settings → Connectors**. Members then click **Connect**.
 
@@ -58,14 +58,18 @@ Custom connectors need a ChatGPT plan that supports them (Plus/Pro with develope
 1. Open **ChatGPT → Settings → Apps & Connectors**.
 2. Under **Advanced settings**, turn on **Developer mode**. You need this to add a custom connector on Plus/Pro.
 3. Click **Create** (or **Add custom connector**).
-4. **Name:** `Bimz admin`. **Description:** "Bimz Hair back office". **MCP server URL:** your connector address. **Authentication:** **OAuth**.
+4. **Name:** `BIMZ aremumahmud2003`. **Description:** "Bimz Hair back office". **MCP server URL:** your connector address. **Authentication:** **OAuth**.
 5. Tick that you trust this application, then click **Create**.
 6. Sign in with your Bimz staff account and press **Allow**.
-7. In a chat, click **+ → Developer mode** (or **More → Connectors**) and pick **Bimz admin**.
+7. In a chat, click **+ → Developer mode** (or **More → Connectors**) and pick **BIMZ aremumahmud2003**.
 
 On Business, Enterprise or Edu, a workspace admin may need to publish the connector before members can use it.
 
 ---
+
+## How it talks
+
+It's set up to be a gentle, patient assistant. It gives a short answer first, then breaks things down step by step in everyday words, and explains any status or form the first time it comes up. Before any change it describes what will happen and asks if you'd like it to go ahead.
 
 ## How it keeps things safe
 

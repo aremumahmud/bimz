@@ -66,19 +66,28 @@ export function clientIp(headers: Headers): string {
   );
 }
 
-/** true = allowed. Groups by tier and the route's first segment, so one busy form doesn't block another. */
-export async function allowRequest(method: string, path: string, headers: Headers): Promise<boolean> {
+/** Groups by tier and the route's first segment, so one busy form doesn't block another.
+ *  `via` says which limiter answered (sent back as the x-bimz-rl header for diagnosis). */
+export async function checkRequest(
+  method: string,
+  path: string,
+  headers: Headers,
+): Promise<{ allowed: boolean; via: "none" | "binding" | "memory" }> {
   const tier = rateLimitTier(method, path);
-  if (!tier) return true;
+  if (!tier) return { allowed: true, via: "none" };
   const group = path.split("/").slice(0, 3).join("/");
   const key = `${group}:${clientIp(headers)}`;
   const b = binding(tier);
   if (b) {
     try {
-      return (await b.limit({ key })).success;
+      return { allowed: (await b.limit({ key })).success, via: "binding" };
     } catch {
       // Binding hiccup: fall through to the in-memory window rather than failing open.
     }
   }
-  return memoryAllow(`${tier}:${key}`, tier);
+  return { allowed: memoryAllow(`${tier}:${key}`, tier), via: "memory" };
+}
+
+export async function allowRequest(method: string, path: string, headers: Headers): Promise<boolean> {
+  return (await checkRequest(method, path, headers)).allowed;
 }

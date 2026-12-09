@@ -1,20 +1,23 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { allowRequest } from "@/lib/rateLimit";
+import { checkRequest } from "@/lib/rateLimit";
 
 // Refreshes the Supabase auth session on each request so Server Components and
 // route handlers see a current session (and expired tokens get rotated).
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  let rl = "";
   if (path.startsWith("/api/")) {
-    if (!(await allowRequest(request.method, path, request.headers))) {
+    const check = await checkRequest(request.method, path, request.headers);
+    rl = check.via;
+    if (!check.allowed) {
       return NextResponse.json(
         { error: "Too many requests. Please wait a minute and try again." },
-        { status: 429, headers: { "retry-after": "60" } },
+        { status: 429, headers: { "retry-after": "60", "x-bimz-rl": rl } },
       );
     }
     // API routes check their own auth; skip the session refresh for webhooks, cron and the MCP endpoint (bearer auth).
-    if (/^\/api\/(webhooks|cron)(\/|$)/.test(path) || path === "/api/mcp") return NextResponse.next();
+    if (/^\/api\/(webhooks|cron)(\/|$)/.test(path) || path === "/api/mcp") return NextResponse.next({ headers: { "x-bimz-rl": rl } });
   }
 
   let response = NextResponse.next({ request });
@@ -44,6 +47,7 @@ export async function middleware(request: NextRequest) {
     login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
     return NextResponse.redirect(login);
   }
+  if (rl) response.headers.set("x-bimz-rl", rl);
   return response;
 }
 

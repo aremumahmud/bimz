@@ -7,7 +7,7 @@ import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 // (IMG_2943 burgundy portrait on a soft backdrop) is a separate approved-asset task.
 const PATHS = [
   {
-    href: "/medical",
+    href: "/medical-support",
     img: "/images/path-medical.jpg",
     variant: "medical",
     title: "Medical & Hair-Loss Support",

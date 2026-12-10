@@ -46,6 +46,17 @@ The two most likely causes, both cheap to fix:
   - Before the cache: no app errors, but 9% of requests timed out on a single local process. Median 100 ms.
   - After the cache: **0 errors out of 9,824 pages**, about 4× the throughput. Median **45 ms**, 95th percentile 235 ms. Every page reports `x-nextjs-cache: HIT`.
   - Before, one warm page took about 28 ms of CPU, which is over the Free plan's 10 ms limit. This supports the plan limit as the cause of the 1102s on staging.
+- **Staging after the change** (commit 686b6b1, same script, same machine in Lagos, still on the current Workers plan):
+
+  | Visitors at once | Failed before | Failed after | Median before | Median after |
+  |---|---|---|---|---|
+  | 10 | 5% | **0%** | 1.2 s | **0.37 s** |
+  | 25 | 40% | **0%** | 1.5 s | **0.52 s** |
+  | 50 | 54% | **0.4%** (timeouts) | 2.3 s | **0.92 s** |
+  | 100 | 59% | **4.7%** | 3.6 s | 3.7 s |
+
+  - At 100, 29 of the 40 failures were timeouts on this machine's own connection: the network-only control slowed down too. The rest were 9 × 1102 and 2 × 500.
+  - Those 11 server errors are what Workers Paid should remove.
 - **Still to do:**
   - Step 1 (Workers plan) is your call in the dashboard.
   - So the cache is filled at deploy instead of on first visit, set the Workers Builds commands to `npx opennextjs-cloudflare deploy` (production branch) and `npx opennextjs-cloudflare upload` (other branches). Plain `wrangler deploy` or `wrangler versions upload` still works; the cache then fills on first visit.

@@ -20,6 +20,19 @@ export async function middleware(request: NextRequest) {
     if (/^\/api\/(webhooks|cron)(\/|$)/.test(path) || path === "/api/mcp") return NextResponse.next({ headers: { "x-bimz-rl": rl } });
   }
 
+  // Most visitors aren't signed in: with no Supabase auth cookie there is no
+  // session to refresh, so skip building a client (saves CPU on every page).
+  const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+  if (!hasSession) {
+    if (path.startsWith("/admin")) {
+      const login = request.nextUrl.clone();
+      login.pathname = "/login";
+      login.search = `?next=${encodeURIComponent(path)}`;
+      return NextResponse.redirect(login);
+    }
+    return rl ? NextResponse.next({ headers: { "x-bimz-rl": rl } }) : NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

@@ -8,15 +8,20 @@ export const runtime = "nodejs";
 
 // HMAC-verified Shopify webhook ingestion. Advances the journey on order/fulfil/
 // deliver events (spec §23). Register topics via scripts/register-webhooks.sh.
+// Webhooks created through the Admin API (scripts/register-webhooks.sh) are signed
+// with the app's client secret; ones added in Shopify Admin → Notifications use the
+// store's webhook signing secret. Accept either.
 function verify(raw: string, hmac: string | null): boolean {
-  const secret = process.env.SHOPIFY_WEBHOOK_SECRET;
-  if (!secret || !hmac) return false;
-  const digest = crypto.createHmac("sha256", secret).update(raw, "utf8").digest("base64");
-  try {
-    return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(hmac));
-  } catch {
-    return false;
-  }
+  if (!hmac) return false;
+  const secrets = [process.env.SHOPIFY_APP_CLIENT_SECRET, process.env.SHOPIFY_WEBHOOK_SECRET].filter((x): x is string => Boolean(x));
+  return secrets.some((secret) => {
+    const digest = crypto.createHmac("sha256", secret).update(raw, "utf8").digest("base64");
+    try {
+      return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(hmac));
+    } catch {
+      return false;
+    }
+  });
 }
 
 async function findUserIdByEmail(email?: string): Promise<string | null> {

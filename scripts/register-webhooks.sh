@@ -21,4 +21,4 @@ sub ORDERS_CREATE
 sub ORDERS_PAID
 sub ORDERS_FULFILLED
 sub FULFILLMENTS_UPDATE
-echo "Done. Set SHOPIFY_WEBHOOK_SECRET in .env.local to the app's webhook signing secret."
+echo "Done. These are signed with the app's client secret (SHOPIFY_APP_CLIENT_SECRET), which the webhook route accepts."

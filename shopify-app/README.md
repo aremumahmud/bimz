@@ -16,7 +16,7 @@ From this folder (`shopify-app/`):
 
 1. `npm install`
 2. `npm run link`
-   - Sign in to Shopify in the browser when asked.
+   - Sign in to Shopify in the browser when asked. Use the account that owns Bimz Hair, **not** another business's account. The app is created in whichever developer organisation you sign in to. If the wrong one is signed in, run `npx shopify auth logout` first.
    - Choose **"Yes, create it as a new app"** and name it **Bimz Checkout**.
    - This fills in `client_id` in `shopify.app.toml`.
 3. `npm run deploy`

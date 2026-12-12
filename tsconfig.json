@@ -17,5 +17,5 @@
     "paths": { "@/*": ["./*"] }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "bimz-wig-builder"]
+  "exclude": ["node_modules", "bimz-wig-builder", "shopify-app"]
 }

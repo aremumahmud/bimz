@@ -1,0 +1,36 @@
+# "Back to Bimz" button on Shopify's Thank you and Order status pages.
+# The headless site tags each cart with `_bimz_return` (its own address, set in
+# lib/shopify/cart.ts). The button sends the shopper back there: staging while
+# testing, the live site after launch. Unknown addresses fall back to the
+# "Website address" setting, so it can never be used as an open redirect.
+api_version = "2026-07"
+
+[[extensions]]
+name = "Back to Bimz"
+handle = "back-to-bimz"
+type = "ui_extension"
+
+  [[extensions.targeting]]
+  module = "./src/ThankYou.jsx"
+  target = "purchase.thank-you.block.render"
+
+  [[extensions.targeting]]
+  module = "./src/OrderStatus.jsx"
+  target = "customer-account.order-status.block.render"
+
+  [extensions.capabilities]
+  network_access = false
+  api_access = false
+
+  [extensions.settings]
+    [[extensions.settings.fields]]
+    key = "default_url"
+    type = "single_line_text_field"
+    name = "Website address"
+    description = "Where the button goes if the order didn't come from a Bimz site, e.g. https://bimzhair.com"
+
+    [[extensions.settings.fields]]
+    key = "label"
+    type = "single_line_text_field"
+    name = "Button text"
+    description = "Defaults to: Back to Bimz Hair"

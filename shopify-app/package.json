@@ -1,0 +1,14 @@
+{
+  "name": "bimz-shopify-app",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "shopify": "shopify",
+    "deploy": "shopify app deploy",
+    "link": "shopify app config link"
+  },
+  "workspaces": ["extensions/*"],
+  "devDependencies": {
+    "@shopify/cli": "5.2.4"
+  }
+}

@@ -1,0 +1,16 @@
+# Shopify app that carries the "Back to Bimz" checkout extension.
+# Run `npm run link` first: it fills in client_id (pick "Create a new app",
+# e.g. "Bimz Checkout") so deploying never touches the site's existing app.
+client_id = ""
+name = "Bimz Checkout"
+application_url = "https://staging-qa-bimz.aremumahmud2003.workers.dev"
+embedded = false
+
+[access_scopes]
+scopes = ""
+
+[auth]
+redirect_urls = ["https://staging-qa-bimz.aremumahmud2003.workers.dev"]
+
+[webhooks]
+api_version = "2026-07"

@@ -42,7 +42,9 @@ export async function POST(req: Request) {
     undefined;
 
   try {
-    const { checkoutUrl } = await createCheckout(lines, email, buyerIp);
+    // Where "Back to Bimz" on Shopify's thank-you page should return (this site).
+    const returnTo = new URL(req.url).origin;
+    const { checkoutUrl } = await createCheckout(lines, email, buyerIp, returnTo);
     return NextResponse.json({ checkoutUrl });
   } catch (e) {
     // Log the real cause for us; show shoppers a calm, actionable message.

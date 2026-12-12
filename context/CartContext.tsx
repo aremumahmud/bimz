@@ -41,8 +41,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setItems(JSON.parse(raw));
+      // Back from Shopify checkout ("Back to Bimz" adds ?checkout=done): the
+      // bag was bought, so start empty and tidy the address bar.
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("checkout") === "done") {
+        localStorage.removeItem(KEY);
+        url.searchParams.delete("checkout");
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      } else {
+        const raw = localStorage.getItem(KEY);
+        if (raw) setItems(JSON.parse(raw));
+      }
     } catch {
       /* ignore */
     }

@@ -130,7 +130,7 @@ export function Journal() {
 
 /* ---------------- Consultations (dark card) ---------------- */
 const WAYS = [
-  { icon: Location01Icon, t: "Frisco studio", s: "Private in-person fittings" },
+  { icon: Location01Icon, t: "Frisco & Oakville studios", s: "Private in-person fittings" },
   { icon: ComputerVideoCallIcon, t: "Virtual, worldwide", s: "The same care, by video" },
   { icon: FavouriteIcon, t: "Medical support", s: "Compassionate hair-loss care" },
   { icon: PaintBrush01Icon, t: "Custom builder", s: "A piece made only for you" },
@@ -147,7 +147,7 @@ export function Consult() {
           </span>
           <h2 className="v5-h2-lg">Ready when you are.</h2>
           <p className="v5-body v5-on2" style={{ maxWidth: 520 }}>
-            Meet privately with Bimpe or her team — in the Frisco studio or by video, anywhere in the
+            Meet privately with Bimpe or her team — in the Frisco or Oakville studio, or by video, anywhere in the
             world. No pressure, just help finding the piece that feels like yours.
           </p>
           <div className="v5-actions">
@@ -178,7 +178,7 @@ const CONTACT = [
   { icon: Mail01Icon, label: "Email", value: "hello@bimzhair.com", note: "We reply within a day", href: "mailto:hello@bimzhair.com" },
   { icon: CallIcon, label: "Call or text", value: "+1 (832) 359-9658", note: "Frisco studio", href: "tel:+18323599658" },
   { icon: WhatsappIcon, label: "WhatsApp", value: "Message us", note: "For clients worldwide", href: "https://wa.me/18323599658" },
-  { icon: Location01Icon, label: "Visit", value: "16458 Ryder Rock", note: "Frisco, TX 75033 · by appointment", href: "/booking" },
+  { icon: Location01Icon, label: "Visit", value: "Frisco or Oakville", note: "Private studios · by appointment", href: "/consult" },
 ];
 
 export function Contact() {
@@ -269,11 +269,11 @@ export function Footer() {
               <img src="/images/bimz-logo.avif" alt="Bimz Hair" />
             </Link>
             <p>
-              Beautiful human hair, handled personally. Private fittings in Frisco, Texas and by
-              video, worldwide — for hair loss and for the pure joy of it.
+              Beautiful human hair, handled personally. Private fittings in Frisco, Texas, Oakville,
+              Ontario and by video, worldwide — for hair loss and for the pure joy of it.
             </p>
             <address>
-              16458 Ryder Rock, Frisco, Texas 75033
+              Studios in Frisco, Texas &amp; Oakville, Ontario · by appointment
               <br />
               <a className="v5ul" href="mailto:hello@bimzhair.com">hello@bimzhair.com</a> ·{" "}
               <a className="v5ul" href="tel:+18323599658">+1 (832) 359-9658</a>

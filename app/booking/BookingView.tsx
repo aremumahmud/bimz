@@ -186,7 +186,7 @@ export default function BookingView() {
           changeId
             ? "Pick a new time that suits you. Your current appointment stays in place until the new one is saved."
             : isAftercare
-              ? "Fit adjustments, a refresh or lace care for your piece. Adjustments are free, in the Frisco studio or by video."
+              ? "Fit adjustments, a refresh or lace care for your piece. Adjustments are free, in the Frisco or Oakville studio, or by video."
               : "Free, private and unhurried. Choose how you'd like to meet, pick a time, and we'll take care of the rest."
         }
       />

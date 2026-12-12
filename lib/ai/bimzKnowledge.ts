@@ -7,7 +7,7 @@ export const SITE_GUIDE = `BIMZ HAIR — SITE GUIDE (current, always accurate)
 
 WHO WE ARE
 - Bimz Hair is a family-run luxury hair studio: 100% human-hair wigs, toppers, custom-made wigs and wig rental, for fashion and for medical hair loss. Founded by Bimpe ("Bimz"). Personal, private and judgment-free.
-- Studio: 16458 Ryder Rock, Frisco, Texas 75033 (by appointment). In-person consultations are also offered in Oakville, Ontario. Virtual consultations by video, anywhere.
+- Studios: Frisco, Texas and Oakville, Ontario, both by appointment only. Never give a street address; say we share it when the visit is booked. Oakville bookings are by phone: +1 (437) 328-9860. Virtual consultations by video, anywhere.
 - Phone/text +1 (832) 359-9658 · hello@bimzhair.com · WhatsApp https://wa.me/18323599658. Appointment times are US Central (CT). We ship worldwide.
 
 TWO KINDS OF CLIENT

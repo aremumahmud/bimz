@@ -77,9 +77,9 @@ export default function Footer() {
             </div>
             <address className="footer3-contact">
               <p>
-                16458 Ryder Rock
+                Frisco, Texas &amp; Oakville, Ontario
                 <br />
-                Frisco, Texas 75033
+                Studios by appointment
               </p>
               <a href="mailto:hello@bimzhair.com">hello@bimzhair.com</a>
               <a href="tel:+18323599658">+1 (832) 359-9658</a>

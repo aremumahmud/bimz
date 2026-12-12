@@ -28,7 +28,7 @@ const CHOICES = [
 ];
 
 const FITTING = [
-  "A private, unhurried appointment in the Frisco studio or by video.",
+  "A private, unhurried appointment in the Frisco or Oakville studio, or by video.",
   "We measure your head and talk through your scalp, routine and comfort.",
   "Comfort-first options: mono tops, silicone grip strips and glueless bands.",
   "Your piece is cut, styled and adjusted for you, with fit adjustments afterwards.",

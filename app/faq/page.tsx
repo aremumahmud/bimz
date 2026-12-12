@@ -102,7 +102,7 @@ export default function Page() {
 
                 <span className="v5-faqhelp-ic" aria-hidden="true"><HugeiconsIcon icon={Calendar03Icon} size={20} strokeWidth={1.6} /></span>
 
-                <span><b>Book a consultation</b><small>Free and private, in Frisco or by video</small></span>
+                <span><b>Book a consultation</b><small>Free and private, in Frisco, Oakville or by video</small></span>
 
                 <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.7} />
 

@@ -9,7 +9,7 @@ import { ClientProvider } from "@/context/ClientContext";
 export const metadata: Metadata = {
   title: "Bimz Hair — Luxury Hair. Personal Guidance.",
   description:
-    "Beautiful 100% human-hair wigs, toppers and custom pieces — with a real person guiding you from first question to perfect fit. Frisco, Texas.",
+    "Beautiful 100% human-hair wigs, toppers and custom pieces — with a real person guiding you from first question to perfect fit. Frisco, Texas and Oakville, Ontario.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

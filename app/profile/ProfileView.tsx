@@ -191,7 +191,7 @@ function UpcomingCard({ acct }: { acct: Account }) {
   if (!next) {
     return (
       <Card eyebrow="Consultation" title="No consultation booked yet">
-        <Empty text="Book a private fitting — in the Frisco studio or on a video call." href="/booking" cta="Book a consultation" />
+        <Empty text="Book a private fitting — in the Frisco or Oakville studio, or on a video call." href="/booking" cta="Book a consultation" />
       </Card>
     );
   }

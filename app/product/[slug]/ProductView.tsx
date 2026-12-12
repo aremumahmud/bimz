@@ -266,7 +266,7 @@ export default function ProductView({ product, related = [] }: { product: Catalo
             <HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.6} />
             <span>
               <b>Book a fitting for this piece</b>
-              <small>In the Frisco studio or by video — free and unhurried.</small>
+              <small>In the Frisco or Oakville studio, or by video — free and unhurried.</small>
             </span>
             <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.6} />
           </Link>

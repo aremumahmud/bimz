@@ -56,7 +56,7 @@ export function StyleConsult() {
           </span>
           <h2 className="v5-h2-lg">Want a second opinion on your look?</h2>
           <p className="v5-body v5-on2" style={{ maxWidth: 520 }}>
-            Book a free style consultation — in the Frisco studio or online — and we&apos;ll help you
+            Book a free style consultation — in the Frisco or Oakville studio, or online — and we&apos;ll help you
             choose.
           </p>
           <div className="v5-actions">

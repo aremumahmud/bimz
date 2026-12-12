@@ -21,7 +21,7 @@ const Arrow = () => <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth
 
 /* ---------------- How we help — dark "moments" grid ---------------- */
 const HELP = [
-  { icon: ShieldUserIcon, k: "Private appointments", p: "A confidential space in our Frisco studio, or virtually from home. No walk-in traffic during your visit." },
+  { icon: ShieldUserIcon, k: "Private appointments", p: "A confidential space in our Frisco or Oakville studio, or virtually from home. No walk-in traffic during your visit." },
   { icon: FavouriteIcon, k: "Comfort-first caps", p: "Soft, breathable constructions for sensitive scalps, with glueless and lightweight options." },
   { icon: InvoiceIcon, k: "Insurance & FSA/HSA", p: "Many plans cover a “cranial prosthesis.” We'll explain what to ask and give you the paperwork you need.", href: "/policies/insurance-guide", cta: "Read the payment guide" },
   { icon: CustomerSupportIcon, k: "Ongoing support", p: "Fitting adjustments, care guidance, and a team that remembers you when you come back." },

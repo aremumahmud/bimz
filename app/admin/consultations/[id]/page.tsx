@@ -80,7 +80,7 @@ export default async function ConsultationPage({ params }: { params: Promise<{ i
         <h2>Appointment</h2>
         <dl className="adm-kv">
           <dt>When</dt><dd>{when}</dd>
-          <dt>Where</dt><dd>{video ? "Video call" : "Frisco studio · 16458 Ryder Rock"}</dd>
+          <dt>Where</dt><dd>{video ? "Video call" : "Frisco studio"}</dd>
           <dt>Type</dt><dd>{aftercare ? "Aftercare visit" : <><KindSwitch bookingId={bk.id} medical={Boolean(bk.is_medical)} />{bk.is_custom ? " · custom build" : ""}<small className="adm-kind-hint">{bk.is_medical ? "Medical: intake, consultation consent and cranial consent are required." : "Fashion: intake and consultation consent are required."}</small></>}</dd>
           <dt>Booked</dt><dd>{new Date(bk.created_at).toLocaleString("en-US", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} CT</dd>
           {details.rescheduledFrom ? (<><dt>Rescheduled</dt><dd>Moved from an earlier booking by the client</dd></>) : null}

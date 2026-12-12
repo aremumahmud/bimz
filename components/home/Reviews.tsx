@@ -64,7 +64,7 @@ export default function Reviews({ items, average, count }: { items: Review[]; av
               </span>
             </div>
           ) : null}
-          <p className="v5-body v5-muted">Every review comes from a client we&apos;ve fitted — in the Frisco studio or by video.</p>
+          <p className="v5-body v5-muted">Every review comes from a client we&apos;ve fitted — in the Frisco or Oakville studio, or by video.</p>
           <Link href="/consult" className="v5ul v5-textlink v5-inline-icon">
             Book your consultation <HugeiconsIcon icon={ArrowRight02Icon} size={18} strokeWidth={1.5} />
           </Link>

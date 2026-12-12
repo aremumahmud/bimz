@@ -16,7 +16,7 @@ export function emailShell(rawTitle: string, bodyHtml: string): string {
       <div style="font-size:15px;line-height:1.65;color:#463C40">${bodyHtml}</div>
     </div>
     <div style="padding:16px 28px;border-top:1px solid #E3DDD3;font-size:12px;line-height:1.5;color:#7A7066">
-      Bimz Hair · 16458 Ryder Rock, Frisco, Texas 75033 · +1 (832) 359-9658</div>
+      Bimz Hair · Frisco, Texas &amp; Oakville, Ontario · +1 (832) 359-9658</div>
   </div></div>`;
 }
 

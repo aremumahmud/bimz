@@ -68,8 +68,8 @@ export function ShopConsultBand({ medical }: { medical: boolean }) {
           <h2 className="v5-h2-sm" style={{ color: "#fff" }}>Let&apos;s find it together.</h2>
           <p className="v5-body v5-on2">
             {medical
-              ? "Book a private, unhurried fitting — in Frisco or by video — and we'll match you to comfort-first pieces made for your scalp, your hair and your life."
-              : "Book a free fitting — in Frisco or by video — and we'll match you to the pieces made for your face, your hair and your life."}
+              ? "Book a private, unhurried fitting — in Frisco, Oakville or by video — and we'll match you to comfort-first pieces made for your scalp, your hair and your life."
+              : "Book a free fitting — in Frisco, Oakville or by video — and we'll match you to the pieces made for your face, your hair and your life."}
           </p>
         </div>
         <div className="v5-actions">

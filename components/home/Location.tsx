@@ -5,7 +5,7 @@ const CELLS = [
   {
     icon: Location01Icon,
     small: "Visit",
-    b: "16458 Ryder Rock, Frisco, TX 75033",
+    b: "Frisco, Texas & Oakville, Ontario · by appointment",
     span: "Private studio · +1 (832) 359-9658",
   },
   {

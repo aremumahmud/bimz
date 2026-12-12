@@ -128,7 +128,7 @@ export const policyDocs: PolicyDoc[] = [
       {
         h: "Consultations",
         list: [
-          "Consultations are free — in person in Frisco or virtually by Google Meet (Zoom on request).",
+          "Consultations are free — in person in Frisco or Oakville, or virtually by Google Meet (Zoom on request).",
           "Please confirm your appointment when we send your reminder, and give at least 24 hours' notice to cancel or reschedule. No charge to cancel or reschedule.",
         ],
       },

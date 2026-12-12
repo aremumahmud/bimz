@@ -27,7 +27,7 @@ export default async function Page() {
         crumb="Medical"
         eyebrow="The Shop · Medical & hair-loss support"
         title="The medical collection."
-        lede="Comfort-first human-hair wigs for alopecia, chemotherapy and thinning — each one fitted privately in the Frisco studio or on a video call."
+        lede="Comfort-first human-hair wigs for alopecia, chemotherapy and thinning — each one fitted privately in the Frisco or Oakville studio, or on a video call."
       />
       <ShopView products={products} category="medical" anchor="med-shop" />
       <HowWeHelp />

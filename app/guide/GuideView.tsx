@@ -65,7 +65,7 @@ export default async function GuideView() {
             <span className="v5-eyebrow v5-accent">Prefer a real conversation?</span>
             <h2>Talk it through with us.</h2>
             <p>
-              Our team is here to listen and help you find the right piece — in our Frisco studio or
+              Our team is here to listen and help you find the right piece — in our Frisco or Oakville studio, or
               virtually, whatever feels best.
             </p>
             <ul>

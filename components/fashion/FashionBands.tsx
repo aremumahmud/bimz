@@ -68,7 +68,7 @@ export function FeatureBands() {
           <div className="fx-band-glass">
             <div className="eyebrow">Style consultation</div>
             <h3>Want a second opinion on your look?</h3>
-            <p>Book a free style consultation — in the Frisco studio or online — and we&apos;ll help you choose.</p>
+            <p>Book a free style consultation — in the Frisco or Oakville studio, or online — and we&apos;ll help you choose.</p>
             <Link className="fx-band-btn" href="/consult">
               Book a Style Consultation
               <HugeiconsIcon icon={ArrowUpRight01Icon} size={15} strokeWidth={2} />

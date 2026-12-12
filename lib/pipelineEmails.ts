@@ -16,7 +16,7 @@ type BookingCtx = { name: string; email: string; when?: string | null; type?: st
 export function bookingStatusEmail(status: string, c: BookingCtx): { subject: string; html: string } | null {
   const first = esc((c.name || "").trim().split(" ")[0] || "there");
   const what = c.aftercare ? "aftercare visit" : "consultation";
-  const where = /virtual|online|video/i.test(c.type || "") ? "By video (we'll send the link)" : "16458 Ryder Rock, Frisco, Texas 75033";
+  const where = /virtual|online|video/i.test(c.type || "") ? "By video (we'll send the link)" : "Our Frisco, Texas studio (we'll send the exact address before your visit)";
   const details = `<p style="margin:10px 0 0"><b>When:</b> ${esc(c.when || "To be confirmed")}<br/><b>Where:</b> ${esc(where)}</p>`;
   switch (status) {
     case "confirmed":

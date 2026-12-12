@@ -60,7 +60,7 @@ const POPULAR = ["Blonde", "Body wave", "Bob", "Curly", "Honey highlights", "22 
 const PAGES = [
   { title: "Find My Hair", sub: "The one-minute guide", href: "/guide", kw: "guide quiz find help recommend not sure start" },
   { title: "Custom Wig", sub: "Design yours, request an estimate", href: "/builder", kw: "custom build builder your own design estimate quote" },
-  { title: "Book a Consultation", sub: "Frisco studio or virtual", href: "/consult", kw: "consult consultation book appointment fitting virtual studio oakville" },
+  { title: "Book a Consultation", sub: "Frisco, Oakville or virtual", href: "/consult", kw: "consult consultation book appointment fitting virtual studio oakville" },
   { title: "Medical & Hair Loss Support", sub: "Guidance, fitting & Medicaid", href: "/medical-support", kw: "medical support alopecia chemo chemotherapy hair loss thinning medicaid" },
   { title: "Size & Fit", sub: "Measure your head, compare caps", href: "/size-guide", kw: "size measuring cap fit guide lace front full lace mono" },
   { title: "Insurance & Medicaid", sub: "What's covered and how", href: "/policies/insurance-guide", kw: "insurance medicaid billing cranial prosthesis fsa hsa coverage" },

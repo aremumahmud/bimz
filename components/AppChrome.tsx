@@ -115,7 +115,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
       {!home && (<>
       <div className="topline">
         <div className="wrap">
-          <span>Now in Frisco, Texas</span>
+          <span>Frisco, Texas &amp; Oakville, Ontario</span>
           <span>Virtual consultations available</span>
           <span>Worldwide shipping</span>
         </div>

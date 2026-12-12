@@ -44,7 +44,7 @@ export default function Page() {
         <article className="docx-body">
           <section className="docx-sec"><h2>What your consultation includes</h2><ul>{INCLUDES.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
           <section className="docx-sec"><h2>What Bimz Hair does not do</h2><ul>{NOT.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
-          <section className="docx-sec"><h2>Your comfort &amp; privacy</h2><p>In-person consultations take place in our private Frisco space; fitting involves gentle contact with your head, and we explain as we go. You'll wear a fresh wig cap for every try-on. You can ask us to pause or stop at any time, and you're welcome to bring a support person. Fitting photos are taken only if you agree on the separate <Link href="/photo-authorization">Photo Authorization</Link>.</p></section>
+          <section className="docx-sec"><h2>Your comfort &amp; privacy</h2><p>In-person consultations take place in our private Frisco or Oakville studio; fitting involves gentle contact with your head, and we explain as we go. You'll wear a fresh wig cap for every try-on. You can ask us to pause or stop at any time, and you're welcome to bring a support person. Fitting photos are taken only if you agree on the separate <Link href="/photo-authorization">Photo Authorization</Link>.</p></section>
         </article>
 
         <div className="frm-sign">

@@ -13,10 +13,10 @@ const OPTIONS = [
     alt: "In-person fitting at the Bimz Hair studio",
     icon: Store01Icon,
     eyebrow: "In person",
-    title: "Frisco Studio",
-    body: "A private, hands-on fitting in our Frisco, Texas studio — with time to try, adjust and get it right.",
+    title: "Frisco & Oakville Studios",
+    body: "A private, hands-on fitting in Frisco, Texas or Oakville, Ontario — with time to try, adjust and get it right.",
     go: "Book in person",
-    href: "/booking?type=studio",
+    href: "/booking",
   },
   {
     img: "/images/consult-virtual.jpg",

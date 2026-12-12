@@ -92,7 +92,7 @@ export default function MedicalShop({ products }: { products: CatalogProduct[] }
       <div className="mx-shop-head">
         <div>
           <h2>Comfort-first pieces, chosen with you.</h2>
-          <p>Fitted to you in the Frisco studio or on a private video call.</p>
+          <p>Fitted to you in the Frisco or Oakville studio, or on a private video call.</p>
         </div>
         <Link className="mx-shop-link" href="/booking?medical=1">
           Not sure which? Book a private fitting

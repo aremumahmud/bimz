@@ -148,7 +148,7 @@ export default function CartView() {
                   <span className="v5-bag-trust-ic"><HugeiconsIcon icon={Calendar03Icon} size={18} strokeWidth={1.6} /></span>
                   <span>
                     <b>Free consultation</b>
-                    <small>In Frisco or by video</small>
+                    <small>In Frisco, Oakville or by video</small>
                   </span>
                 </Link>
               </li>

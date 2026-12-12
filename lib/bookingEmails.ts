@@ -31,7 +31,7 @@ export type BookingEmail = {
 
 export async function sendBookingEmails(b: BookingEmail): Promise<void> {
   const first = esc((b.name || "").trim().split(" ")[0] || "there");
-  const where = /virtual|online|video/i.test(b.appointmentType || "") ? "Video call (we'll send the link)" : "16458 Ryder Rock, Frisco, Texas 75033";
+  const where = /virtual|online|video/i.test(b.appointmentType || "") ? "Video call (we'll send the link)" : "Our Frisco, Texas studio (we'll send the exact address before your visit)";
   const moved = b.kind === "moved";
   const ac = b.aftercare ?? null;
   const what = ac ? "aftercare visit" : "consultation";

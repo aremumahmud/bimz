@@ -16,7 +16,7 @@ export default function MedicalIntro() {
             <h1>{titleCase("Beautiful hair, and someone in your corner.")}</h1>
             <p>
               Comfort-first pieces photographed on mannequins — colour, texture and length exactly as
-              the piece is. Every one can be fitted privately in the Frisco studio or on a video call.
+              the piece is. Every one can be fitted privately in the Frisco or Oakville studio, or on a video call.
             </p>
           </div>
           <Link className="mx-consult-cta" href="/booking?medical=1">

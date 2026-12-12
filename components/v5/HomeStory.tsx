@@ -50,7 +50,7 @@ export function Ticker() {
 const PROMISES = [
   { icon: FavouriteIcon, t: "Every texture, matched", b: "Straight, wave, curl and coil in 100% human hair, matched to how your own hair moves." },
   { icon: Layers01Icon, t: "Every base, comfort-first", b: "Lace fronts, full lace, mono tops and sensitive-scalp caps — chosen for how it feels, then how it looks." },
-  { icon: UserIcon, t: "Every woman, guided", b: "A real person with you from the first question to the final cut — in Frisco or by video, anywhere." },
+  { icon: UserIcon, t: "Every woman, guided", b: "A real person with you from the first question to the final cut — in Frisco, Oakville or by video, anywhere." },
 ];
 
 export function PromiseChapter() {

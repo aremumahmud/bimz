@@ -32,7 +32,7 @@ const COLLECTIONS = [
 const PRIMARY = [
   { label: "Find My Hair", sub: "The one-minute guide", href: "/guide" },
   { label: "Custom Wig", sub: "Design yours, request an estimate", href: "/builder" },
-  { label: "Book a Consultation", sub: "Frisco studio or virtual", href: "/consult" },
+  { label: "Book a Consultation", sub: "Frisco, Oakville or virtual", href: "/consult" },
 ];
 
 const SECONDARY = [

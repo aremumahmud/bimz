@@ -140,7 +140,7 @@ export default function Masthead({ wide = false }: { wide?: boolean }) {
             <span className="v5pulse" />
             Now booking private consultations
           </span>
-          <span>Free virtual fittings · 100% human hair · Frisco, Texas</span>
+          <span>Free virtual fittings · 100% human hair · Frisco, TX & Oakville, ON</span>
         </div>
       </div>
 

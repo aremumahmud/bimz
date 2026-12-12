@@ -3,14 +3,9 @@ import { getProduct, getProductsByCategory, type CatalogProduct } from "@/lib/ca
 import { deriveAttrs } from "@/lib/shopSearch";
 import ProductView from "./ProductView";
 
-export const revalidate = 300;
-
-// Render product pages on-demand (ISR) rather than pre-rendering all ~120 at
-// build time — each is cached for `revalidate` seconds after first visit.
-export const dynamicParams = true;
-export async function generateStaticParams() {
-  return [];
-}
+// Live Shopify data on every load, so price/photo edits show at once and Draft
+// or unpublished products 404 straight away (see lib/shopify/client.ts).
+export const dynamic = "force-dynamic";
 
 /** Up to four pieces from the same category, ranked by shared attributes
  *  (type, length, texture, colour, lace) and closeness in length. */

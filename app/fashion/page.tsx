@@ -4,7 +4,7 @@ import { BuilderBand, StyleConsult } from "@/components/v5/FashionStory";
 import { Footer } from "@/components/v5/HomeClose";
 import { getProductsByCategory } from "@/lib/catalog";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic"; // live Shopify data on every load (see lib/shopify/client.ts)
 
 /* Fashion shop — canvas "Shop" design (v5): masthead + title band, search &
    filter bar, product grid, custom builder band, style consultation card.

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAllProducts } from "@/lib/catalog";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+export const dynamic = "force-dynamic"; // live Shopify data on every load (see lib/shopify/client.ts)
 
 // Lightweight product index for client components (search overlay, etc.)
 // that can't import the server-only catalog module directly.

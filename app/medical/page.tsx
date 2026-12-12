@@ -12,7 +12,7 @@ import { Footer } from "@/components/v5/HomeClose";
 import { getProductsByCategory } from "@/lib/catalog";
 import { deriveAttrs } from "@/lib/shopSearch";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic"; // live Shopify data on every load (see lib/shopify/client.ts)
 
 /* Medical shop — canvas "Shop" design (v5): masthead + title band, search &
    filter bar, product grid, then the medical guidance sections, closing with

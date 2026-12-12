@@ -7,6 +7,8 @@ import Insider from "@/components/v5/Insider";
 import ConsultChoice from "@/components/v5/ConsultChoice";
 import ReviewsSection from "@/components/home/ReviewsSection";
 
+export const dynamic = "force-dynamic"; // shows live Shopify products
+
 /* Home page (v5). Order per the launch checklist: hero → Explore the
    Collections → one slim trust line → Featured Wigs → Not sure where to start
    → short fitting teaser (full journey on /consult) → … The cap comparison now

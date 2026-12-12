@@ -6,7 +6,7 @@ import { Footer } from "@/components/v5/HomeClose";
 import { getAllProducts, type CatalogProduct } from "@/lib/catalog";
 import { deriveAttrs } from "@/lib/shopSearch";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic"; // live Shopify data on every load (see lib/shopify/client.ts)
 export const metadata = { title: "Shop all collections — Bimz Hair" };
 
 /* Collections overview — where "Shop Hair", "Shop wigs & toppers", "All wigs"

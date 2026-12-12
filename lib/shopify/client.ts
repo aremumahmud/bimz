@@ -19,7 +19,10 @@ export const SHOPIFY_TAG = "shopify-catalog";
 export type ShopifyFetchOptions = {
   query: string;
   variables?: Record<string, unknown>;
-  /** ISR revalidate window in seconds (default 300). Pass 0 to disable caching. */
+  /** Cache window in seconds. Default 0 = always live (no-store): staging preview
+   *  versions can't refresh a stale cache entry (the background refresh goes to the
+   *  production deployment via WORKER_SELF_REFERENCE), so cached catalogue data
+   *  went stale and Draft items lingered. Only pass >0 for data that may lag. */
   revalidate?: number;
   /** End customer's IP for server-side calls (cart/checkout). Without it every
    *  request looks like it comes from our one server IP and Shopify's bot
@@ -35,7 +38,7 @@ type GqlError = { message: string; extensions?: { code?: string } };
 const isThrottle = (status: number, errors?: GqlError[]) =>
   status === 429 || status === 430 || Boolean(errors?.some((e) => e.extensions?.code === "THROTTLED" || /throttl/i.test(e.message)));
 
-export async function shopifyFetch<T>({ query, variables, revalidate = 300, buyerIp }: ShopifyFetchOptions): Promise<T> {
+export async function shopifyFetch<T>({ query, variables, revalidate = 0, buyerIp }: ShopifyFetchOptions): Promise<T> {
   if (!DOMAIN || !TOKEN) {
     throw new Error("Shopify is not configured — set SHOPIFY_STORE_DOMAIN and SHOPIFY_STOREFRONT_API_TOKEN.");
   }

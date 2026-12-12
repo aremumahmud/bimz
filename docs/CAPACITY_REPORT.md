@@ -62,6 +62,23 @@ The two most likely causes, both cheap to fix:
   - So the cache is filled at deploy instead of on first visit, set the Workers Builds commands to `npx opennextjs-cloudflare deploy` (production branch) and `npx opennextjs-cloudflare upload` (other branches). Plain `wrangler deploy` or `wrangler versions upload` still works; the cache then fills on first visit.
   - Re-test staging once it's built.
 
+## Update, 12 Dec: shop pages read Shopify live again (commit fd2fa92)
+
+**What went wrong.** The page cache caused stale data on staging: old prices and photos, and Draft products that still showed.
+
+- OpenNext refreshes a stale entry in the background through the `WORKER_SELF_REFERENCE` service binding.
+- That binding always reaches the **production deployment** of the `bimz` Worker, never a preview version such as staging.
+- So staging's cached copies were never refreshed.
+
+**What changed.**
+- These pages are now `force-dynamic`: home, `/shop`, `/fashion`, `/medical`, `/toppers`, `/accessories`, `/product/[slug]`, `/guide` and `/api/products` (search).
+- `shopifyFetch` now defaults to `no-store`.
+- Guides, resources, FAQ and other content pages stay cached.
+
+**Cost.** Shop pages use CPU on every visit again, which makes Workers Paid (step 1) more important.
+
+**Possible follow-up for production only.** Once on the live domain, catalogue pages could be cached again, using a Durable Object queue plus a Shopify `products/update` webhook that calls `revalidateTag`. Durable Objects turn off preview URLs, so staging would need its own Worker.
+
 ## How to scale (in order)
 
 1. **Check the Workers plan and move to Workers Paid ($5/month) if it's on Free.** *(5 minutes. Fixes most of it.)*

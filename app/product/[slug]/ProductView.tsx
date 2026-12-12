@@ -50,14 +50,19 @@ function defaultSelection(product: CatalogProduct): Record<string, string> {
 
 export default function ProductView({ product, related = [] }: { product: CatalogProduct; related?: CatalogProduct[] }) {
   const hasImages = product.images.length > 0;
-  // Gallery = photos, then any Shopify videos (playable in the big frame).
-  const slides = [
-    ...product.images.map((src) => ({ kind: "image" as const, key: src, src })),
-    ...(product.videos ?? []).map((v) => ({ kind: "video" as const, key: v.id, video: v })),
-  ];
+  // Gallery in Shopify's own order (photos and videos mixed); older data without
+  // media falls back to photos, then videos.
+  const slides = product.gallery?.length
+    ? product.gallery.map((g) => (g.kind === "image" ? { kind: "image" as const, key: g.src, src: g.src } : { kind: "video" as const, key: g.video.id, video: g.video }))
+    : [
+        ...product.images.map((src) => ({ kind: "image" as const, key: src, src })),
+        ...(product.videos ?? []).map((v) => ({ kind: "video" as const, key: v.id, video: v })),
+      ];
+  const firstVideoIdx = slides.findIndex((x) => x.kind === "video");
   const [bigIdx, setBigIdx] = useState(0);
   const big = slides[bigIdx] ?? slides[0];
-  const photoCount = product.images.length;
+  const photoCount = slides.filter((x) => x.kind === "image").length;
+  const photoNo = (i: number) => slides.slice(0, i + 1).filter((x) => x.kind === "image").length;
   const options = product.options ?? [];
   const variants = product.variants ?? [];
   const [chosen, setChosen] = useState<Record<string, string>>(() => defaultSelection(product));
@@ -134,6 +139,8 @@ export default function ProductView({ product, related = [] }: { product: Catalo
                 className="v5-pd-video"
                 controls
                 playsInline
+                autoPlay
+                muted
                 preload="metadata"
                 poster={big.video.poster}
                 aria-label={big.video.alt || `${product.name} — video`}
@@ -142,13 +149,18 @@ export default function ProductView({ product, related = [] }: { product: Catalo
               </video>
             ) : big ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={big.src} alt={`${product.name} — photo ${bigIdx + 1} of ${photoCount}`} />
+              <img src={big.src} alt={`${product.name} — photo ${photoNo(bigIdx)} of ${photoCount}`} />
             ) : (
               <div className="v5-pd-ph">
                 <HugeiconsIcon icon={Camera01Icon} size={34} strokeWidth={1.3} />
                 <em>Photography coming soon</em>
               </div>
             )}
+            {firstVideoIdx >= 0 && big?.kind !== "video" ? (
+              <button type="button" className="v5-pd-watch" onClick={() => setBigIdx(firstVideoIdx)}>
+                <HugeiconsIcon icon={PlayIcon} size={16} strokeWidth={2} /> Watch video
+              </button>
+            ) : null}
             <span className="v5-card-tags">
               {isMedical ? <span className="v5-tag v5-tag-accent">Medical</span> : null}
               {attrs.length[0] && attrs.kind !== "Accessories" ? <span className="v5-tag v5-tag-paper">{attrs.length[0]}</span> : null}
@@ -164,7 +176,7 @@ export default function ProductView({ product, related = [] }: { product: Catalo
                     <span aria-hidden="true"><HugeiconsIcon icon={PlayIcon} size={18} strokeWidth={2} /></span>
                   </button>
                 ) : (
-                  <button type="button" key={sl.key} aria-pressed={i === bigIdx} onClick={() => setBigIdx(i)} aria-label={`Show photo ${i + 1} of ${photoCount}`}>
+                  <button type="button" key={sl.key} aria-pressed={i === bigIdx} onClick={() => setBigIdx(i)} aria-label={`Show photo ${photoNo(i)} of ${photoCount}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={sl.src} alt="" />
                   </button>

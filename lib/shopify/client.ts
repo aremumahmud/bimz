@@ -51,7 +51,9 @@ export async function shopifyFetch<T>({ query, variables, revalidate = 0, buyerI
   // Retry throttled requests with backoff (0.5s, 1.2s, 2.5s) before giving up.
   const delays = [500, 1200, 2500];
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`https://${DOMAIN}/api/${VERSION}/graphql.json`, {
+    let res: Response;
+    try {
+      res = await fetch(`https://${DOMAIN}/api/${VERSION}/graphql.json`, {
       method: "POST",
       headers,
       body: JSON.stringify({ query, variables }),
@@ -60,7 +62,12 @@ export async function shopifyFetch<T>({ query, variables, revalidate = 0, buyerI
       // Tags only apply to cached fetches; a no-store fetch is already always fresh.
       next: revalidate > 0 ? { revalidate, tags: [SHOPIFY_TAG] } : undefined,
       cache: revalidate > 0 ? undefined : "no-store",
-    });
+      });
+    } catch (e) {
+      // Network blip (DNS, reset connection): retry like a throttle, then give up.
+      if (attempt < delays.length) { await sleep(delays[attempt]); continue; }
+      throw e;
+    }
 
     if (!res.ok) {
       if (isThrottle(res.status) && attempt < delays.length) {

@@ -34,16 +34,23 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
 
   const images = p.images.edges.map((e) => e.node.url);
   // Shopify-hosted videos: MP4 first (plays everywhere), then HLS for Safari, best quality first.
-  const videos: ProductVideo[] = (p.media?.nodes ?? [])
-    .filter((m) => m.mediaContentType === "VIDEO" && m.sources?.length)
-    .map((m) => ({
+  const toVideo = (m: NonNullable<ShopifyProduct["media"]>["nodes"][number]): ProductVideo => ({
       id: m.id ?? m.sources![0].url,
       alt: m.alt || undefined,
       poster: m.previewImage?.url,
       sources: [...m.sources!]
         .sort((a, b) => (a.mimeType === "video/mp4" ? 0 : 1) - (b.mimeType === "video/mp4" ? 0 : 1) || (b.height ?? 0) - (a.height ?? 0))
         .map((x) => ({ url: x.url, type: x.mimeType === "application/x-mpegURL" ? "application/vnd.apple.mpegurl" : x.mimeType })),
-    }));
+  });
+  const mediaNodes = p.media?.nodes ?? [];
+  const videos: ProductVideo[] = mediaNodes.filter((m) => m.mediaContentType === "VIDEO" && m.sources?.length).map(toVideo);
+  // The gallery exactly as arranged in Shopify (photos and videos interleaved).
+  type Slide = NonNullable<CatalogProduct["gallery"]>[number];
+  const gallery: Slide[] = mediaNodes.flatMap((m): Slide[] =>
+    m.mediaContentType === "IMAGE" && m.image?.url ? [{ kind: "image", src: m.image.url }]
+    : m.mediaContentType === "VIDEO" && m.sources?.length ? [{ kind: "video", video: toVideo(m) }]
+    : [],
+  );
   const price = Number(p.priceRange.minVariantPrice.amount);
   // Presentment currency from the Storefront response (USD under @inContext US),
   // falling back to USD to match the configured market rather than the CAD base.
@@ -62,6 +69,7 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
     meta: [mf(p.colourMf), mf(p.textureMf)].filter(Boolean).join(" · ") || undefined,
     images: images.length ? images : p.featuredImage ? [p.featuredImage.url] : [],
     videos: videos.length ? videos : undefined,
+    gallery: gallery.length ? gallery : undefined,
     tags: p.tags,
     productType: p.productType || undefined,
     options,

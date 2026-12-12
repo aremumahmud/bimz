@@ -4712,6 +4712,11 @@ header.nav .logo{padding-inline:8px}
 .v5-pd-thumbs button:hover{opacity:1}
 .v5-pd-thumbs button:focus-visible{outline:2px solid var(--v5-accent-ink);outline-offset:2px}
 .v5-pd-big .v5-pd-video{width:100%;height:100%;object-fit:contain;background:#1B0E17;display:block}
+.v5-pd-watch{position:absolute;left:16px;bottom:16px;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:999px;background:rgba(27,14,23,.78);color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;backdrop-filter:blur(6px)}
+.v5-pd-watch:hover{background:#1B0E17}
+.v5-pd-watch:focus-visible{outline:2px solid var(--v5-accent);outline-offset:2px}
+/* Keep the thumbnails on screen under the main frame on laptop-height windows. */
+@media (min-width:900px){.v5-pd-big{max-height:max(420px,calc(100vh - 320px))}}
 .v5-pd-thumb-video{position:relative}
 .v5-pd-thumb-video img{width:100%;height:100%;object-fit:cover}
 .v5-pd-thumb-video>span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(27,14,23,.35)}

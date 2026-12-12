@@ -59,11 +59,12 @@ export const PRODUCT_BY_HANDLE_QUERY = /* GraphQL */ `
   query ProductByHandle($handle: String!) ${IN_CONTEXT} {
     product(handle: $handle) {
       ...ProductCard
-      # Videos for the product gallery (product page only; lists stay light).
+      # Photos + videos in the merchant's gallery order (product page only; lists stay light).
       media(first: 20) {
         nodes {
           mediaContentType
           ... on Video { id alt sources { url mimeType height } previewImage { url } }
+          ... on MediaImage { id image { url altText } }
         }
       }
     }
@@ -94,6 +95,7 @@ export type ShopifyMedia = {
   alt?: string | null;
   sources?: { url: string; mimeType: string; height?: number }[];
   previewImage?: { url: string } | null;
+  image?: { url: string; altText: string | null } | null;
 };
 
 export type ShopifyVariant = {

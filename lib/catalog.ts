@@ -42,6 +42,8 @@ export type CatalogProduct = {
   images: string[];
   /** Shopify-hosted product videos (product page only), shown after the photos. */
   videos?: ProductVideo[];
+  /** True when the only "photo" is a video's thumbnail (video-only listing). */
+  coverIsVideo?: boolean;
   /** Product page gallery in Shopify's media order: photo URLs and videos mixed. */
   gallery?: ({ kind: "image"; src: string } | { kind: "video"; video: ProductVideo })[];
   /** Raw Shopify tags + product type — used by the shop search/filter engine. */

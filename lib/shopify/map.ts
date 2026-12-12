@@ -51,6 +51,7 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
     : m.mediaContentType === "VIDEO" && m.sources?.length ? [{ kind: "video", video: toVideo(m) }]
     : [],
   );
+  const videoCover = p.coverMedia?.nodes.find((m) => m.mediaContentType === "VIDEO")?.previewImage?.url;
   const price = Number(p.priceRange.minVariantPrice.amount);
   // Presentment currency from the Storefront response (USD under @inContext US),
   // falling back to USD to match the configured market rather than the CAD base.
@@ -67,7 +68,9 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
     availableForSale: p.availableForSale,
     length: mf(p.lengthMf) || lengthLabel(p),
     meta: [mf(p.colourMf), mf(p.textureMf)].filter(Boolean).join(" · ") || undefined,
-    images: images.length ? images : p.featuredImage ? [p.featuredImage.url] : [],
+    // Photos first; a video-only listing uses its video's thumbnail as the cover.
+    images: images.length ? images : p.featuredImage ? [p.featuredImage.url] : videoCover ? [videoCover] : [],
+    coverIsVideo: !images.length && !p.featuredImage && Boolean(videoCover),
     videos: videos.length ? videos : undefined,
     gallery: gallery.length ? gallery : undefined,
     tags: p.tags,

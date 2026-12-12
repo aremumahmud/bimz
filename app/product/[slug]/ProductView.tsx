@@ -59,7 +59,10 @@ export default function ProductView({ product, related = [] }: { product: Catalo
         ...(product.videos ?? []).map((v) => ({ kind: "video" as const, key: v.id, video: v })),
       ];
   const firstVideoIdx = slides.findIndex((x) => x.kind === "video");
-  const [bigIdx, setBigIdx] = useState(0);
+  const [bigIdx, setBigIdxRaw] = useState(0);
+  // Autoplay (muted) only once the shopper asks for a video, not on page load.
+  const [picked, setPicked] = useState(false);
+  const setBigIdx = (i: number) => { setPicked(true); setBigIdxRaw(i); };
   const big = slides[bigIdx] ?? slides[0];
   const photoCount = slides.filter((x) => x.kind === "image").length;
   const photoNo = (i: number) => slides.slice(0, i + 1).filter((x) => x.kind === "image").length;
@@ -139,8 +142,8 @@ export default function ProductView({ product, related = [] }: { product: Catalo
                 className="v5-pd-video"
                 controls
                 playsInline
-                autoPlay
-                muted
+                autoPlay={picked}
+                muted={picked}
                 preload="metadata"
                 poster={big.video.poster}
                 aria-label={big.video.alt || `${product.name} — video`}

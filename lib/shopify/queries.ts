@@ -21,6 +21,8 @@ export const PRODUCT_FRAGMENT = /* GraphQL */ `
     }
     featuredImage { url altText width height }
     images(first: 8) { edges { node { url altText width height } } }
+    # Cover fallback for video-only listings: the first media item's thumbnail.
+    coverMedia: media(first: 1) { nodes { mediaContentType previewImage { url } } }
     options { name values }
     variants(first: 40) {
       edges {
@@ -120,6 +122,7 @@ export type ShopifyProduct = {
   images: { edges: { node: ShopifyImage }[] };
   options: { name: string; values: string[] }[];
   variants: { edges: { node: ShopifyVariant }[] };
+  coverMedia?: { nodes: { mediaContentType: string; previewImage?: { url: string } | null }[] };
   /** Only on PRODUCT_BY_HANDLE_QUERY. Non-video media come back as bare { mediaContentType }. */
   media?: { nodes: ShopifyMedia[] };
   matchMf?: { value: string } | null;

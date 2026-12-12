@@ -86,7 +86,7 @@ export async function movePipelineCard(staff: { id: string; email?: string | nul
     if (b.notify && b.status === "confirmed") {
       const t = makeManageToken();
       nextDetails = { ...details, manageTokenHashes: [...(details.manageTokenHashes ?? []), t.hash].slice(-5) };
-      manageLink = manageUrl(site, { bookingId: bk.id, token: t.token, appointmentType: bk.appointment_type, when: bk.appointment_when });
+      manageLink = manageUrl(site, { bookingId: bk.id, token: t.token, appointmentType: bk.appointment_type, when: bk.appointment_when, studio: (details as { studio?: string }).studio ?? null });
     }
     const { error } = await db.from("bookings").update({ status: b.status, details: nextDetails }).eq("id", bk.id);
     if (error) return NextResponse.json({ error: "Couldn't save." }, { status: 500 });
@@ -94,7 +94,7 @@ export async function movePipelineCard(staff: { id: string; email?: string | nul
     emailTo = details.email ?? null;
     ref = { bookingId: bk.id, status: b.status };
     if (b.notify && col.email && emailTo) {
-      msg = bookingStatusEmail(b.status, { name: details.fullName || "", email: emailTo, when: bk.appointment_when, type: bk.appointment_type, aftercare: isAftercare, manageLink, site });
+      msg = bookingStatusEmail(b.status, { name: details.fullName || "", email: emailTo, when: bk.appointment_when, type: bk.appointment_type, where: (details as { where?: string }).where ?? null, aftercare: isAftercare, manageLink, site });
     }
   }
 

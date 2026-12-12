@@ -24,11 +24,13 @@ export function manageTokenMatches(token: string | undefined | null, storedHash:
 }
 
 /** /booking in change mode, carrying the private token. */
-export function manageUrl(base: string, o: { bookingId: string; token: string; appointmentType?: string | null; when?: string | null }): string {
+export function manageUrl(base: string, o: { bookingId: string; token: string; appointmentType?: string | null; when?: string | null; studio?: string | null }): string {
+  const virtual = o.studio === "virtual" || /virtual|online|video/i.test(o.appointmentType || "");
   const q = new URLSearchParams({
     change: o.bookingId,
     token: o.token,
-    type: /virtual|online|video/i.test(o.appointmentType || "") ? "virtual" : "studio",
+    // "virtual", the studio's id, or "studio" (= the main studio) for older bookings.
+    type: virtual ? "virtual" : o.studio || "studio",
   });
   if (o.when) q.set("was", o.when);
   return `${base}/booking?${q.toString()}`;

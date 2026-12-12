@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { calendarStudio } from "@/lib/studios";
 
 // Consultation availability engine. All stored hours are shop-local (minutes from
 // midnight in the configured timezone); this module converts them to exact UTC
@@ -14,6 +15,8 @@ export type Day = { date: string; weekday: number; label: string; slots: Slot[] 
 
 const DEFAULTS: Settings = { timezone: "America/Chicago", slotMinutes: 60, leadHours: 24, maxAdvanceDays: 60 };
 
+/** Booking rules. Slot length, notice and horizon are shared by all studios; the
+ *  timezone is the studio's own (the primary studio's lives in booking_settings). */
 export async function getSettings(): Promise<Settings> {
   const db = createAdminClient();
   const { data } = await db.from("booking_settings").select("timezone, slot_minutes, lead_hours, max_advance_days").eq("id", 1).maybeSingle();
@@ -65,15 +68,18 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Available consultation slots grouped by shop-local day. `includeEmpty` returns
  *  open days with no remaining slots too (used by the admin preview). */
-export async function getAvailableDays(opts: { includeEmpty?: boolean } = {}): Promise<{ timezone: string; slotMinutes: number; days: Day[] }> {
+export async function getAvailableDays(opts: { includeEmpty?: boolean; studioId?: string | null } = {}): Promise<{ timezone: string; slotMinutes: number; studioId: string; days: Day[] }> {
   const db = createAdminClient();
-  const settings = await getSettings();
-  const tz = settings.timezone;
+  const [settings, { studio, migrated }] = await Promise.all([getSettings(), calendarStudio(opts.studioId)]);
+  // The primary studio (and virtual calls) use the original tables; other studios their own.
+  const primary = studio.isPrimary || !migrated;
+  const tz = primary ? settings.timezone : studio.timezone;
 
-  const [{ data: wins }, { data: blk }] = await Promise.all([
-    db.from("availability_windows").select("id, weekday, start_min, end_min"),
-    db.from("availability_blackouts").select("day"),
-  ]);
+  const [{ data: wins }, { data: blk }] = await Promise.all(
+    primary
+      ? [db.from("availability_windows").select("id, weekday, start_min, end_min"), db.from("availability_blackouts").select("day")]
+      : [db.from("studio_windows").select("id, weekday, start_min, end_min").eq("studio_id", studio.id), db.from("studio_blackouts").select("day").eq("studio_id", studio.id)],
+  );
   const windows = (wins ?? []) as Window[];
   const blackouts = new Set((blk ?? []).map((b) => b.day as string)); // 'YYYY-MM-DD'
 
@@ -82,12 +88,16 @@ export async function getAvailableDays(opts: { includeEmpty?: boolean } = {}): P
 
   // Booked slots in the horizon (exclude cancelled). Compared as exact ISO instants.
   const horizonEnd = now + (settings.maxAdvanceDays + 2) * 86400_000;
-  const { data: booked } = await db
+  let bq = db
     .from("bookings")
     .select("slot_start, status")
     .gte("slot_start", new Date(now - 3600_000).toISOString())
     .lte("slot_start", new Date(horizonEnd).toISOString())
     .neq("status", "cancelled");
+  // Only this calendar's bookings (rows without a studio belong to the primary one).
+  if (migrated) bq = primary ? bq.or(`studio_id.is.null,studio_id.eq.${studio.id}`) : bq.eq("studio_id", studio.id);
+  const { data: booked, error: bookedErr } = await bq;
+  if (bookedErr) throw new Error(`Could not read bookings: ${bookedErr.message}`);
   const taken = new Set((booked ?? []).filter((b) => b.slot_start).map((b) => new Date(b.slot_start as string).getTime()));
 
   const byWeekday = new Map<number, Window[]>();
@@ -120,15 +130,15 @@ export async function getAvailableDays(opts: { includeEmpty?: boolean } = {}): P
     days.push({ date: dateStr, weekday: lp.weekday, label: fmtDayLabel(dayAnchor, tz), slots });
   }
 
-  return { timezone: tz, slotMinutes: settings.slotMinutes, days };
+  return { timezone: tz, slotMinutes: settings.slotMinutes, studioId: studio.id, days };
 }
 
 /** Validate that a proposed ISO slot is genuinely offered (defends the booking
  *  write against a stale or hand-crafted slot that the picker would never show). */
-export async function isSlotOffered(iso: string): Promise<boolean> {
+export async function isSlotOffered(iso: string, studioId?: string | null): Promise<boolean> {
   const t = new Date(iso).getTime();
   if (!Number.isFinite(t)) return false;
-  const { days } = await getAvailableDays();
+  const { days } = await getAvailableDays({ studioId });
   const target = new Date(t).toISOString();
   return days.some((d) => d.slots.some((s) => s.iso === target));
 }

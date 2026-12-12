@@ -21,20 +21,19 @@ import { readBuild, readBuildCode, summaryLine } from "@/lib/wigBuilder";
 import { useClient } from "@/context/ClientContext";
 import { useAuth } from "@/context/AuthContext";
 import ShopHero from "@/components/shop/ShopHero";
+import { FALLBACK_STUDIOS, telHref, type Studio } from "@/lib/studioTypes";
 import Insider from "@/components/v5/Insider";
 import { Footer } from "@/components/v5/HomeClose";
 
-const TYPES = [
-  { id: "studio", icon: Store01Icon, label: "Frisco Studio", sub: "A private, hands-on fitting in Frisco, Texas" },
-  // Ontario studio hidden for now.
-  // { id: "ontario", icon: Store01Icon, label: "Ontario Studio", sub: "A private, in-person fitting in Ontario, Canada" },
-  { id: "virtual", icon: ComputerVideoCallIcon, label: "Virtual", sub: "A video call from wherever you are" },
-] as const;
+// Studios come from Admin → Availability (/api/studios); the built-in list shows
+// until that loads. A "type" is "virtual" or a studio id.
+const VIRTUAL = { id: "virtual", label: "Virtual", sub: "A video call from wherever you are" } as const;
+type PublicStudio = Pick<Studio, "id" | "name" | "place" | "blurb" | "phone" | "booking" | "isPrimary">;
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-type TypeId = (typeof TYPES)[number]["id"];
+type TypeId = string;
 
 type AvailDay = { date: string; weekday: number; label: string; slots: { iso: string; label: string }[] };
 type Avail = { timezone: string; slotMinutes: number; days: AvailDay[] };
@@ -73,7 +72,22 @@ export default function BookingView() {
     const b = readBuild();
     if (b) setCustomBuild({ summary: summaryLine(b) });
   }, [isCustom]);
-  const initialType = (params.get("type") as TypeId) || null;
+  const [studios, setStudios] = useState<PublicStudio[]>(FALLBACK_STUDIOS);
+  const [studiosLoaded, setStudiosLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/studios")
+      .then((r) => r.json())
+      .then((d) => { if (active && Array.isArray(d.studios) && d.studios.length) setStudios(d.studios); })
+      .catch(() => {})
+      .finally(() => { if (active) setStudiosLoaded(true); });
+    return () => { active = false; };
+  }, []);
+  const onlineStudios = studios.filter((x) => x.booking === "online");
+  const phoneStudios = studios.filter((x) => x.booking === "phone" && x.phone);
+  // ?type=virtual | <studio id> | studio (= the main studio, older links)
+  const typeParam = params.get("type");
+  const initialType: TypeId | null = typeParam === "studio" ? (FALLBACK_STUDIOS.find((x) => x.isPrimary)?.id ?? null) : typeParam || null;
   // Reschedule: /booking?change=<bookingId>&was=<old time>&type=… (from My Bimz → "Change").
   const changeId = params.get("change");
   const changeWas = params.get("was");
@@ -96,19 +110,30 @@ export default function BookingView() {
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  // Real availability — already filtered for lead time, blackouts and taken slots.
+  // Real availability for the chosen studio (video calls use the main studio's
+  // calendar) — already filtered for lead time, blackouts and taken slots.
+  const calendar = type && type !== "virtual" ? type : null;
   useEffect(() => {
     let active = true;
-    fetch("/api/availability")
+    setLoadingAvail(true);
+    setDayIdx(null);
+    setSlotIso(null);
+    fetch(calendar ? `/api/availability?studio=${encodeURIComponent(calendar)}` : "/api/availability")
       .then((r) => r.json())
       .then((d) => { if (active) setAvail(d && Array.isArray(d.days) ? d : { timezone: "", slotMinutes: 60, days: [] }); })
       .catch(() => { if (active) setAvail({ timezone: "", slotMinutes: 60, days: [] }); })
       .finally(() => { if (active) setLoadingAvail(false); });
     return () => { active = false; };
-  }, []);
+  }, [calendar]);
 
   const chosenDay = dayIdx != null && avail ? avail.days[dayIdx] : null;
-  const baseTypeLabel = TYPES.find((t) => t.id === type)?.label;
+  const chosenStudio = type && type !== "virtual" ? studios.find((x) => x.id === type) ?? null : null;
+  // A link to a studio that doesn't take online bookings (any more): back to the chooser.
+  useEffect(() => {
+    if (!studiosLoaded) return;
+    if (type && type !== "virtual" && !studios.some((x) => x.id === type && x.booking === "online")) { setType(null); setStep(1); }
+  }, [type, studios, studiosLoaded]);
+  const baseTypeLabel = type === "virtual" ? VIRTUAL.label : chosenStudio?.name;
   const typeLabel = baseTypeLabel && isAftercare ? `Aftercare visit · ${baseTypeLabel}` : baseTypeLabel;
   const dateLabel = chosenDay?.label ?? null;
   const time = slotIso && chosenDay ? (chosenDay.slots.find((s) => s.iso === slotIso)?.label ?? null) : null;
@@ -239,29 +264,36 @@ export default function BookingView() {
             {step === 1 ? (
               <div className="bkx-block">
                 <h2>How would you like to meet?</h2>
-                <p className="bkx-hint">Choose an in-person visit in Frisco or Oakville, or meet with us online.</p>
+                <p className="bkx-hint">
+                  Choose an in-person visit
+                  {[...onlineStudios, ...phoneStudios].length ? ` in ${[...onlineStudios, ...phoneStudios].map((x) => x.place.split(",")[0]).join(" or ")}` : ""}, or meet with us online.
+                </p>
                 <div className="bkx-types">
-                  {TYPES.map((t) => (
-                    <button
-                      type="button"
-                      key={t.id}
-                      className={`bkx-type${type === t.id ? " on" : ""}`}
-                      onClick={() => setType(t.id)}
-                    >
+                  {onlineStudios.map((st) => (
+                    <button type="button" key={st.id} className={`bkx-type${type === st.id ? " on" : ""}`} onClick={() => setType(st.id)}>
                       <span className="bkx-type-ic" aria-hidden="true">
-                        <HugeiconsIcon icon={t.icon} size={24} strokeWidth={1.6} />
+                        <HugeiconsIcon icon={Store01Icon} size={24} strokeWidth={1.6} />
                       </span>
-                      <b>{t.label}</b>
-                      <span>{t.sub}</span>
+                      <b>{st.name}</b>
+                      <span>{st.blurb || `A private, in-person fitting in ${st.place}`}</span>
                     </button>
                   ))}
-                  <a className="bkx-type" href="tel:+14373289860">
+                  <button type="button" className={`bkx-type${type === VIRTUAL.id ? " on" : ""}`} onClick={() => setType(VIRTUAL.id)}>
                     <span className="bkx-type-ic" aria-hidden="true">
-                      <HugeiconsIcon icon={Store01Icon} size={24} strokeWidth={1.6} />
+                      <HugeiconsIcon icon={ComputerVideoCallIcon} size={24} strokeWidth={1.6} />
                     </span>
-                    <b>Oakville, Ontario</b>
-                    <span>In person. Call +1 (437) 328-9860 to book.</span>
-                  </a>
+                    <b>{VIRTUAL.label}</b>
+                    <span>{VIRTUAL.sub}</span>
+                  </button>
+                  {phoneStudios.map((st) => (
+                    <a className="bkx-type" key={st.id} href={telHref(st.phone!)}>
+                      <span className="bkx-type-ic" aria-hidden="true">
+                        <HugeiconsIcon icon={Store01Icon} size={24} strokeWidth={1.6} />
+                      </span>
+                      <b>{st.place}</b>
+                      <span>In person. Call {st.phone} to book.</span>
+                    </a>
+                  ))}
                 </div>
               </div>
             ) : null}
@@ -353,6 +385,7 @@ export default function BookingView() {
                         appointmentType: typeLabel,
                         appointmentWhen,
                         slotStart: slotIso ?? undefined,
+                        studioId: type ?? undefined,
                         productHandle: product?.slug ?? null,
                         isCustom,
                         isMedical,
@@ -508,7 +541,7 @@ export default function BookingView() {
               <dt>
                 <HugeiconsIcon icon={Location01Icon} size={13} strokeWidth={1.7} /> Where
               </dt>
-              <dd>{type === "virtual" ? "Video call" : "Frisco, Texas"}</dd>
+              <dd>{type === "virtual" ? "Video call" : chosenStudio?.place ?? "—"}</dd>
             </dl>
             <p className="bkx-sum-note">{isAftercare ? "Fit adjustments are free. We'll confirm timing and anything else your piece needs before your visit." : "Free · about 45 minutes · no obligation to decide that day."}</p>
           </aside>

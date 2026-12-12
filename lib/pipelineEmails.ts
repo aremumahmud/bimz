@@ -1,6 +1,7 @@
 import "server-only";
 import { sendEmail, type SendResult } from "@/lib/email/resend";
 import { emailShell } from "@/lib/email/template";
+import { whereLine } from "@/lib/studioTypes";
 
 /* Client emails sent when staff move a pipeline card (only when they choose
    "Move & email"). Calm, short, and never include health details. */
@@ -11,12 +12,12 @@ const button = (href: string, label: string) =>
   `<p style="margin:20px 0 6px"><a href="${esc(href)}" style="display:inline-block;background:#1B0E17;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-family:Arial,sans-serif;font-size:14px;font-weight:bold">${esc(label)}</a></p>`;
 const foot = `<p style="font-size:13px;color:#9a93a3;margin-top:18px">Questions? Reply to this email or call +1 (832) 359-9658.</p>`;
 
-type BookingCtx = { name: string; email: string; when?: string | null; type?: string | null; aftercare: boolean; manageLink?: string | null; site: string };
+type BookingCtx = { name: string; email: string; when?: string | null; type?: string | null; where?: string | null; aftercare: boolean; manageLink?: string | null; site: string };
 
 export function bookingStatusEmail(status: string, c: BookingCtx): { subject: string; html: string } | null {
   const first = esc((c.name || "").trim().split(" ")[0] || "there");
   const what = c.aftercare ? "aftercare visit" : "consultation";
-  const where = /virtual|online|video/i.test(c.type || "") ? "By video (we'll send the link)" : "Our Frisco, Texas studio (we'll send the exact address before your visit)";
+  const where = c.where || whereLine({ virtual: /virtual|online|video/i.test(c.type || "") });
   const details = `<p style="margin:10px 0 0"><b>When:</b> ${esc(c.when || "To be confirmed")}<br/><b>Where:</b> ${esc(where)}</p>`;
   switch (status) {
     case "confirmed":

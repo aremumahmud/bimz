@@ -6,6 +6,8 @@ import { isSlotOffered } from "@/lib/availability";
 import { makeManageToken, manageTokenMatches, manageUrl } from "@/lib/bookingAccess";
 import { sendBookingEmails } from "@/lib/bookingEmails";
 import { siteUrl } from "@/lib/journey/notify";
+import { getStudios, primaryOf } from "@/lib/studios";
+import { whereLine } from "@/lib/studioTypes";
 
 export const runtime = "nodejs";
 
@@ -18,6 +20,8 @@ export async function POST(req: Request) {
     appointmentType?: string;
     appointmentWhen?: string;
     slotStart?: string;
+    /** "virtual" for a video call, or the id of a studio that takes online bookings. */
+    studioId?: string;
     productHandle?: string;
     isCustom?: boolean;
     isMedical?: boolean;
@@ -89,13 +93,25 @@ export async function POST(req: Request) {
   // Private "change your time" link for this booking (only its hash is stored).
   const manage = makeManageToken();
 
+  // Which calendar: a studio that takes online bookings, or (video calls / older
+  // clients that don't send one) the primary studio.
+  const { studios, migrated } = await getStudios();
+  const isVirtual = b.studioId === "virtual" || /virtual|online|video/i.test(b.appointmentType || "");
+  let studio = primaryOf(studios);
+  if (!isVirtual && b.studioId) {
+    const s = studios.find((x) => x.id === b.studioId);
+    if (!s || s.booking !== "online") return NextResponse.json({ error: "That studio isn't taking online bookings — please call to book." }, { status: 400 });
+    studio = s;
+  }
+  const where = whereLine({ virtual: isVirtual, place: studio.place });
+
   // Validate the chosen slot is genuinely one the availability engine offers (guards
   // against a stale slot booked after hours changed, or a hand-crafted time).
   let slotIso: string | null = null;
   if (b.slotStart) {
     const t = new Date(b.slotStart).getTime();
     if (!Number.isFinite(t)) return NextResponse.json({ error: "Invalid slot." }, { status: 400 });
-    if (!(await isSlotOffered(b.slotStart))) {
+    if (!(await isSlotOffered(b.slotStart, studio.id))) {
       return NextResponse.json({ error: "That time isn't available — please pick another slot." }, { status: 409 });
     }
     slotIso = new Date(t).toISOString();
@@ -121,12 +137,13 @@ export async function POST(req: Request) {
       appointment_type: b.appointmentType ?? null,
       appointment_when: b.appointmentWhen ?? null,
       slot_start: slotIso,
+      ...(migrated ? { studio_id: studio.id } : {}),
       product_handle: b.productHandle ?? null,
       is_custom: !!b.isCustom,
       is_medical: carriedMedical ?? !!b.isMedical,
       status: "requested",
       notes: details.note ?? null,
-      details: { fullName: details.fullName, email: details.email, mobile: details.mobile, note: details.note, buildShareCode: b.buildShareCode ?? null, rescheduledFrom: rescheduleOf, manageTokenHash: manage.hash, purpose: isAftercare ? "aftercare" : "consultation", aftercare },
+      details: { fullName: details.fullName, email: details.email, mobile: details.mobile, note: details.note, buildShareCode: b.buildShareCode ?? null, rescheduledFrom: rescheduleOf, manageTokenHash: manage.hash, purpose: isAftercare ? "aftercare" : "consultation", aftercare, where, studio: isVirtual ? "virtual" : studio.id },
     })
     .select("id")
     .maybeSingle();
@@ -156,12 +173,13 @@ export async function POST(req: Request) {
       phone: details.mobile ?? null,
       note: details.note ?? null,
       appointmentType: b.appointmentType ?? null,
+      where,
       when: b.appointmentWhen ?? null,
       previousWhen,
       isMedical: !!b.isMedical,
       isGuest: !userId,
       aftercare,
-      manageLink: manageUrl(siteUrl(), { bookingId: bk.id, token: manage.token, appointmentType: b.appointmentType, when: b.appointmentWhen }),
+      manageLink: manageUrl(siteUrl(), { bookingId: bk.id, token: manage.token, appointmentType: b.appointmentType, when: b.appointmentWhen, studio: isVirtual ? "virtual" : studio.id }),
     });
   } catch {
     /* emails are best-effort and logged; the booking is saved */

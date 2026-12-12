@@ -1,6 +1,7 @@
 import "server-only";
 import { sendEmail } from "@/lib/email/resend";
 import { emailShell } from "@/lib/email/template";
+import { whereLine } from "@/lib/studioTypes";
 
 /* Consultation emails: a confirmation to the client (with a private
    "change your time" link) and a notice to the Bimz inbox. Sent for new
@@ -20,6 +21,8 @@ export type BookingEmail = {
   phone?: string | null;
   note?: string | null;
   appointmentType?: string | null;
+  /** "Where" line, from the booked studio (lib/studioTypes whereLine). */
+  where?: string | null;
   when?: string | null;
   previousWhen?: string | null;
   isMedical?: boolean;
@@ -31,7 +34,7 @@ export type BookingEmail = {
 
 export async function sendBookingEmails(b: BookingEmail): Promise<void> {
   const first = esc((b.name || "").trim().split(" ")[0] || "there");
-  const where = /virtual|online|video/i.test(b.appointmentType || "") ? "Video call (we'll send the link)" : "Our Frisco, Texas studio (we'll send the exact address before your visit)";
+  const where = b.where || whereLine({ virtual: /virtual|online|video/i.test(b.appointmentType || "") });
   const moved = b.kind === "moved";
   const ac = b.aftercare ?? null;
   const what = ac ? "aftercare visit" : "consultation";

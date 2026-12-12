@@ -17,6 +17,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { CatalogProduct, ProductVariant } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import ProductVideo from "./ProductVideo";
 import { deriveAttrs } from "@/lib/shopSearch";
 import AddToCart from "@/components/cart/AddToCart";
 import SaveButton from "@/components/SaveButton";
@@ -137,19 +138,7 @@ export default function ProductView({ product, related = [] }: { product: Catalo
         <div className="v5-pd-gallery">
           <div className="v5-pd-big">
             {big?.kind === "video" ? (
-              <video
-                key={big.key}
-                className="v5-pd-video"
-                controls
-                playsInline
-                autoPlay={picked}
-                muted={picked}
-                preload="metadata"
-                poster={big.video.poster}
-                aria-label={big.video.alt || `${product.name} — video`}
-              >
-                {big.video.sources.map((s) => <source key={s.url} src={s.url} type={s.type} />)}
-              </video>
+              <ProductVideo key={big.key} video={big.video} label={big.video.alt || `${product.name} — video`} autoStart={picked} />
             ) : big ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={big.src} alt={`${product.name} — photo ${photoNo(bigIdx)} of ${photoCount}`} />

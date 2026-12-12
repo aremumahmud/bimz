@@ -22,6 +22,9 @@ import { subscriberStats, sendCampaign, importSubscribers } from "@/lib/newslett
 import { sendEmail } from "@/lib/email/resend";
 import { buildNewsletterHtml } from "@/lib/email/template";
 import { revokeAll } from "@/lib/mcp/auth";
+import { getStudios, primaryOf } from "@/lib/studios";
+import type { Studio } from "@/lib/studioTypes";
+import { getAvailableDays } from "@/lib/availability";
 
 /* Bimz admin tools for MCP clients (Claude, ChatGPT…). Every action reuses the
    same server functions as the admin pages, so rules and client emails match.
@@ -64,6 +67,28 @@ const fromRes = async (res: NextResponse, success: (d: Record<string, unknown>) 
   const r = await unwrap(res);
   return r.ok ? ok(success(r.data), r.data) : err(String(r.data.error || `Failed (${r.status}).`), r.data);
 };
+/* ---------- studio helpers ---------- */
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const STUDIO_ARG = { type: "string", description: "Studio id or name (e.g. frisco, oakville). Leave out for the main studio." };
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const toMin = (t: string): number | null => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t).trim());
+  if (!m) return null;
+  const v = Number(m[1]) * 60 + Number(m[2]);
+  return Number(m[2]) < 60 && v >= 0 && v <= 1440 ? v : null;
+};
+/** Resolve a studio (by id or name) and which tables hold its calendar. */
+type StudioCal = { error: string } | { studio: Studio; primary: boolean; migrated: boolean; t: { windows: string; blackouts: string } };
+async function studioCal(arg: unknown): Promise<StudioCal> {
+  const { studios, migrated } = await getStudios();
+  const q = typeof arg === "string" ? arg.trim().toLowerCase() : "";
+  const studio = q ? studios.find((x) => x.id === q || x.name.toLowerCase() === q || x.name.toLowerCase().startsWith(q) || x.place.toLowerCase().startsWith(q)) : primaryOf(studios);
+  if (!studio) return { error: `I couldn't find a studio called "${arg}". The studios are: ${studios.map((x) => x.name).join(", ")}.` };
+  const primary = studio.isPrimary || !migrated;
+  const t = primary ? { windows: "availability_windows", blackouts: "availability_blackouts" } : { windows: "studio_windows", blackouts: "studio_blackouts" };
+  return { studio, primary, migrated, t };
+}
+
 const preview = (what: string, details: Record<string, unknown> = {}) =>
   ok(`PREVIEW: nothing has been done yet.\n${what}\nExplain this to the user gently in plain words and ask if they would like you to go ahead. Only if they say yes, call this tool again with the same arguments plus "confirm": true and the confirm_token below.`, { preview: true, ...details });
 
@@ -852,39 +877,157 @@ export const TOOLS: Tool[] = [
     },
   },
 
-  /* ---------- availability ---------- */
+  /* ---------- studios & availability ---------- */
+  {
+    name: "list_studios",
+    title: "Studios",
+    description: "The in-person studios (e.g. Frisco, Oakville): place, phone, timezone and how customers book each one (online, by phone, or hidden). The main studio also hosts video calls.",
+    inputSchema: obj({}),
+    annotations: { readOnlyHint: true },
+    run: async () => {
+      const { studios } = await getStudios();
+      const how = { online: "booked online", phone: "booked by phone", hidden: "hidden from customers" } as const;
+      return ok(studios.map((x) => `- ${x.name} (${x.id}): ${x.place}, ${how[x.booking]}${x.phone ? `, ${x.phone}` : ""}, ${x.timezone}${x.isPrimary ? ". Main studio, also hosts video calls" : ""}`).join("\n"), { studios });
+    },
+  },
   {
     name: "get_availability",
     title: "Opening hours & closed days",
-    description: "Booking settings, weekly opening hours (weekday 0=Sunday, minutes from midnight, US Central) and closed days.",
-    inputSchema: obj({}),
+    description: "One studio's weekly opening hours (in that studio's own timezone), closed days and the next open times customers can book. Leave studio out for the main studio (which also hosts video calls).",
+    inputSchema: obj({ studio: STUDIO_ARG }),
     annotations: { readOnlyHint: true },
-    run: async ({ db }) => {
+    run: async ({ db }, a) => {
+      const c = await studioCal(a.studio);
+      if ("error" in c) return err(c.error);
+      let wq = db.from(c.t.windows).select("weekday, start_min, end_min").order("weekday").order("start_min");
+      let bq = db.from(c.t.blackouts).select("day, reason").order("day");
+      if (!c.primary) { wq = wq.eq("studio_id", c.studio.id); bq = bq.eq("studio_id", c.studio.id); }
       const [{ data: settings }, { data: windows }, { data: blackouts }] = await Promise.all([
         db.from("booking_settings").select("timezone, slot_minutes, lead_hours, max_advance_days").eq("id", 1).maybeSingle(),
-        db.from("availability_windows").select("weekday, start_min, end_min").order("weekday").order("start_min"),
-        db.from("availability_blackouts").select("day, reason").order("day"),
+        wq,
+        bq,
       ]);
-      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      const t = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-      return ok(`Hours:\n${(windows ?? []).map((w) => `- ${days[w.weekday]} ${t(w.start_min)}–${t(w.end_min)}`).join("\n") || "none set"}\nClosed days: ${(blackouts ?? []).map((b) => `${b.day}${b.reason ? ` (${b.reason})` : ""}`).join(", ") || "none"}`, { settings, windows, blackouts });
+      const tz = c.primary ? settings?.timezone ?? c.studio.timezone : c.studio.timezone;
+      let next: { label: string; slots: string[] }[] = [];
+      try { next = (await getAvailableDays({ studioId: c.studio.id })).days.slice(0, 5).map((d) => ({ label: d.label, slots: d.slots.map((x) => x.label) })); } catch { /* best-effort */ }
+      const hours = (windows ?? []).map((w) => `- ${WEEKDAYS[w.weekday]} ${hhmm(w.start_min)}–${hhmm(w.end_min)}`).join("\n") || "No hours set.";
+      const booking = c.studio.booking === "online" ? "Customers book it online." : c.studio.booking === "phone" ? `Customers book it by phone (${c.studio.phone ?? "no number set"}), so these hours aren't offered online yet.` : "It's hidden from customers.";
+      return ok(
+        `${c.studio.name}, ${c.studio.place} (${tz}). ${booking}\nHours:\n${hours}\nClosed days: ${(blackouts ?? []).map((b) => `${b.day}${b.reason ? ` (${b.reason})` : ""}`).join(", ") || "none"}\nAppointments: ${settings?.slot_minutes ?? 60} min, at least ${settings?.lead_hours ?? 24} h notice, up to ${settings?.max_advance_days ?? 60} days ahead (shared by all studios).\nNext open: ${next.map((d) => `${d.label}: ${d.slots.slice(0, 4).join(", ")}${d.slots.length > 4 ? "…" : ""}`).join("; ") || "nothing open"}`,
+        { studio: c.studio, timezone: tz, settings, windows, blackouts, next },
+      );
+    },
+  },
+  {
+    name: "set_weekly_hours",
+    title: "Set a studio's weekly hours",
+    description: "Replace one studio's weekly opening hours. Times are in that studio's own timezone. Days not listed are closed. Existing bookings aren't changed. Leave studio out for the main studio (which also hosts video calls).",
+    inputSchema: obj({
+      studio: STUDIO_ARG,
+      hours: { type: "array", maxItems: 28, description: "e.g. [{\"day\":\"Mon\",\"start\":\"10:00\",\"end\":\"16:00\"}]. Use two entries for split hours.", items: obj({ day: { type: "string", enum: WEEKDAYS }, start: { type: "string", description: "HH:MM, 24-hour" }, end: { type: "string", description: "HH:MM, 24-hour" } }, ["day", "start", "end"]) },
+      confirm: CONFIRM,
+    }, ["hours"]),
+    annotations: {},
+    run: async ({ db }, a) => {
+      const c = await studioCal(a.studio);
+      if ("error" in c) return err(c.error);
+      const rows: { weekday: number; start_min: number; end_min: number }[] = [];
+      for (const h of (Array.isArray(a.hours) ? a.hours : []) as { day: string; start: string; end: string }[]) {
+        const weekday = WEEKDAYS.indexOf(h.day as (typeof WEEKDAYS)[number]);
+        const start = toMin(h.start), end = toMin(h.end);
+        if (weekday < 0 || start == null || end == null || end <= start) return err(`Check "${h.day} ${h.start}–${h.end}": use Mon–Sun and HH:MM times, ending after the start.`);
+        rows.push({ weekday, start_min: start, end_min: end });
+      }
+      const summary = WEEKDAYS.map((d, i) => { const r = rows.filter((x) => x.weekday === i); return `${d}: ${r.length ? r.map((x) => `${hhmm(x.start_min)}–${hhmm(x.end_min)}`).join(", ") : "closed"}`; }).join("\n");
+      if (a.confirm !== true) return preview(`Set ${c.studio.name}'s weekly hours (${c.studio.place} time) to:\n${summary}${c.studio.booking !== "online" ? `\nNote: ${c.studio.name} is booked ${c.studio.booking === "phone" ? "by phone" : "nowhere (hidden)"}, so customers won't see these times until it's switched to online booking.` : ""}`);
+      const del = c.primary ? db.from(c.t.windows).delete().neq("id", "00000000-0000-0000-0000-000000000000") : db.from(c.t.windows).delete().eq("studio_id", c.studio.id);
+      const { error: e1 } = await del;
+      if (e1) return err(`Couldn't save the hours: ${e1.message}`);
+      if (rows.length) {
+        const { error: e2 } = await db.from(c.t.windows).insert(c.primary ? rows : rows.map((r) => ({ ...r, studio_id: c.studio.id })));
+        if (e2) return err(`Couldn't save the hours: ${e2.message}`);
+      }
+      return ok(`Saved ${c.studio.name}'s weekly hours.\n${summary}`);
     },
   },
   {
     name: "set_closed_days",
     title: "Add or remove closed days",
-    description: "Close specific dates for booking (holidays, time off) or reopen them. Existing bookings aren't changed.",
-    inputSchema: obj({ add: { type: "array", items: obj({ day: { type: "string", description: "YYYY-MM-DD" }, reason: { type: "string" } }, ["day"]), maxItems: 60 }, remove: { type: "array", items: { type: "string" }, maxItems: 60 }, confirm: CONFIRM }),
+    description: "Close specific dates for booking at one studio (holidays, time off) or reopen them. Existing bookings aren't changed. Leave studio out for the main studio (which also hosts video calls).",
+    inputSchema: obj({ studio: STUDIO_ARG, add: { type: "array", items: obj({ day: { type: "string", description: "YYYY-MM-DD" }, reason: { type: "string" } }, ["day"]), maxItems: 60 }, remove: { type: "array", items: { type: "string" }, maxItems: 60 }, confirm: CONFIRM }),
     annotations: {},
     run: async ({ db }, a) => {
+      const c = await studioCal(a.studio);
+      if ("error" in c) return err(c.error);
       const add = (Array.isArray(a.add) ? a.add : []).slice(0, 60) as { day: string; reason?: string }[];
       const remove = (Array.isArray(a.remove) ? a.remove : []).filter((x): x is string => typeof x === "string").slice(0, 60);
       const okDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
       if (![...add.map((x) => x.day), ...remove].every(okDay)) return err("Use YYYY-MM-DD dates.");
-      if (a.confirm !== true) return preview(`${add.length ? `Close for bookings: ${add.map((x) => x.day).join(", ")}. ` : ""}${remove.length ? `Reopen: ${remove.join(", ")}.` : ""}`);
-      if (add.length) await db.from("availability_blackouts").upsert(add.map((x) => ({ day: x.day, reason: x.reason ?? null })), { onConflict: "day" });
-      if (remove.length) await db.from("availability_blackouts").delete().in("day", remove);
-      return ok(`Closed ${add.length} day(s), reopened ${remove.length}.`);
+      if (a.confirm !== true) return preview(`${c.studio.name}: ${add.length ? `close for bookings on ${add.map((x) => x.day).join(", ")}. ` : ""}${remove.length ? `Reopen ${remove.join(", ")}.` : ""}`);
+      if (add.length) {
+        const rows = add.map((x) => ({ day: x.day, reason: typeof x.reason === "string" ? stripTags(x.reason).slice(0, 200) || null : null }));
+        const { error } = await db.from(c.t.blackouts).upsert(c.primary ? rows : rows.map((r) => ({ ...r, studio_id: c.studio.id })), { onConflict: c.primary ? "day" : "studio_id,day" });
+        if (error) return err(`Couldn't close those days: ${error.message}`);
+      }
+      if (remove.length) {
+        let q = db.from(c.t.blackouts).delete().in("day", remove);
+        if (!c.primary) q = q.eq("studio_id", c.studio.id);
+        const { error } = await q;
+        if (error) return err(`Couldn't reopen those days: ${error.message}`);
+      }
+      return ok(`${c.studio.name}: closed ${add.length} day(s), reopened ${remove.length}.`);
+    },
+  },
+  {
+    name: "update_studio",
+    title: "Change a studio's details",
+    description: "Change a studio's name, place, one-line description, phone, timezone, or how customers book it: online (they pick a time; set its hours first), phone (they're shown the number) or hidden. The main studio always stays online because it hosts video calls.",
+    inputSchema: obj({
+      studio: { type: "string", description: "Studio id or name, e.g. oakville" },
+      name: { type: "string" },
+      place: { type: "string", description: "City and region, e.g. Oakville, Ontario" },
+      blurb: { type: "string", description: "One line shown under the name on the booking page" },
+      phone: { type: "string" },
+      booking: { type: "string", enum: ["online", "phone", "hidden"] },
+      timezone: { type: "string", description: "IANA timezone, e.g. America/Toronto" },
+      confirm: CONFIRM,
+    }, ["studio"]),
+    annotations: {},
+    run: async ({ db }, a) => {
+      const c = await studioCal(a.studio);
+      if ("error" in c) return err(c.error);
+      if (!c.migrated) return err("Studios can't be edited yet (database update 0012 isn't applied).");
+      const clean = (v: unknown, n: number) => (typeof v === "string" ? stripTags(v).replace(/\s+/g, " ").trim().slice(0, n) : undefined);
+      const patch: Record<string, unknown> = {};
+      const changes: string[] = [];
+      const set = (k: string, label: string, v: unknown) => { patch[k] = v; changes.push(`${label}: ${v ?? "(none)"}`); };
+      if (a.name !== undefined) { const v = clean(a.name, 80); if (!v) return err("The name can't be empty."); set("name", "Name", v); }
+      if (a.place !== undefined) { const v = clean(a.place, 80); if (!v) return err("The place can't be empty."); set("place", "Place", v); }
+      if (a.blurb !== undefined) set("blurb", "Line under the name", clean(a.blurb, 160) || null);
+      if (a.phone !== undefined) set("phone", "Phone", clean(a.phone, 40) || null);
+      if (a.timezone !== undefined) {
+        const tz = String(a.timezone);
+        try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { return err(`"${tz}" isn't a timezone I know. Try one like America/Toronto.`); }
+        set("timezone", "Timezone", tz);
+      }
+      if (a.booking !== undefined) {
+        const b = String(a.booking);
+        if (!["online", "phone", "hidden"].includes(b)) return err("Booking must be online, phone or hidden.");
+        if (c.studio.isPrimary && b !== "online") return err(`${c.studio.name} hosts video calls too, so it has to stay bookable online.`);
+        if (b === "phone" && !(patch.phone ?? c.studio.phone)) return err("Add a phone number for a studio that's booked by phone.");
+        set("booking", "How customers book", b === "online" ? "online (they pick a time)" : b === "phone" ? "by phone" : "hidden");
+        patch.booking = b;
+      }
+      if (!changes.length) return err("Tell me what to change: name, place, blurb, phone, timezone or booking.");
+      let note = "";
+      if (patch.booking === "online" && !c.studio.isPrimary) {
+        const { count } = await db.from("studio_windows").select("id", { count: "exact", head: true }).eq("studio_id", c.studio.id);
+        if (!count) note = `\nNote: ${c.studio.name} has no weekly hours yet, so customers will see no times until hours are set (set_weekly_hours).`;
+      }
+      if (a.confirm !== true) return preview(`Update ${c.studio.name}:\n- ${changes.join("\n- ")}${note}`);
+      const { error } = await db.from("studios").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", c.studio.id);
+      if (error) return err(`Couldn't update ${c.studio.name}: ${error.message}`);
+      return ok(`Updated ${c.studio.name}.${note}`);
     },
   },
 

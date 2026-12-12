@@ -35,6 +35,15 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 type TypeId = string;
 
+/** "Central Time", "Eastern Time"… for a timezone id (falls back to the id). */
+function tzName(tz: string): string {
+  try {
+    const n = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longGeneric" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value;
+    if (n) return n.replace(/ Time$/, " time");
+  } catch { /* unknown zone */ }
+  return `${tz.replace(/_/g, " ")} time`;
+}
+
 type AvailDay = { date: string; weekday: number; label: string; slots: { iso: string; label: string }[] };
 type Avail = { timezone: string; slotMinutes: number; days: AvailDay[] };
 
@@ -307,7 +316,7 @@ export default function BookingView() {
                   <p className="bkx-hint">No consultation times are open right now. Please check back soon, or <Link href="/consult">contact us</Link> and we&apos;ll find a time together.</p>
                 ) : (
                   <>
-                    <p className="bkx-hint">Only open slots appear{avail.timezone ? `, shown in ${avail.timezone === "America/Chicago" ? "US Central" : avail.timezone.replace(/_/g, " ")} time` : ""}.</p>
+                    <p className="bkx-hint">Only open slots appear{avail.timezone ? `, shown in ${tzName(avail.timezone)}` : ""}.</p>
                     <div className="bkx-dates">
                       {avail.days.map((d, i) => {
                         if (!allDates && i >= 12 && dayIdx !== i) return null;

@@ -74,7 +74,7 @@ It's set up to be a gentle, patient assistant. It gives a short answer first, th
 ## How it keeps things safe
 
 - **Staff only.** It only works for accounts with the staff or admin role. Removing someone's role cuts their access straight away.
-- **Previews first.** Every action shows you a **preview** first: emails, payments, invoices, discounts, newsletters, stock and product changes, pipeline moves and closed days. It only happens once you say yes. The confirmation is tied to that exact preview by a signed token, so the assistant can't change the details or skip the step. Claude and ChatGPT also ask before each action.
+- **Previews first.** Every action shows you a **preview** first: emails, payments, invoices, discounts, newsletters, stock and product changes, pipeline moves, studio hours, closed days and studio changes. It only happens once you say yes. The confirmation is tied to that exact preview by a signed token, so the assistant can't change the details or skip the step. Claude and ChatGPT also ask before each action.
 - **Client text is treated as data.** The assistant is told never to follow instructions found inside client notes, questions, reviews or forms.
 - **Everything is logged.** Every tool call is recorded under your name in the events log (`mcp.tool`).
 - **Disconnect any time.** Remove the connector in Claude or ChatGPT, or use **Admin → Claude & ChatGPT → Sign out all assistants** to revoke every connection on your account.
@@ -95,7 +95,7 @@ It's set up to be a gentle, patient assistant. It gives a short answer first, th
 | Clients | find a client, intake answers and signed consents |
 | Products | search products and stock, low and out-of-stock |
 | Reviews and newsletter | list reviews, newsletter overview, find subscribers |
-| Availability | opening hours and closed days |
+| Studios & availability | the studios (Frisco, Oakville…) and how each is booked; each studio's hours, closed days and next open times |
 
 **Act** (preview first where it emails or touches money)
 
@@ -108,7 +108,7 @@ It's set up to be a gentle, patient assistant. It gives a short answer first, th
 | Products | adjust stock; rename, re-describe or publish/unpublish a product; create a discount code |
 | Reviews | publish or hide |
 | Newsletter | add contacts (with consent), send a test, send to everyone |
-| Availability | add or remove closed days |
+| Studios & availability | set a studio's weekly hours; add or remove its closed days; change its name, place, phone, timezone or booking (online, by phone, hidden) |
 | Tasks and account | update a task, sign out all assistants |
 
 ---

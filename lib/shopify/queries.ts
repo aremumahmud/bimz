@@ -57,7 +57,16 @@ export const ALL_PRODUCTS_QUERY = /* GraphQL */ `
 export const PRODUCT_BY_HANDLE_QUERY = /* GraphQL */ `
   ${PRODUCT_FRAGMENT}
   query ProductByHandle($handle: String!) ${IN_CONTEXT} {
-    product(handle: $handle) { ...ProductCard }
+    product(handle: $handle) {
+      ...ProductCard
+      # Videos for the product gallery (product page only; lists stay light).
+      media(first: 20) {
+        nodes {
+          mediaContentType
+          ... on Video { id alt sources { url mimeType height } previewImage { url } }
+        }
+      }
+    }
   }
 `;
 
@@ -78,6 +87,14 @@ export const COLLECTION_PRODUCTS_QUERY = /* GraphQL */ `
 // ── Raw Storefront types ────────────────────────────────────────────────
 export type Money = { amount: string; currencyCode: string };
 export type ShopifyImage = { url: string; altText: string | null; width?: number; height?: number };
+
+export type ShopifyMedia = {
+  mediaContentType: string;
+  id?: string;
+  alt?: string | null;
+  sources?: { url: string; mimeType: string; height?: number }[];
+  previewImage?: { url: string } | null;
+};
 
 export type ShopifyVariant = {
   id: string;
@@ -101,6 +118,8 @@ export type ShopifyProduct = {
   images: { edges: { node: ShopifyImage }[] };
   options: { name: string; values: string[] }[];
   variants: { edges: { node: ShopifyVariant }[] };
+  /** Only on PRODUCT_BY_HANDLE_QUERY. Non-video media come back as bare { mediaContentType }. */
+  media?: { nodes: ShopifyMedia[] };
   matchMf?: { value: string } | null;
   whyMf?: { value: string } | null;
   consMf?: { value: string } | null;

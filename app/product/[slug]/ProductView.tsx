@@ -13,6 +13,7 @@ import {
   Calendar03Icon,
   CustomerSupportIcon,
   ArrowRight02Icon,
+  PlayIcon,
 } from "@hugeicons/core-free-icons";
 import type { CatalogProduct, ProductVariant } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
@@ -49,7 +50,14 @@ function defaultSelection(product: CatalogProduct): Record<string, string> {
 
 export default function ProductView({ product, related = [] }: { product: CatalogProduct; related?: CatalogProduct[] }) {
   const hasImages = product.images.length > 0;
+  // Gallery = photos, then any Shopify videos (playable in the big frame).
+  const slides = [
+    ...product.images.map((src) => ({ kind: "image" as const, key: src, src })),
+    ...(product.videos ?? []).map((v) => ({ kind: "video" as const, key: v.id, video: v })),
+  ];
   const [bigIdx, setBigIdx] = useState(0);
+  const big = slides[bigIdx] ?? slides[0];
+  const photoCount = product.images.length;
   const options = product.options ?? [];
   const variants = product.variants ?? [];
   const [chosen, setChosen] = useState<Record<string, string>>(() => defaultSelection(product));
@@ -120,9 +128,21 @@ export default function ProductView({ product, related = [] }: { product: Catalo
         {/* ---------- gallery ---------- */}
         <div className="v5-pd-gallery">
           <div className="v5-pd-big">
-            {hasImages ? (
+            {big?.kind === "video" ? (
+              <video
+                key={big.key}
+                className="v5-pd-video"
+                controls
+                playsInline
+                preload="metadata"
+                poster={big.video.poster}
+                aria-label={big.video.alt || `${product.name} — video`}
+              >
+                {big.video.sources.map((s) => <source key={s.url} src={s.url} type={s.type} />)}
+              </video>
+            ) : big ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={product.images[bigIdx]} alt={`${product.name} — photo ${bigIdx + 1} of ${product.images.length}`} />
+              <img src={big.src} alt={`${product.name} — photo ${bigIdx + 1} of ${photoCount}`} />
             ) : (
               <div className="v5-pd-ph">
                 <HugeiconsIcon icon={Camera01Icon} size={34} strokeWidth={1.3} />
@@ -134,14 +154,22 @@ export default function ProductView({ product, related = [] }: { product: Catalo
               {attrs.length[0] && attrs.kind !== "Accessories" ? <span className="v5-tag v5-tag-paper">{attrs.length[0]}</span> : null}
             </span>
           </div>
-          {product.images.length > 1 ? (
-            <div className="v5-pd-thumbs" role="group" aria-label="Product photos">
-              {product.images.map((src, i) => (
-                <button type="button" key={src} aria-pressed={i === bigIdx} onClick={() => setBigIdx(i)} aria-label={`Show photo ${i + 1} of ${product.images.length}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" />
-                </button>
-              ))}
+          {slides.length > 1 ? (
+            <div className="v5-pd-thumbs" role="group" aria-label="Product photos and videos">
+              {slides.map((sl, i) =>
+                sl.kind === "video" ? (
+                  <button type="button" key={sl.key} className="v5-pd-thumb-video" aria-pressed={i === bigIdx} onClick={() => setBigIdx(i)} aria-label="Play video">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {sl.video.poster ? <img src={sl.video.poster} alt="" /> : null}
+                    <span aria-hidden="true"><HugeiconsIcon icon={PlayIcon} size={18} strokeWidth={2} /></span>
+                  </button>
+                ) : (
+                  <button type="button" key={sl.key} aria-pressed={i === bigIdx} onClick={() => setBigIdx(i)} aria-label={`Show photo ${i + 1} of ${photoCount}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={sl.src} alt="" />
+                  </button>
+                ),
+              )}
             </div>
           ) : null}
         </div>

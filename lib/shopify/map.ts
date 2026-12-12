@@ -1,6 +1,6 @@
 // Maps raw Shopify Storefront products into the app's CatalogProduct shape,
 // so existing render code keeps working while data comes from Shopify.
-import type { CatalogProduct, ProductOption, ProductVariant } from "@/lib/catalog";
+import type { CatalogProduct, ProductOption, ProductVariant, ProductVideo } from "@/lib/catalog";
 import type { ShopifyProduct } from "./queries";
 
 const mf = (v?: { value: string } | null) => (v?.value ? v.value : undefined);
@@ -33,6 +33,17 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
     .map((o) => ({ name: o.name, values: o.values }));
 
   const images = p.images.edges.map((e) => e.node.url);
+  // Shopify-hosted videos: MP4 first (plays everywhere), then HLS for Safari, best quality first.
+  const videos: ProductVideo[] = (p.media?.nodes ?? [])
+    .filter((m) => m.mediaContentType === "VIDEO" && m.sources?.length)
+    .map((m) => ({
+      id: m.id ?? m.sources![0].url,
+      alt: m.alt || undefined,
+      poster: m.previewImage?.url,
+      sources: [...m.sources!]
+        .sort((a, b) => (a.mimeType === "video/mp4" ? 0 : 1) - (b.mimeType === "video/mp4" ? 0 : 1) || (b.height ?? 0) - (a.height ?? 0))
+        .map((x) => ({ url: x.url, type: x.mimeType === "application/x-mpegURL" ? "application/vnd.apple.mpegurl" : x.mimeType })),
+    }));
   const price = Number(p.priceRange.minVariantPrice.amount);
   // Presentment currency from the Storefront response (USD under @inContext US),
   // falling back to USD to match the configured market rather than the CAD base.
@@ -50,6 +61,7 @@ export function toCatalogProduct(p: ShopifyProduct, category: "medical" | "fashi
     length: mf(p.lengthMf) || lengthLabel(p),
     meta: [mf(p.colourMf), mf(p.textureMf)].filter(Boolean).join(" · ") || undefined,
     images: images.length ? images : p.featuredImage ? [p.featuredImage.url] : [],
+    videos: videos.length ? videos : undefined,
     tags: p.tags,
     productType: p.productType || undefined,
     options,

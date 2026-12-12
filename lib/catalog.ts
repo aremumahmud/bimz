@@ -2,6 +2,7 @@
 // Server-only: these accessors call the Storefront API. Client components that
 // need product data should hit /api/products instead of importing this module.
 import "server-only";
+import { cache } from "react";
 import { shopifyFetch } from "@/lib/shopify/client";
 import {
   ALL_PRODUCTS_QUERY,
@@ -25,6 +26,8 @@ export type ProductVariant = {
 
 export type ProductOption = { name: string; values: string[] };
 
+export type ProductVideo = { id: string; alt?: string; poster?: string; sources: { url: string; type: string }[] };
+
 export type CatalogProduct = {
   slug: string; // Shopify handle
   category: "medical" | "fashion";
@@ -37,6 +40,8 @@ export type CatalogProduct = {
   length?: string;
   meta?: string;
   images: string[];
+  /** Shopify-hosted product videos (product page only), shown after the photos. */
+  videos?: ProductVideo[];
   /** Raw Shopify tags + product type — used by the shop search/filter engine. */
   tags?: string[];
   productType?: string;
@@ -54,7 +59,8 @@ export type CatalogProduct = {
 /** The Shopify collection that marks medical / hair-loss pieces. */
 const MEDICAL_COLLECTION = process.env.SHOPIFY_MEDICAL_COLLECTION || "medical";
 
-async function fetchAllShopifyProducts(): Promise<ShopifyProduct[]> {
+/** Whole catalogue; deduped per request (pages often ask for it twice). */
+const fetchAllShopifyProducts = cache(async (): Promise<ShopifyProduct[]> => {
   const out: ShopifyProduct[] = [];
   let cursor: string | null = null;
   do {
@@ -66,7 +72,7 @@ async function fetchAllShopifyProducts(): Promise<ShopifyProduct[]> {
     cursor = data.products.pageInfo.hasNextPage ? data.products.pageInfo.endCursor : null;
   } while (cursor);
   return out;
-}
+});
 
 async function fetchCollectionProducts(handle: string): Promise<ShopifyProduct[]> {
   const out: ShopifyProduct[] = [];
@@ -96,15 +102,18 @@ function categoryOf(p: ShopifyProduct, medical: Set<string>): "medical" | "fashi
   return medical.has(p.handle) || isMedicalOnlyType(p) ? "medical" : "fashion";
 }
 
-/** Handles that belong to the medical collection (empty set if it doesn't exist). */
-async function medicalHandleSet(): Promise<Set<string>> {
+/** Handles that belong to the medical collection (empty set only if the
+ *  collection doesn't exist). A failed lookup is retried once and then thrown:
+ *  falling back to an empty set used to file every medical piece under Fashion. */
+const medicalHandleSet = cache(async (): Promise<Set<string>> => {
+  let meds: ShopifyProduct[];
   try {
-    const meds = await fetchCollectionProducts(MEDICAL_COLLECTION);
-    return new Set(meds.map((p) => p.handle));
+    meds = await fetchCollectionProducts(MEDICAL_COLLECTION);
   } catch {
-    return new Set();
+    meds = await fetchCollectionProducts(MEDICAL_COLLECTION);
   }
-}
+  return new Set(meds.map((p) => p.handle));
+});
 
 export async function getAllProducts(): Promise<CatalogProduct[]> {
   const [all, medical] = await Promise.all([fetchAllShopifyProducts(), medicalHandleSet()]);

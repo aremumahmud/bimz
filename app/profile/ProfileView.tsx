@@ -424,6 +424,7 @@ function BuildsCard({ acct, wide }: { acct: Account; wide?: boolean }) {
 }
 
 type ShopOrder = {
+  id: string;
   name: string;
   processedAt: string | null;
   financialStatus: string | null;
@@ -458,6 +459,7 @@ function OrdersCard({ wide }: { wide?: boolean }) {
         <ul className="v5-drows">
           {orders.map((o) => (
             <li key={o.name}>
+              <Link className="v5-drow-link" href={`/profile/orders/${o.id}`} aria-label={`Order ${o.name}: view details`}>
               <span className="v5-drow-thumb">
                 {o.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -473,6 +475,8 @@ function OrdersCard({ wide }: { wide?: boolean }) {
               <span className={`v5-dpill${o.fulfillmentStatus === "FULFILLED" ? " ok" : ""}`}>
                 {(o.fulfillmentStatus || "UNFULFILLED").replace(/_/g, " ").toLowerCase()}
               </span>
+              <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={2} className="v5-drow-go" />
+              </Link>
             </li>
           ))}
         </ul>

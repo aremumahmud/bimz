@@ -6571,3 +6571,52 @@ body:has(.v5-nf) :is(.topline,header.nav,.insider2-wrap,.wrap.reel,.marquee,.pre
 .avail-add input{padding:8px 10px;border:1px solid #DCD7CC;border-radius:8px;font-size:14px;width:100%;background:#fff}
 .avail-studio-form{margin-top:4px}
 .avail-del{border:0;background:none;padding:0;font:inherit;color:#A0401C;text-decoration:underline;cursor:pointer}
+
+/* My Bimz → order detail */
+.v5-drow-link{display:contents;color:inherit;text-decoration:none}
+.v5-drows li:has(.v5-drow-link){cursor:pointer;transition:background-color .15s ease}
+.v5-drows li:has(.v5-drow-link):hover{background:var(--v5-paper3)}
+.v5-drow-go{flex:none;color:var(--v5-muted2)}
+.v5-ord{display:flex;flex-direction:column;gap:22px}
+.v5-ord-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.v5-ord-head h1{margin:6px 0 6px;font-weight:900;font-size:clamp(28px,3.4vw,44px);letter-spacing:-.035em;line-height:1.05}
+.v5-ord-head p{margin:0;font-size:15px}
+.v5-ord .v5-ord-steps{list-style:none;margin:0;padding:20px clamp(18px,2vw,26px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-radius:24px;background:var(--v5-paper2);border:1px solid var(--v5-sand)}
+.v5-ord .v5-ord-steps li{position:relative;display:flex;flex-direction:column;gap:6px;margin:0;padding:34px 0 0;font-size:14px;color:var(--v5-muted2)}
+.v5-ord-steps li::before{content:"";position:absolute;left:24px;right:-8px;top:11px;height:2px;background:var(--v5-sand)}
+.v5-ord-steps li:last-child::before{display:none}
+.v5-ord-steps li.done::before{background:#4A1F30}
+.v5-ord-steps li.current::before{background:var(--v5-sand)}
+.v5-ord-dot{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;background:var(--v5-paper3);border:2px solid var(--v5-sand);color:#fff;z-index:1}
+.v5-ord-steps li.done .v5-ord-dot{background:#4A1F30;border-color:#4A1F30}
+.v5-ord-steps li.current .v5-ord-dot{box-shadow:0 0 0 5px #F3E4E8}
+.v5-ord-steps li.done b,.v5-ord-steps li.current b{color:var(--v5-ink)}
+.v5-ord-steps small{font-size:12.5px;line-height:1.4;color:var(--v5-muted2)}
+.v5-ord-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.v5-ord-side{display:flex;flex-direction:column;gap:18px}
+.v5-ord-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.v5-ord-items li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--v5-sand)}
+.v5-ord-thumb{flex:none;width:64px;height:80px;border-radius:12px;overflow:hidden;background:var(--v5-paper3);display:grid;place-items:center;color:var(--v5-muted2)}
+.v5-ord-thumb img{width:100%;height:100%;object-fit:cover}
+.v5-ord-item-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.v5-ord-item-tx small{font-size:13px;color:var(--v5-muted2)}
+.v5-ord-sum{display:grid;grid-template-columns:1fr auto;gap:8px 0;margin:6px 0 0;font-size:14.5px}
+.v5-ord-sum dt{color:var(--v5-muted2)}
+.v5-ord-sum dd{margin:0;padding-left:16px;text-align:right}
+.v5-ord-sum .tot{padding-top:10px;border-top:1px solid var(--v5-sand);font-weight:900;font-size:17px;color:var(--v5-ink)}
+.v5-ord-track{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.v5-ord-track li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v5-ord-track li span{display:flex;flex-direction:column}
+.v5-ord-track small{font-size:12.5px;color:var(--v5-muted2)}
+.v5-ord-addr{display:flex;gap:10px;margin:4px 0 0;font-size:14px;line-height:1.5}
+.v5-ord-addr svg{flex:none;margin-top:3px;color:var(--v5-muted2)}
+.v5-ord-addr>span{display:flex;flex-direction:column}
+.v5-ord-actions{display:flex;flex-wrap:wrap;gap:10px}
+.v5-ord-actions .v5btn{gap:8px}
+.v5-ord .v5-dcard>.v5-eyebrow{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:820px){
+  .v5-ord-grid{grid-template-columns:1fr}
+  .v5-ord .v5-ord-steps{grid-template-columns:1fr;gap:14px}
+  .v5-ord .v5-ord-steps li{padding:2px 0 0 36px;min-height:24px}
+  .v5-ord-steps li::before{left:11px;right:auto;top:26px;bottom:-14px;width:2px;height:auto}
+}

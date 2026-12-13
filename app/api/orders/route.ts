@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 // tag, so Shop Pay or a different checkout email doesn't matter), plus any
 // Shopify orders under the account's verified email. Merged, newest first.
 const ORDER_FIELDS = /* GraphQL */ `
+  id
   name
   processedAt
   displayFinancialStatus
@@ -43,6 +44,7 @@ const ORDERS_QUERY = /* GraphQL */ `
 `;
 
 type OrderNode = {
+  id: string;
   name: string;
   processedAt: string | null;
   displayFinancialStatus: string | null;
@@ -66,6 +68,7 @@ type OrdersResponse = {
 const toOrder = (o: OrderNode) => {
   const items = o.lineItems.edges.map((li) => li.node);
   return {
+    id: o.id.split("/").pop() ?? "",
     name: o.name,
     processedAt: o.processedAt,
     financialStatus: o.displayFinancialStatus,

@@ -8,6 +8,7 @@ api_version = "2026-07"
 [[extensions]]
 name = "Back to Bimz"
 handle = "back-to-bimz"
+uid = "ba40da44-9b38-9850-57a2-a903f4d589081a1b6741"
 type = "ui_extension"
 
   [[extensions.targeting]]

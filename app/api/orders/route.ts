@@ -4,8 +4,27 @@ import { shopifyAdminFetch, adminConfigured } from "@/lib/shopify/adminClient";
 
 export const runtime = "nodejs";
 
-// Order history for the signed-in user, matched by email against Shopify.
-// (Login is Supabase; we look up the Shopify customer by that email server-side.)
+// Order history for the signed-in user: orders the site linked to this account
+// (order_journeys.shopify_order_id, set by the orders webhook from the signed cart
+// tag, so Shop Pay or a different checkout email doesn't matter), plus any
+// Shopify orders under the account's verified email. Merged, newest first.
+const ORDER_FIELDS = /* GraphQL */ `
+  name
+  processedAt
+  displayFinancialStatus
+  displayFulfillmentStatus
+  currentTotalPriceSet { presentmentMoney { amount currencyCode } }
+  lineItems(first: 5) {
+    edges { node { title quantity image { url } } }
+  }
+`;
+
+const ORDERS_BY_ID = /* GraphQL */ `
+  query LinkedOrders($ids: [ID!]!) {
+    nodes(ids: $ids) { ... on Order { ${ORDER_FIELDS} } }
+  }
+`;
+
 const ORDERS_QUERY = /* GraphQL */ `
   query CustomerOrders($q: String!) {
     customers(first: 1, query: $q) {
@@ -14,16 +33,7 @@ const ORDERS_QUERY = /* GraphQL */ `
           id
           orders(first: 25, sortKey: CREATED_AT, reverse: true) {
             edges {
-              node {
-                name
-                processedAt
-                displayFinancialStatus
-                displayFulfillmentStatus
-                currentTotalPriceSet { presentmentMoney { amount currencyCode } }
-                lineItems(first: 5) {
-                  edges { node { title quantity image { url } } }
-                }
-              }
+              node { ${ORDER_FIELDS} }
             }
           }
         }
@@ -32,24 +42,39 @@ const ORDERS_QUERY = /* GraphQL */ `
   }
 `;
 
+type OrderNode = {
+  name: string;
+  processedAt: string | null;
+  displayFinancialStatus: string | null;
+  displayFulfillmentStatus: string | null;
+  currentTotalPriceSet: { presentmentMoney: { amount: string; currencyCode: string } };
+  lineItems: { edges: { node: { title: string; quantity: number; image: { url: string } | null } }[] };
+};
+
 type OrdersResponse = {
   customers: {
     edges: {
       node: {
         orders: {
-          edges: {
-            node: {
-              name: string;
-              processedAt: string | null;
-              displayFinancialStatus: string | null;
-              displayFulfillmentStatus: string | null;
-              currentTotalPriceSet: { presentmentMoney: { amount: string; currencyCode: string } };
-              lineItems: { edges: { node: { title: string; quantity: number; image: { url: string } | null } }[] };
-            };
-          }[];
+          edges: { node: OrderNode }[];
         };
       };
     }[];
+  };
+};
+
+const toOrder = (o: OrderNode) => {
+  const items = o.lineItems.edges.map((li) => li.node);
+  return {
+    name: o.name,
+    processedAt: o.processedAt,
+    financialStatus: o.displayFinancialStatus,
+    fulfillmentStatus: o.displayFulfillmentStatus,
+    total: Number(o.currentTotalPriceSet.presentmentMoney.amount),
+    currency: o.currentTotalPriceSet.presentmentMoney.currencyCode,
+    title: items.map((i) => i.title).join(", "),
+    image: items.find((i) => i.image)?.image?.url ?? null,
+    itemCount: items.reduce((n, i) => n + i.quantity, 0),
   };
 };
 
@@ -58,27 +83,28 @@ export async function GET() {
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  const email = auth.user?.email?.toLowerCase();
-  if (!email || !auth.user?.email_confirmed_at) return NextResponse.json({ orders: [] }, { status: 200 });
+  if (!auth.user) return NextResponse.json({ orders: [] }, { status: 200 });
+  const email = auth.user.email_confirmed_at ? auth.user.email?.toLowerCase() : undefined;
 
   try {
-    const data = await shopifyAdminFetch<OrdersResponse>(ORDERS_QUERY, { q: `email:"${email.replace(/["\\]/g, "")}"` });
-    const customer = data.customers.edges[0]?.node;
-    const orders = (customer?.orders.edges ?? []).map((e) => {
-      const o = e.node;
-      const items = o.lineItems.edges.map((li) => li.node);
-      return {
-        name: o.name,
-        processedAt: o.processedAt,
-        financialStatus: o.displayFinancialStatus,
-        fulfillmentStatus: o.displayFulfillmentStatus,
-        total: Number(o.currentTotalPriceSet.presentmentMoney.amount),
-        currency: o.currentTotalPriceSet.presentmentMoney.currencyCode,
-        title: items.map((i) => i.title).join(", "),
-        image: items.find((i) => i.image)?.image?.url ?? null,
-        itemCount: items.reduce((n, i) => n + i.quantity, 0),
-      };
-    });
+    // 1) Orders the site has linked to this account. Filter by user_id explicitly:
+    //    staff can read every journey under RLS, and My Bimz must show only their own.
+    const { data: journeys } = await supabase.from("order_journeys").select("shopify_order_id").eq("user_id", auth.user.id).not("shopify_order_id", "is", null).limit(50);
+    const ids = [...new Set((journeys ?? []).map((j) => String(j.shopify_order_id)).filter((x) => /^\d+$/.test(x)))].map((id) => `gid://shopify/Order/${id}`);
+
+    const [linked, byEmail] = await Promise.all([
+      ids.length ? shopifyAdminFetch<{ nodes: (OrderNode | null)[] }>(ORDERS_BY_ID, { ids }).then((d) => d.nodes.filter((n): n is OrderNode => Boolean(n && n.name))) : Promise.resolve([] as OrderNode[]),
+      // 2) Orders under the verified sign-in email.
+      email
+        ? shopifyAdminFetch<OrdersResponse>(ORDERS_QUERY, { q: `email:"${email.replace(/["\\]/g, "")}"` }).then((d) => (d.customers.edges[0]?.node.orders.edges ?? []).map((e) => e.node))
+        : Promise.resolve([] as OrderNode[]),
+    ]);
+
+    const seen = new Set<string>();
+    const orders = [...linked, ...byEmail]
+      .filter((o) => (seen.has(o.name) ? false : (seen.add(o.name), true)))
+      .map(toOrder)
+      .sort((a, b) => (b.processedAt ?? "").localeCompare(a.processedAt ?? ""));
     return NextResponse.json({ orders });
   } catch (e) {
     return NextResponse.json({ orders: [], error: String(e) }, { status: 200 });

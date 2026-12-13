@@ -67,9 +67,10 @@ export function useAccountData() {
         /* linking is best-effort */
       }
       const [b, c, j] = await Promise.all([
-        supabase.from("bookings").select("*").order("created_at", { ascending: false }),
-        supabase.from("custom_builds").select("*").order("created_at", { ascending: false }),
-        supabase.from("order_journeys").select("*").order("created_at", { ascending: false }),
+        // Own rows only: staff can read every journey under RLS, but My Bimz is personal.
+        supabase.from("bookings").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
+        supabase.from("custom_builds").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
+        supabase.from("order_journeys").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
       ]);
       if (!active) return;
       setBookings((b.data as Booking[]) ?? []);

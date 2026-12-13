@@ -31,6 +31,7 @@ export async function createCheckout(
   email?: string,
   buyerIp?: string,
   returnTo?: string,
+  extraAttributes: { key: string; value: string }[] = [],
 ): Promise<{ checkoutUrl: string; cartId: string }> {
   if (!lines.length) throw new Error("No purchasable lines to check out.");
   const data = await shopifyFetch<CartCreateResponse>({
@@ -38,7 +39,7 @@ export async function createCheckout(
     variables: {
       lines,
       buyerIdentity: { countryCode: MARKET_COUNTRY, ...(email ? { email } : {}) },
-      attributes: returnTo ? [{ key: "_bimz_return", value: returnTo }] : [],
+      attributes: [...(returnTo ? [{ key: "_bimz_return", value: returnTo }] : []), ...extraAttributes],
     },
     revalidate: 0,
     buyerIp,

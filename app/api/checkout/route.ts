@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createCheckout, type CheckoutLine } from "@/lib/shopify/cart";
 import { createClient } from "@/lib/supabase/server";
+import { orderLinkAttribute } from "@/lib/orderLink";
 
 export const runtime = "nodejs";
 
@@ -26,10 +27,12 @@ export async function POST(req: Request) {
 
   // Pre-fill the hosted checkout with the signed-in user's email (server-derived).
   let email: string | undefined;
+  let userId: string | null = null;
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     email = data.user?.email ?? undefined;
+    userId = data.user?.id ?? null;
   } catch {
     /* not signed in — proceed as guest */
   }
@@ -44,7 +47,9 @@ export async function POST(req: Request) {
   try {
     // Where "Back to Bimz" on Shopify's thank-you page should return (this site).
     const returnTo = new URL(req.url).origin;
-    const { checkoutUrl } = await createCheckout(lines, email, buyerIp, returnTo);
+    // Signed tag so the order lands in this account even if checkout uses another email.
+    const link = orderLinkAttribute(userId);
+    const { checkoutUrl } = await createCheckout(lines, email, buyerIp, returnTo, link ? [link] : []);
     return NextResponse.json({ checkoutUrl });
   } catch (e) {
     // Log the real cause for us; show shoppers a calm, actionable message.

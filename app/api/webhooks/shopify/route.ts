@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emit } from "@/lib/journey/events";
+import { userIdFromOrder } from "@/lib/orderLink";
 
 export const runtime = "nodejs";
 
@@ -68,7 +69,9 @@ export async function POST(req: Request) {
     const orderId = String(body.id ?? "");
     const name = String(body.name ?? "");
     const email = (body.email as string) || ((body.customer as { email?: string })?.email ?? undefined);
-    const userId = await findUserIdByEmail(email);
+    // The account that started the checkout (signed cart tag) wins; else match by email.
+    const taggedUserId = userIdFromOrder(body.note_attributes);
+    const userId = taggedUserId ?? (await findUserIdByEmail(email));
     const total = Number((body.current_total_price as string) || (body.total_price as string) || 0);
     const paid = String(body.financial_status ?? "") === "paid";
 
@@ -86,7 +89,7 @@ export async function POST(req: Request) {
       journeyId = data?.id ?? null;
     }
     if (journeyId) {
-      await db.from("order_journeys").update({ shopify_order_id: orderId, shopify_order_name: name }).eq("id", journeyId);
+      await db.from("order_journeys").update({ shopify_order_id: orderId, shopify_order_name: name, ...(taggedUserId ? { user_id: taggedUserId } : {}) }).eq("id", journeyId);
     } else {
       const { data } = await db
         .from("order_journeys")

@@ -179,11 +179,12 @@ const BIG = [
   { href: "/medical", img: "/images/coll-medical-v5.jpg", alt: "A woman with a shoulder-length brown medical wig, smiling softly at home", name: "Medical & Hair Loss Support", pos: "55% 28%", grow: 7 },
   { href: "/fashion", img: "/images/fashion-burgundy.jpg", alt: "Burgundy body-wave fashion wig", name: "Fashion & Personal Style", pos: "50% 20%", grow: 5 },
 ];
+// Medical, Toppers and Fashion photos chosen by Bimpe (14 Dec 2026). `pos` keeps
+// each face in frame when the portrait is cropped to a square.
 const SMALL = [
-  { href: "/medical", img: "/images/path-medical.jpg", alt: "Medical wig fitting", name: "Medical wigs" },
-
-  { href: "/toppers", img: "/images/coll-toppers.jpg", alt: "Mid-length wavy hair topper", name: "Toppers" },
-    { href: "/fashion", img: "/images/coll-wigs.jpg", alt: "Fashion wig", name: "Fashion wigs" },
+  { href: "/medical", img: "/images/coll-medical-2026-12.jpg", alt: "A smiling woman wearing long, dark brown wavy hair with soft highlights", name: "Medical wigs", pos: "50% 22%" },
+  { href: "/toppers", img: "/images/coll-toppers-2026-12.jpg", alt: "A smiling woman with long, blonde, beach-wave hair", name: "Toppers", pos: "50% 22%" },
+  { href: "/fashion", img: "/images/coll-fashion-2026-12.jpg", alt: "A woman with long, glossy brown-to-auburn wavy hair", name: "Fashion wigs", pos: "50% 18%" },
   { href: "/builder", img: "/images/coll-custom.jpg", alt: "Custom wig on a mannequin beside the model wearing it", name: "Custom" }
 
   ];
@@ -221,7 +222,7 @@ export function Collection() {
         {SMALL.map((c) => (
           <Link key={c.name} href={c.href} className="v5-tile v5-coll-sq">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="v5-lift" src={c.img} alt={c.alt} loading="lazy" />
+            <img className="v5-lift" src={c.img} alt={c.alt} loading="lazy" style={"pos" in c && c.pos ? { objectPosition: c.pos } : undefined} />
             <span className="v5-pill">{c.name}</span>
           </Link>
         ))}
